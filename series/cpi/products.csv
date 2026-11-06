@@ -1,0 +1,15 @@
+label,code,name_en,name_hy,note
+սպառողական գների ինդեքս,00,Consumer price index (all items),Սպառողական գների ինդեքս,total
+սպառողական գների ինդեքս ընդամենը,00,Consumer price index (all items),Սպառողական գների ինդեքս,total
+consumer price index,00,Consumer price index (all items),Սպառողական գների ինդեքս,total
+consumer price index total,00,Consumer price index (all items),Սպառողական գների ինդեքս,total
+սպառման ապրանքներ ընդամենը,goods,Consumer goods,Սպառման ապրանքներ,national aggregate
+սպառման ապրանքներ այդ թվում,goods,Consumer goods,Սպառման ապրանքներ,national aggregate
+consumer goods including,goods,Consumer goods,Սպառման ապրանքներ,national aggregate
+պարենային ապրանքներ,food,Food products,Պարենային ապրանքներ,national aggregate (10 enlarged groups)
+պարենային ապրանքներ ներառյալ ոգելից խմիչքներ և ծխախոտ,food_alc_tob,Food products (including alcoholic beverages and tobacco),Պարենային ապրանքներ (ներառյալ ոգելից խմիչքներ և ծխախոտ),national aggregate
+food products including alcoholic beverages and tobacco,food_alc_tob,Food products (including alcoholic beverages and tobacco),Պարենային ապրանքներ (ներառյալ ոգելից խմիչքներ և ծխախոտ),national aggregate
+ոչ պարենային ապրանքներ,nonfood,Non-food products,Ոչ պարենային ապրանքներ,national aggregate
+non-food products,nonfood,Non-food products,Ոչ պարենային ապրանքներ,national aggregate
+ծառայություններ,services,Services,Ծառայություններ,national aggregate
+services,services,Services,Ծառայություններ,national aggregate

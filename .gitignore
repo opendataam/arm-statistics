@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Data: large / regenerable layers are not versioned.
+# data/catalog/*.jsonl (metadata) IS versioned to track changes on the site.
+data/raw/
+data/work/
+data/staging/
+data/logs/
+data/*.duckdb
+data/series/
+data/*.duckdb.wal
+data/export/
+*.part
+
+.DS_Store
+data/.metadata_never_index

@@ -1,0 +1,87 @@
+"""End-to-end test of unpack → extract → registry build on a tiny synthetic data directory."""
+
+import hashlib
+import json
+from pathlib import Path
+
+import duckdb
+import openpyxl
+
+from armstat.config import Paths
+from armstat.db.registry import build_registry
+from armstat.extract.run import extract_all
+from armstat.unpack import unpack_all
+
+
+def _jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+
+
+def _make_workbook(path: Path) -> None:
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "1.1"
+    ws.append(["1.1 Consumer price index"])
+    ws.append(["%"])
+    ws.append([None, 2024, 2025])
+    ws.append(["Total", 101.5, 103.2])
+    ws.append(["including:"])
+    ws.append(["Food", 102.0, 104.1])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(path)
+
+
+def test_pipeline(tmp_path: Path):
+    paths = Paths(tmp_path)
+    url = "https://armstat.am/file/article/cpi_test.xlsx"
+    local = paths.raw_files / "file/article/cpi_test.xlsx"
+    _make_workbook(local)
+    sha = hashlib.sha256(local.read_bytes()).hexdigest()
+
+    _jsonl(paths.catalog / "types.jsonl", [{"type_id": 7, "name_en": "Informational monthly report",
+                                             "name_ru": "Ежемесячный доклад", "name_hy": "Ամսական զեկույց"}])
+    _jsonl(paths.catalog / "themes.jsonl", [{"theme_code": "pri", "name_en": "Prices"}])
+    _jsonl(paths.catalog / "publications.jsonl", [{
+        "pub_id": 1, "year": 2025, "published_date": "2025-02-10", "type_id": 7,
+        "title_en": "Consumer price index in the Republic of Armenia in January of 2025",
+        "title_ru": "ИПЦ тест", "title_hy": "ՍԳԻ թեստ"}])
+    _jsonl(paths.catalog / "publication_themes.jsonl", [{"pub_id": 1, "theme_code": "pri"}])
+    _jsonl(paths.catalog / "items.jsonl", [
+        {"pub_id": 1, "item_no": 1, "label_en": "", "label_ru": "", "label_hy": ""},
+        {"pub_id": 1, "item_no": 2, "label_en": "1.2.1. Industry", "label_ru": "1.2.1. Промышленность",
+         "label_hy": "1.2.1. Արդյունաբերություն"}])
+    _jsonl(paths.catalog / "resources.jsonl", [
+        {"pub_id": 1, "item_no": 1, "link_no": 1, "lang": "hy", "url": url, "icon": "excel.gif",
+         "icon_format": "excel"},
+        {"pub_id": 1, "item_no": 1, "link_no": 2, "lang": "en", "url": url, "icon": "excel.gif",
+         "icon_format": "excel"}])
+    _jsonl(paths.catalog / "downloads.jsonl", [{
+        "url": url, "ok": True, "http_status": 200, "size": local.stat().st_size, "sha256": sha,
+        "detected_type": "xlsx", "local_path": str(local.relative_to(tmp_path)),
+        "fetched_at": "2025-02-10T00:00:00+00:00"}])
+
+    assert unpack_all(paths)["content_files"] == 1
+    res = extract_all(paths, workers=1)
+    assert res["processed"] == 1
+    # second run is incremental
+    assert extract_all(paths, workers=1)["processed"] == 0
+    stats = build_registry(paths)
+    assert stats["publications"] == 1
+    assert stats["data_tables"] == 1
+    assert stats["table_templates"] == 1
+
+    con = duckdb.connect(str(paths.registry), read_only=True)
+    assert con.execute("SELECT series_code, period_type, period_label FROM publications").fetchone() == \
+        ("cpi", "month", "2025-01")
+    row = con.execute("SELECT series_code, title, unit, header_text, row_labels, n_numbers FROM data_tables").fetchone()
+    assert row == ("cpi", "1.1 Consumer price index", "%", "2024 | 2025", "Total | including: | Food", 6)
+    assert con.execute("SELECT section_code, depth FROM publication_items WHERE item_no = 2").fetchone() == \
+        ("1.2.1", 3)
+    assert con.execute("SELECT file_languages FROM publications").fetchone()[0] == ["en", "hy"]
+    assert con.execute("SELECT text_script FROM documents").fetchone()[0] == "en"
+    comment = con.execute(
+        "SELECT comment FROM duckdb_columns() WHERE table_name = 'data_tables' AND column_name = 'n_numbers'"
+    ).fetchone()[0]
+    assert comment == "Number of numeric cells."
+    con.close()

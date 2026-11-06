@@ -1,0 +1,319 @@
+"""Uniform table model and heuristic normalisation of statistical tables.
+
+Every table found in a spreadsheet sheet, a Word document or a PDF page is converted to a
+:class:`Grid` - a rectangular matrix of cells with merged ranges. Grids are stored as-is
+(``table_cells``) and additionally normalised into *observations*: one record per numeric
+data cell with its row label (stub) and column header path.
+
+Armstat tables follow a typical layout::
+
+    title row(s)                     "1.2 Industrial output by marzes"
+    unit row                         "mln. drams"
+    header row(s), often merged      |        | 2024 | 2025 | 2025 in % to 2024 |
+    data rows with stub labels       | Total  | 10.1 | 11.2 | 110.9             |
+                                     |  incl.:|      |      |                   |
+                                     | Yerevan|  5.0 |  5.5 | 110.0             |
+
+The heuristics below detect the stub columns, header rows, title and unit. They work for
+the majority of tables; results are flagged so that users can filter by confidence.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from .numbers import is_year_like, parse_number
+
+_UNIT_RE = re.compile(
+    r"(млн|млрд|тыс\.|тысяч|процент|%|драм|долл|тонн|человек|"  # ru
+    r"մլն|մլրդ|հազ\.|հազար|դրամ|դոլար|տոննա|մարդ|տոկոս|"  # hy
+    r"\bmln\b|\bmillion|\bbillion|thousand|\bdrams?\b|\busd\b|tonnes|\bpersons\b|percent)",
+    re.I,
+)
+_NAV_RE = re.compile(r"^(back to contents|վերադառնալ|назад|к содержанию|բովանդակություն$)", re.I)
+_INCLUDING_RE = re.compile(r"^(այդ թվում|որից|в том числе|из них|including|of which|incl\.)", re.I)
+
+
+MAX_GRID_SIZE = 5_000_000  # rows x cols above which normalisation is skipped
+
+
+@dataclass
+class Cell:
+    row: int
+    col: int
+    text: str
+    number: float | None = None
+    row_span: int = 1
+    col_span: int = 1
+    is_formula: bool = False
+
+
+@dataclass
+class Grid:
+    """A table: sparse master cells plus merged ranges (spans on the master cell)."""
+
+    source: str  # 'sheet' | 'docx' | 'pdf'
+    cells: list[Cell] = field(default_factory=list)
+    name: str | None = None  # sheet name, if any
+    page_no: int | None = None  # PDF page (1-based), if any
+    caption: str | None = None  # text found right before the table (Word/PDF)
+    hidden: bool = False  # hidden spreadsheet sheet
+
+    @property
+    def n_rows(self) -> int:
+        return max((c.row + c.row_span for c in self.cells), default=0)
+
+    @property
+    def n_cols(self) -> int:
+        return max((c.col + c.col_span for c in self.cells), default=0)
+
+    def clip_spans(self) -> None:
+        """Clip merged spans to the extent of the actual content (some sheets merge whole rows)."""
+        if not self.cells:
+            return
+        max_r = max(c.row for c in self.cells) + 1
+        max_c = max(c.col for c in self.cells) + 1
+        for c in self.cells:
+            c.row_span = max(1, min(c.row_span, max_r - c.row))
+            c.col_span = max(1, min(c.col_span, max_c - c.col))
+
+    def filled(self) -> list[list[str]]:
+        """Dense text matrix where merged ranges repeat the master text."""
+        m = [["" for _ in range(self.n_cols)] for _ in range(self.n_rows)]
+        for c in self.cells:
+            for r in range(c.row, c.row + c.row_span):
+                for k in range(c.col, c.col + c.col_span):
+                    m[r][k] = c.text
+        return m
+
+    def dense(self) -> list[list[Cell | None]]:
+        m: list[list[Cell | None]] = [[None] * self.n_cols for _ in range(self.n_rows)]
+        for c in self.cells:
+            m[c.row][c.col] = c
+        return m
+
+
+@dataclass
+class Normalised:
+    title: str | None
+    unit: str | None
+    header_rows: list[int]
+    stub_cols: list[int]
+    first_data_row: int | None
+    observations: list[dict]
+    quality: str  # 'good' | 'partial' | 'none'
+
+
+def _is_texty(cell: Cell | None) -> bool:
+    return cell is not None and bool(cell.text.strip()) and cell.number is None
+
+
+def _row_numbers(row: list[Cell | None]) -> list[Cell]:
+    return [c for c in row if c is not None and c.number is not None]
+
+
+def _is_column_numbering(nums: list[Cell]) -> bool:
+    vals = [c.number for c in nums]
+    if len(vals) < 2 or not all(float(v).is_integer() for v in vals):
+        return False
+    return all(b - a == 1 for a, b in zip(vals, vals[1:], strict=False))
+
+
+def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
+    grid.clip_spans()
+    n_rows, n_cols = grid.n_rows, grid.n_cols
+    if n_rows == 0 or n_cols == 0:
+        return Normalised(None, None, [], [], None, [], "none")
+    if n_rows * n_cols > MAX_GRID_SIZE:
+        return Normalised(None, None, [], [], None, [], "skipped")
+    dense = grid.dense()
+    filled = grid.filled()
+
+    # 1. candidate data rows: rows with numbers that are not just years / column numbering
+    def classify(row: list[Cell | None], value_cols: set[int] | None) -> str:
+        nums = [c for c in _row_numbers(row) if value_cols is None or c.col in value_cols]
+        texts = [c for c in row if _is_texty(c)]
+        if not nums and not texts and not _row_numbers(row):
+            return "empty"
+        if not nums:
+            return "text"
+        if all(is_year_like(c.number) for c in nums) or _is_column_numbering(nums):
+            return "header_numeric"  # years or 1,2,3 column numbering
+        return "data"
+
+    row_kind = [classify(dense[r], None) for r in range(n_rows)]
+    data_rows = [r for r, k in enumerate(row_kind) if k == "data"]
+    if not data_rows:
+        return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], [], None, [], "none")
+
+    # 2. column roles. Stub = label columns on the left (incl. code columns such as "01",
+    # "B+C"), value columns = the numeric block, right stub = 2nd-language labels on the right.
+    nd = len(data_rows)
+    texty_frac = [sum(_is_texty(dense[r][k]) for r in data_rows) / nd for k in range(n_cols)]
+    num_frac = [sum(1 for r in data_rows if dense[r][k] is not None and dense[r][k].number is not None) / nd
+                for k in range(n_cols)]
+    text_cols = [k for k in range(n_cols) if texty_frac[k] >= 0.25]
+    first_text = text_cols[0] if text_cols else None
+    first_value = None
+    for k in range(n_cols):
+        if num_frac[k] >= 0.3 and (first_text is None or k > first_text):
+            # a numeric column directly followed by the label column is a code column
+            if k + 1 < n_cols and texty_frac[k + 1] >= 0.5 and num_frac[k + 1] < 0.3:
+                continue
+            first_value = k
+            break
+    if first_value is None:
+        first_value = min(c.col for r in data_rows for c in _row_numbers(dense[r]))
+    stub_cols = [k for k in range(first_value) if texty_frac[k] > 0 or num_frac[k] > 0]
+    value_cols = {k for k in range(first_value, n_cols) if num_frac[k] > 0}
+    last_value = max(value_cols) if value_cols else first_value
+    right_stub_cols = [k for k in range(last_value + 1, n_cols) if texty_frac[k] >= 0.25]
+
+    # re-classify rows considering numbers in value columns only
+    row_kind = [classify(dense[r], value_cols) for r in range(n_rows)]
+    data_rows = [r for r, k in enumerate(row_kind) if k == "data"]
+    if not data_rows:
+        return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], stub_cols, None, [],
+                          "none")
+    first_data = data_rows[0]
+
+    # 3. header block: contiguous non-empty rows directly above the first data row
+    header_rows: list[int] = []
+    initial_group: str | None = None
+    r = first_data - 1
+    while r >= 0 and len(header_rows) < 8:
+        kind = row_kind[r]
+        if kind == "empty":
+            if header_rows:
+                break
+            r -= 1
+            continue
+        non_empty = [c for c in dense[r] if c is not None and c.text.strip()]
+        in_values = [c for c in non_empty if any(k in value_cols for k in range(c.col, c.col + c.col_span))]
+        if not in_values:
+            # label-only row: a group label right above the data, otherwise end of header
+            if header_rows:
+                break
+            if initial_group is None:
+                initial_group = " ".join(c.text.strip() for c in non_empty)
+            r -= 1
+            continue
+        if kind == "text" and len(non_empty) == 1 and _UNIT_RE.search(non_empty[0].text) \
+                and len(non_empty[0].text) < 60:
+            break
+        if kind == "text" and len(non_empty) == 1 and _looks_like_title(non_empty[0].text):
+            break
+        header_rows.insert(0, r)
+        r -= 1
+    top = header_rows[0] if header_rows else first_data
+    title = _guess_title(dense, top, max_title_rows) or grid.caption
+    unit = _guess_unit(filled, top)
+
+    # 4. observations
+    observations: list[dict] = []
+    group_label: str | None = initial_group
+    last_label: str | None = None
+    for r in range(first_data, n_rows):
+        row = dense[r]
+        stub_text = _join_unique(filled[r][k] for k in stub_cols)
+        right_text = _join_unique(filled[r][k] for k in right_stub_cols)
+        nums = [c for c in _row_numbers(row) if c.col in value_cols]
+        if not nums:
+            if stub_text:
+                if _INCLUDING_RE.match(stub_text):
+                    group_label = last_label
+                else:
+                    group_label = stub_text if row_kind[r] == "text" else group_label
+                    last_label = stub_text
+            continue
+        inherited = False
+        if stub_text:
+            last_label = stub_text
+        else:
+            stub_text = last_label or ""
+            inherited = True
+        for c in nums:
+            col_path = [" ".join(filled[h][c.col].split()) for h in header_rows if filled[h][c.col].strip()]
+            col_path = [p for i, p in enumerate(col_path) if i == 0 or p != col_path[i - 1]]
+            observations.append(
+                {
+                    "row": r,
+                    "col": c.col,
+                    "row_label": stub_text,
+                    "row_label_alt": right_text or None,
+                    "row_group": group_label,
+                    "row_label_inherited": inherited,
+                    "col_label": " | ".join(col_path) if col_path else None,
+                    "value": c.number,
+                    "value_text": c.text,
+                }
+            )
+    quality = "good" if header_rows and stub_cols else "partial"
+    return Normalised(title, unit, header_rows, stub_cols, first_data, observations, quality)
+
+
+_TITLE_RE = re.compile(r"^\s*(\d+(\.\d+)*\.?\s|table\b|таблица\b|աղյուսակ\b)", re.I)
+
+
+def _looks_like_title(text: str) -> bool:
+    """A single cell above the header that is a table title rather than a header."""
+    t = " ".join(text.split())
+    return bool(_TITLE_RE.match(t)) or len(t) > 60
+
+
+def _guess_title(dense: list[list[Cell | None]], before_row: int, max_rows: int = 6) -> str | None:
+    parts = []
+    for r in range(0, min(before_row, max_rows + 10)):
+        texts = [c.text.strip() for c in dense[r] if c is not None and c.text.strip() and c.number is None]
+        texts = [t for t in texts if not _NAV_RE.match(t)]
+        if not texts or len(texts) > 2:
+            continue
+        text = " / ".join(texts)
+        if len(text) > 3 and not (_UNIT_RE.search(text) and len(text) < 40):
+            parts.append(text)
+        if len(parts) >= max_rows:
+            break
+    return " ".join(parts)[:1000] if parts else None
+
+
+def _guess_unit(filled: list[list[str]], before_row: int) -> str | None:
+    for r in range(min(before_row, len(filled)) - 1, -1, -1):
+        texts = {t.strip() for t in filled[r] if t.strip()}
+        if len(texts) > 2:
+            continue
+        for t in texts:
+            if len(t) <= 40 and _UNIT_RE.search(t):
+                return t
+    return None
+
+
+def _join_unique(parts) -> str:
+    out: list[str] = []
+    for p in parts:
+        p = " ".join(p.split())
+        if p and p not in out:
+            out.append(p)
+    return " ".join(out)
+
+
+def cell_record(c: Cell) -> dict:
+    return {
+        "row": c.row,
+        "col": c.col,
+        "text": c.text,
+        "number": c.number,
+        "row_span": c.row_span,
+        "col_span": c.col_span,
+    }
+
+
+def make_cell(row: int, col: int, raw: object, text: str | None = None, **kw) -> Cell:
+    if text is None:
+        if raw is None:
+            text = ""
+        elif isinstance(raw, float) and raw.is_integer():
+            text = str(int(raw))
+        else:
+            text = str(raw)
+    return Cell(row=row, col=col, text=text.strip(), number=parse_number(raw), **kw)

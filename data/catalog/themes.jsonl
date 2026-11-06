@@ -1,0 +1,18 @@
+{"name_en": "System of National Accounts", "name_hy": "Ազգային հաշիվների համակարգ", "name_ru": "Система национальных счетов", "theme_code": "acc"}
+{"name_en": "Agriculture", "name_hy": "Գյուղատնտեսություն", "name_ru": "Сельское хозяйство", "theme_code": "agr"}
+{"name_en": "Small and Medium Entrepreneurship", "name_hy": "Փոքր և միջին ձեռնարկատիրություն", "name_ru": "Малое и среднее предпринимательство", "theme_code": "bus"}
+{"name_en": "Construction", "name_hy": "Շինարարություն", "name_ru": "Строительство", "theme_code": "cnst"}
+{"name_en": "Trade and other Services", "name_hy": "Առևտուր և այլ ծառայություններ", "name_ru": "Торговля и прочие услуги", "theme_code": "cons"}
+{"name_en": "Demography", "name_hy": "Ժողովրդագրություն", "name_ru": "Демография", "theme_code": "demo"}
+{"name_en": "Indicator of economic activity", "name_hy": "Տնտեսական ակտիվության ցուցանիշը", "name_ru": "Показатель экономической активности", "theme_code": "eca"}
+{"name_en": "Environment And Natural Resources", "name_hy": "Շրջակա միջավայր և բնական պաշարներ", "name_ru": "Окружающая среда и природные ресурсы", "theme_code": "env"}
+{"name_en": "External Economic Activity", "name_hy": "Արտաքին տնտեսական գործունեություն", "name_ru": "Внешнеэкономическая деятельность", "theme_code": "exa"}
+{"name_en": "Finances", "name_hy": "Ֆինանսներ", "name_ru": "Финансы", "theme_code": "fin"}
+{"name_en": "Gender Statistics", "name_hy": "Գենդերային վիճակագրություն", "name_ru": "Гендерная статистика", "theme_code": "gend"}
+{"name_en": "Industry", "name_hy": "Արդյունաբերություն", "name_ru": "Промышленность", "theme_code": "ind"}
+{"name_en": "Labour Market", "name_hy": "Աշխատանքի շուկա", "name_ru": "Рынок труда", "theme_code": "labr"}
+{"name_en": "summary and other", "name_hy": "ամփոփ և այլ", "name_ru": "сводные и другие", "theme_code": "other"}
+{"name_en": "Poverty", "name_hy": "Աղքատություն", "name_ru": "Бедность", "theme_code": "pov"}
+{"name_en": "Prices And Tariffs", "name_hy": "Գներ և սակագներ", "name_ru": "Цены и тарифы", "theme_code": "pri"}
+{"name_en": "Social Statistics", "name_hy": "Սոցիալական վիճակագրություն", "name_ru": "Социальная статистика", "theme_code": "soc"}
+{"name_en": "Transport And Communication", "name_hy": "Տրանսպորտ և կապ", "name_ru": "Транспорт и связь", "theme_code": "trn"}

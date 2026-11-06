@@ -1,0 +1,123 @@
+# Source data: Armstat publications
+
+## Publisher and source
+
+The **Statistical Committee of the Republic of Armenia** (Armstat, <https://armstat.am>) publishes
+official statistical publications in the section *Publications → By Year*:
+
+- English: <https://armstat.am/en/?nid=82>
+- Russian: <https://armstat.am/ru/?nid=82>
+- Armenian: <https://armstat.am/am/?nid=82>
+
+The three language versions list **the same publications with the same files**; only titles and
+section labels are translated. Publications are available from 1997 to the current year
+(about 2,240 publications; 1998 is empty). Current numbers are in [statistics.md](statistics.md).
+
+## How the catalog is organised
+
+| Site page | URL pattern | What we take from it |
+|---|---|---|
+| Years list | `?nid=82` | list of years |
+| Year listing | `?nid=82&year=YYYY` | publication id, title, publication date |
+| Publication page | `?nid=82&id=N` | title and the *content table* with file links |
+| By type | `?nid=80&ptid=T&year=0` | publication type (exactly one per publication) |
+| By theme | `?nid=81&pthid=CODE&year=` | themes (a publication can have several) |
+
+**Publication types** (4): *Statistics summary* (about 60%), *Statistics handbook*,
+*Informational monthly report*, *Statistics report*.
+
+**Themes** (18): agriculture, construction, demography, environment, external economic activity,
+finances, gender, economic activity indicator, industry, labour market, poverty, prices,
+social statistics, SMEs, national accounts, trade and services, transport and communication,
+summary and other.
+
+### The content table
+
+Every publication page has a table with one row per section of the publication
+(cover page, contents, foreword, chapters 1, 1.1, 1.1.1, ...) and three columns: **հայ**
+(Armenian), **eng** (English) and **рус** (Russian). A cell contains a link to a file or a dash.
+
+- The first rows (without label) usually hold **archives with the whole publication** in Word
+  and/or Excel format (icons `word.gif`, `excel.gif`).
+- The following rows hold **one PDF per section**.
+- Rows without links (e.g. `1. Real sector`) are structural chapter headings.
+- The same file is often linked in several language columns: such files are **bilingual**
+  (e.g. Armenian-English yearbooks have both languages in one table).
+- On the English site version section labels are sometimes shown in Russian (the site falls
+  back to Russian when there is no English label).
+
+## Report series
+
+Publications are recurring **report series**: the monthly bulletin *Socio-economic situation of
+RA* (≈320 issues), *Output of main commodities in kind* (≈280), *Consumer price index* (≈270),
+industrial indicators by economic activity (≈450 in four series), *Food security and poverty*
+(quarterly), *Construction*, *Population*, and annual handbooks (*Armenia in figures*, *Women and
+men in Armenia*, *Demographic handbook*, *Environment and natural resources*, …). Within a series
+the tables repeat from issue to issue, so their values can be joined into long time series.
+
+The 41 series and the rules assigning publications to them are defined in
+[`series/series.toml`](../../series/series.toml); the full list with coverage is in
+[series.md](series.md). About 75 one-off reports (surveys, methodology) form the group `other`.
+
+## Files
+
+| Kind | Typical content | Notes |
+|---|---|---|
+| PDF | one section/chapter of a publication | the main format for all years; older files (before ~2010) use legacy fonts |
+| 7z archive "word" | `.doc`/`.docx` files of the whole publication | the archive often contains Excel files too |
+| 7z archive "excel" | `.xls`/`.xlsx` workbook(s) with all tables | from ~2010; the best source of structured data |
+| zip / rar | rare, same purpose | |
+
+File names follow informal conventions, e.g. `sv_09_26a_121.pdf` = *Socio-economic situation*
+(`sv`), month `09`, year `26`, `a` = Armenian (`r` = Russian), section `1.2.1`. The conventions
+changed over the years and are **not** used by the pipeline: the language comes from the
+content table column, the format is detected from file contents.
+
+### Document structure
+
+Most documents are collections of **statistical tables** with a common layout:
+
+```
+1.2 Industrial output by marzes                   <- title (number + name)
+mln. drams                                        <- unit of measure
+|            | 2024 | 2025 | 2025 in % of 2024 |  <- header, often 2-3 merged levels
+| Total      | 10.1 | 11.2 | 110.9            |  <- stub (row label) + values
+|  including:|      |      |                  |  <- grouping row
+| Yerevan    |  5.0 |  5.5 | 110.0            |
+```
+
+Specific features that the extraction handles:
+
+- **multi-level merged headers** (years, months, "in % to ..." columns);
+- **hierarchical stubs**: indentation and rows like *including / of which / այդ թվում /
+  в том числе*;
+- **code columns** (COICOP, NACE codes) left of the names;
+- **bilingual tables**: Armenian stub on the left and English/Russian stub on the right;
+- **numbers stored as text** with spaces / non-breaking spaces as thousand separators,
+  decimal commas, footnote marks (`12.3*`) and symbols for missing values (`-`, `x`, `...`);
+- **continuation rows** without a label (e.g. a second row with percentages);
+- workbooks with technical, hidden or chart-only sheets.
+
+### Known data quality issues
+
+- **Legacy encodings.** Many files created before ~2012 use 8-bit Armenian fonts (*Arial
+  Armenian*, *Times Armenian*) mapped to ArmSCII-8; extracted text looks like
+  `Ð³Û³ëï³Ý`. Some Russian texts show cp1251 mojibake (`Ñîäåðæàíèå`). The pipeline repairs
+  such fragments (span/cell/run level) and counts repairs in `documents.text_fixes`.
+- **Scanned PDFs** have no text layer; they are flagged (`documents.scanned_pages`), OCR is
+  not performed.
+- **PDF tables** are detected only when drawn with ruling lines; older PDFs give text only.
+  Excel/Word versions should be preferred for numbers.
+- **Unreliable file extensions** (`.pdf.pdf`, Excel files inside "word" archives). Formats
+  are detected by magic bytes.
+- **Server**: armstat.am rejects `HEAD` requests (HTTP 400), is slow (often 5–50 KB/s) and
+  drops long transfers. The downloader verifies `Content-Length`, resumes with HTTP `Range`
+  and retries.
+- Some links point to missing files (HTTP 404) or return an HTML page instead of a file; they
+  are kept in `downloads` with `ok = false`.
+
+## Licensing
+
+Armstat publications are official statistical information of the Republic of Armenia. Check
+the terms on armstat.am before redistribution and always cite the source
+("Statistical Committee of the Republic of Armenia, armstat.am").

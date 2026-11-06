@@ -1,0 +1,546 @@
+"""Generic builder for periodic statistical bulletins (first used for ``sv``).
+
+A bulletin issue contains many tables that come back in every issue. The builder turns every
+numeric cell into an observation of a time series identified by
+
+* **section** - the section code from the file name (``sv_09_26a_121.xlsx`` -> ``121``);
+* **table** - the "same table" across issues: tables of a section are clustered by the similarity
+  of their titles and row labels (titles differ slightly between issues and between the Word
+  and Excel versions of the bulletin);
+* **item** - the row label (e.g. an economic activity, a region);
+* **variable** - what the column measures once periods and "in % to" phrases are removed
+  (e.g. "total, mln drams (current prices)", "export");
+* **unit**;
+* the **indicator** = kind of value: level, % of the same period of the previous year, % of the
+  previous period, % of December of the previous year, % of another reference period, share in
+  total.
+
+The period of a value comes from the row label (tables with months in rows), the column header,
+the table title or - as a last resort - the reporting period of the issue. Values are stored as
+published (``pct_*`` indicators are "percent of the reference period", i.e. 105.8 = +5.8%).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from datetime import date
+
+from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
+from .labels import normalise_label
+from .matching import Group, make_signature
+from .matching import cluster as match_tables
+from .phrases import PeriodRef, find_periods, strip_periods
+from .registry import file_section
+
+log = logging.getLogger(__name__)
+
+# --------------------------------------------------------------------------- measures
+
+_SHARE_RE = re.compile(r"ընդամենի\s*նկատմամբ|ընդամենը\s+[\w\u0531-\u0587]+\s+[\w\u0531-\u0587]*\s*նկատմամբ|"
+                       r"տեսակարար\s*կշի|կառուցվածք|в\s*%\s*к\s*итогу|удельн\w*\s*вес|структур|share|"
+                       r"% of total", re.I)
+_DEC_RE = re.compile(r"նախորդ\s*տարվա\s*դեկտեմբեր|декабр\w*\s*предыдущ|december of the previous year", re.I)
+_REF_RE = re.compile(r"նկատմամբ|համեմատ|\bв\s*%\s*к\b|\bк\s|по сравнению|compared|\bto\b|\bover\b", re.I)
+_YOY_RE = re.compile(r"նախորդ\s*տարվա\s*(?:համապատասխան|նույն|նկատմամբ|համեմատ)|"
+                     r"соответствующ\w*\s*период\w*\s*предыдущ|предыдущ\w*\s*год|"
+                     r"same period of the previous year|previous year", re.I)
+_REF_AFTER_RE = re.compile(r"^[\s|.,-]*(?:-?ի\s*)?(?:նկատմամբ|համեմատ)", re.I)
+_ROMAN_PART_RE = re.compile(r"^\s*(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\s*[◊*]*\s*$")
+_ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11,
+          "XII": 12}
+_PREV_RE = re.compile(r"նախորդ\s*(?:ամս|ժամանակաշրջան|եռամսյակ|կիսամյակ)|предыдущ\w*\s*(?:месяц|период|квартал)|"
+                      r"previous (?:month|period|quarter)", re.I)
+_MEASURE_WORDS_RE = re.compile(r"%-?ով|նկատմամբ|համեմատ(?:ությամբ)?|\bв\s*%\s*к\b|\bк\b|%|"
+                               r"նախորդ\s*տարվա\s*համապատասխան\s*\w*|նախորդ\s*\w+|ընդամենի|"
+                               r"соответствующ\w*\s*\w*|предыдущ\w*\s*\w*", re.I)
+
+UNITS = [  # (regex, code, hy, ru, en)
+    (r"մլրդ\.?\s*դրամ|млрд\.?\s*драм", "bln_amd", "մլրդ դրամ", "млрд драмов", "billion drams"),
+    (r"մլն\.?\s*դրամ|млн\.?\s*драм", "mln_amd", "մլն դրամ", "млн драмов", "million drams"),
+    (r"հազ\.?\s*դրամ|тыс\.?\s*драм", "th_amd", "հազ. դրամ", "тыс. драмов", "thousand drams"),
+    (r"(?<![\w.])դրամ|(?<![\w.])драм", "amd", "դրամ", "драмов", "drams"),
+    (r"մլն\.?\s*(?:ԱՄՆ\s*)?դոլար|млн\.?\s*(?:долл|\$)", "mln_usd", "մլն ԱՄՆ դոլար", "млн долл. США",
+     "million US dollars"),
+    (r"հազ\.?\s*(?:ԱՄՆ\s*)?դոլար|тыс\.?\s*долл", "th_usd", "հազ. ԱՄՆ դոլար", "тыс. долл. США",
+     "thousand US dollars"),
+    (r"հազ\.?\s*տոննա|тыс\.?\s*тонн", "th_t", "հազ. տոննա", "тыс. тонн", "thousand tonnes"),
+    (r"(?<![\w.])տոննա|(?<![\w.])тонн", "t", "տոննա", "тонн", "tonnes"),
+    (r"հազ\.?\s*մարդ|тыс\.?\s*человек", "th_persons", "հազ. մարդ", "тыс. человек", "thousand persons"),
+    (r"(?<![\w.])մարդ|(?<![\w.])человек", "persons", "մարդ", "человек", "persons"),
+    (r"մլն\.?\s*կվտ|млн\.?\s*квт", "mln_kwh", "մլն կՎտ·ժ", "млн кВт·ч", "million kWh"),
+    (r"հազ\.?\s*քառ\.?\s*մ|тыс\.?\s*кв\.?\s*м", "th_m2", "հազ. քառ. մ", "тыс. кв. м", "thousand square metres"),
+]
+_UNIT_RES = [(re.compile(rx, re.I), code, hy, ru, en) for rx, code, hy, ru, en in UNITS]
+
+
+def find_unit(text: str | None) -> tuple[str | None, str]:
+    """(unit code, text without the unit)."""
+    if not text:
+        return None, ""
+    for rx, code, *_ in _UNIT_RES:
+        if rx.search(text):
+            return code, rx.sub(" ", text)
+    return None, text
+
+
+def _clean(text: str | None) -> str:
+    t = normalise_label(text or "")
+    t = re.sub(r"(?<=[Ա-ևa-zа-я\)])\d{1,2}\b", "", t)  # footnote numbers glued to words
+    t = re.sub(r"\[\d+\]|\*+\)?", "", t)
+    t = re.sub(r"[\s|`՝,:;]+", " ", t)
+    t = t.strip(" .-–")
+    if t.count("(") > t.count(")"):
+        t = t.lstrip("(") if t.startswith("(") and ")" not in t else t + ")"
+    elif t.count(")") > t.count("("):
+        t = t.rstrip(")")
+    return t.strip()
+
+
+_LEADING_CODE_RE = re.compile(r"^\s*[A-Z0-9][A-Z0-9+.,\-]*\s+(?=[\u0531-\u0587а-яА-Яa-z])")
+_STOPWORDS = {"ընդամենը", "ընդամենի", "այդ", "թվում", "որից", "всего", "итого", "том", "числе", "из", "них"}
+
+
+def loose_key(text: str | None, drop_code: bool = False, stopwords: bool = False) -> str:
+    """Matching key that ignores spacing, hyphenation, punctuation, footnote marks, the Armenian
+    definite article (-ը) and, optionally, a leading classification code ("B+C+D+E ...")."""
+    t = _LEADING_CODE_RE.sub("", (text or "").strip()) if drop_code else (text or "")
+    t = _clean(t)
+    t = re.sub(r"-\s+", "", t)  # line-break hyphenation: "նկատ- մամբ"
+    words = re.findall(r"[\w\u0531-\u0587]+", t.lower())
+    out = []
+    for w in words:
+        if stopwords and w in _STOPWORDS:
+            continue
+        if len(w) > 3 and w.endswith("ը"):
+            w = w[:-1]
+        out.append(w)
+    return "".join(out)
+
+
+def _roman_of(label: str) -> int | None:
+    """A header level that is only a Roman numeral ("2024 | IV")."""
+    for part in (label or "").split("|"):
+        m = _ROMAN_PART_RE.match(part)
+        if m:
+            return _ROMAN[m.group(1)]
+    return None
+
+
+def _code(*parts: str, n: int = 8) -> str:
+    return hashlib.md5("|".join(parts).encode("utf-8")).hexdigest()[:n]
+
+
+# --------------------------------------------------------------------------- builder
+
+class BulletinBuilder(SeriesBuilder):
+    """Generic builder; subclasses set ``code`` (and may override ``skip_sections``)."""
+
+    skip_sections = {"00", "01", "02"}  # cover page, contents, foreword
+    min_similarity = 0.40  # sequential matching of consecutive issues
+    stitch_similarity = 0.35  # linking groups across format changes
+    batch_size = 12  # issues loaded from staging at once
+    max_lookback_years = 15  # periods older than this relative to the issue are parsing errors
+
+    dimensions = (
+        Dimension("section", "Section of the bulletin", "Տեղեկագրի բաժին", "Раздел бюллетеня"),
+        Dimension("table", "Table (the same table across issues)", "Աղյուսակ", "Таблица"),
+        Dimension("item", "Row of the table", "Աղյուսակի տող", "Строка таблицы"),
+        Dimension("variable", "Column variable (without periods)", "Սյունակի փոփոխական", "Показатель столбца"),
+        Dimension("unit", "Unit of measure", "Չափման միավոր", "Единица измерения"),
+        Dimension("reference", "Reference period of pct_ref values", "Համեմատության ժամանակաշրջան",
+                  "Период сравнения"),
+    )
+    DIMS = ("section", "table", "item", "variable", "unit")
+    indicators = (
+        Indicator("value", "Value (level) as published", "Արժեք (մակարդակ)", "Значение (уровень)",
+                  unit="see dimension unit", measure="level", dimensions=DIMS),
+        Indicator("pct_yoy", "In % of the same period of the previous year", "Նախորդ տարվա համապատասխան "
+                  "ժամանակաշրջանի նկատմամբ, %", "В % к соответствующему периоду предыдущего года",
+                  unit="percent of reference period", measure="pct_of_same_period_previous_year", dimensions=DIMS),
+        Indicator("pct_prev", "In % of the previous period", "Նախորդ ժամանակաշրջանի նկատմամբ, %",
+                  "В % к предыдущему периоду", unit="percent of reference period",
+                  measure="pct_of_previous_period", dimensions=DIMS),
+        Indicator("pct_dec", "In % of December of the previous year", "Նախորդ տարվա դեկտեմբերի նկատմամբ, %",
+                  "В % к декабрю предыдущего года", unit="percent of reference period",
+                  measure="pct_of_december_previous_year", dimensions=DIMS),
+        Indicator("pct_ref", "In % of another reference period (dimension 'reference')",
+                  "Այլ ժամանակաշրջանի նկատմամբ, %", "В % к другому периоду",
+                  unit="percent of reference period", measure="pct_of_reference_period",
+                  dimensions=DIMS + ("reference",)),
+        Indicator("share", "Share in total, %", "Տեսակարար կշիռը ընդամենի մեջ, %", "Удельный вес в итоге, %",
+                  unit="percent", measure="share_of_total", dimensions=DIMS),
+    )
+
+    def __init__(self) -> None:
+        super().__init__()
+        for _rx, code, hy, ru, en in _UNIT_RES:
+            self.add_dim_value("unit", code, name_hy=hy, name_ru=ru, name_en=en)
+        self.add_dim_value("unit", "-", name_en="not specified", name_hy="նշված չէ", name_ru="не указана")
+        self.add_dim_value("unit", "pct", name_en="percent", name_hy="տոկոս", name_ru="процент")
+
+    # ------------------------------------------------------------------ clustering
+    def _cluster(self, tables: list[dict]) -> dict[int, Group]:
+        """Group "the same table" across issues (see :mod:`armstat.series.matching`)."""
+        for t in tables:
+            t["sig"] = make_signature(t["title"] or t["caption"], t["row_labels"], t["header_text"], loose_key,
+                                      t["sheet_name"] if t["source"] == "sheet" else None)
+        stats: Counter = Counter()
+        assigned = match_tables(tables, threshold=self.min_similarity, stitch_threshold=self.stitch_similarity,
+                                stats=stats)
+        for k, v in stats.items():
+            self.count(k, v)
+        # stable codes: section + hash of the title and rows of the earliest member
+        first: dict[int, str] = {}
+        for t in sorted(tables, key=lambda x: (x["published_date"] or date.min, x["table_no"])):
+            g = assigned[t["table_id"]]
+            first.setdefault(g.uid, _clean(t["title"] or t["caption"] or t["header_text"] or "")
+                             + "|" + "|".join(sorted(t["sig"].rows))[:200])
+        seen: set[str] = set()
+        for g in {g.uid: g for g in assigned.values()}.values():
+            code = f"{g.section}.{_code(g.section, first[g.uid], n=6)}"
+            while code in seen:
+                code += "x"
+            seen.add(code)
+            g.code = code
+        self.count("tables", len(assigned))
+        self.count("table_clusters", len(seen))
+        return assigned
+
+    # ------------------------------------------------------------------ collect
+    def _load_section_names(self, ctx: Context) -> None:
+        """Section names from the publication content tables (item '1.2.1. Industry' <-> file '..._121')."""
+        self.section_names: dict[str, dict] = {}
+        for code, hy, ru, en in ctx.registry.execute("""
+                SELECT replace(i.section_code, '.', ''), arg_max(i.label_hy, p.published_date),
+                       arg_max(i.label_ru, p.published_date), arg_max(i.label_en, p.published_date)
+                FROM publication_items i JOIN publications p USING (pub_id)
+                WHERE p.series_code = ? AND i.section_code IS NOT NULL GROUP BY 1""", [self.code]).fetchall():
+            strip = re.compile(r"^\s*\d+(\.\d+)*\.?\s*")
+            self.section_names[code] = {"name_hy": strip.sub("", hy or "") or None,
+                                        "name_ru": strip.sub("", ru or "") or None,
+                                        "name_en": strip.sub("", en or "") or None}
+
+    def collect(self, ctx: Context) -> Iterator[Obs]:
+        self._load_section_names(ctx)
+        hy = [t for t in ctx.tables("t.is_primary AND d.text_script = 'hy'")]
+        ru = [t for t in ctx.tables("t.is_primary AND d.text_script = 'ru'")]
+        item_sections = dict(ctx.registry.execute("""
+            SELECT f.sha256, any_value(replace(i.section_code, '.', ''))
+            FROM files f JOIN resources r ON r.url = f.url
+            JOIN publication_items i ON i.pub_id = r.pub_id AND i.item_no = r.item_no
+            JOIN publications p ON p.pub_id = r.pub_id
+            WHERE p.series_code = ? AND i.section_code IS NOT NULL AND f.member_path = ''
+            GROUP BY f.sha256""", [self.code]).fetchall())
+        for t in hy + ru:
+            t["section"] = file_section(t["file_name"]) or item_sections.get(t["sha256"]) or "-"
+        hy = [t for t in hy if t["section"] not in self.skip_sections and (t["n_numbers"] or 0) > 0]
+        log.info("%s: %d Armenian tables, %d Russian tables", self.code, len(hy), len(ru))
+        clusters = self._cluster(hy)
+        ru_index = {(t["pub_id"], t["section"], t["table_no"]): t for t in ru}
+        # newest issues first: names are taken from the most recent issue
+        pubs = sorted({t["pub_id"] for t in hy}, key=lambda p: max(
+            (t["published_date"] for t in hy if t["pub_id"] == p), default=date.min), reverse=True)
+        by_pub: dict[int, list[dict]] = defaultdict(list)
+        for t in hy:
+            by_pub[t["pub_id"]].append(t)
+        for i in range(0, len(pubs), self.batch_size):
+            batch = [t for p in pubs[i:i + self.batch_size] for t in by_pub[p]]
+            rows = ctx.staging_observations(batch)
+            ru_batch = [ru_index[k] for t in batch
+                        if (k := (t["pub_id"], t["section"], t["table_no"])) in ru_index]
+            ru_labels = ctx.staging_labels(ru_batch) if ru_batch else {}
+            obs_by_table: dict[int, list[dict]] = defaultdict(list)
+            for r in rows:
+                obs_by_table[r["table_id"]].append(r)
+            for t in batch:
+                rt = ru_index.get((t["pub_id"], t["section"], t["table_no"]))
+                yield from self._table(t, clusters[t["table_id"]], obs_by_table.get(t["table_id"], []),
+                                       ru_labels.get(rt["table_id"]) if rt else None, rt)
+
+    # ------------------------------------------------------------------ one table
+    def _table(self, t: dict, cluster: Group, obs: list[dict], ru: dict | None, rt: dict | None) -> Iterator[Obs]:
+        if not obs:
+            return
+        title = t["title"] or t["caption"] or ""
+        pub_end: date | None = t["period_end"]
+        if pub_end is None:
+            self.count("skipped_no_publication_period", len(obs))
+            return
+        title_ps = [p for p in find_periods(title) if p.year]
+        table_year = title_ps[-1].year if title_ps else pub_end.year
+        # names
+        self.add_dim_value("section", t["section"], **self.section_names.get(t["section"], {}))
+        self.add_dim_value("table", cluster.code, name_hy=" ".join(title.split())[:300] or None,
+                           name_ru=" ".join((rt["title"] or rt["caption"] or "").split())[:300] if rt else None,
+                           parent_code=t["section"])
+        # columns: periods with years carried from left to right
+        col_info: dict[int, tuple] = {}
+        last_year = None
+        col_labels = {col: next((o["col_label"] for o in obs if o["col"] == col and o["col_label"]), "") or ""
+                      for col in sorted({o["col"] for o in obs})}
+        # standalone Roman numerals under a year: quarters (I-IV only) or months (up to XII)
+        romans = {c: _roman_of(lbl) for c, lbl in col_labels.items()}
+        roman_max = max((r for r in romans.values() if r), default=0)
+        for col in sorted(col_labels):
+            label = col_labels[col]
+            ps = find_periods(label)
+            rn = romans[col]
+            if rn and ps and all(p.form == "year" for p in ps):
+                y = ps[-1].year
+                if roman_max <= 4:
+                    ps = [PeriodRef(y, 3 * rn - 2, 3 * rn, ps[-1].span, "quarter")]
+                else:
+                    ps = [PeriodRef(y, rn, rn, ps[-1].span, "month")]
+            filled = []
+            for p in ps:
+                if p.year:
+                    last_year = p.year
+                filled.append(p if p.year else p.with_year(last_year or table_year))
+            col_info[col] = (label, filled)
+        # rows: a row is a "period row" (months in rows), a "measure row" ("in % to the previous
+        # month" in the stub of a table with periods in columns) or an item row
+        row_info: dict[int, dict] = {}
+        current = table_year
+        dup: dict[str, int] = defaultdict(int)
+        for r in sorted({o["row"] for o in obs}):
+            label = next((o["row_label"] for o in obs if o["row"] == r), "") or ""
+            inh = next((o["row_label_inherited"] for o in obs if o["row"] == r), False)
+            ps = find_periods(label)
+            filled = []
+            for p in ps:
+                if p.year:
+                    current = p.year
+                filled.append(p if p.year else p.with_year(current))
+            measure, target, ref = self._measure(label, filled, "") if not inh else ("level", None, None)
+            rest = _clean(_MEASURE_WORDS_RE.sub(" ", re.sub(r"-\s+", "", strip_periods(label))))
+            info = {"measure": measure, "target": target, "ref": ref, "periods": filled}
+            if filled and len(loose_key(rest, stopwords=True)) <= 3 and not inh:
+                info["kind"] = "period"
+                # tables with several blocks of months ("Export" months..., "Import" months...)
+                group = next((o["row_group"] for o in obs if o["row"] == r and o["row_group"]), None)
+                gkey = loose_key(group, drop_code=True) if group and not find_periods(group) else ""
+                info["item"] = _code(gkey) if gkey else "-"
+                if gkey:
+                    self.add_dim_value("item", info["item"], name_hy=" ".join(group.split()))
+            elif measure != "level" and len(loose_key(rest, stopwords=True)) <= 3:
+                info["kind"] = "measure"
+                info["item"] = "-"
+            else:
+                info["kind"] = "item"
+                key = loose_key(label, drop_code=True) + (" [2]" if inh else "")
+                dup[key] += 1
+                if dup[key] > 1:
+                    key += f" #{dup[key]}"
+                info["item"] = _code(key)
+                ru_name = (ru or {}).get("rows", {}).get(r) if ru else None
+                self.add_dim_value("item", info["item"], name_hy=" ".join(label.split()) or None,
+                                   name_ru=" ".join(ru_name.split()) if ru_name else None)
+            row_info[r] = info
+        recs: list[dict] = []
+        for o in obs:
+            v = o["value"]
+            if v is None or (float(v).is_integer() and 1990 <= v <= 2035):
+                continue
+            label, cps = col_info[o["col"]]
+            ri = row_info[o["row"]]
+            measure, target, ref = self._measure(label, cps, title)
+            if ri["kind"] == "period":
+                # the period is in the row; the row may also carry the measure ("2014 to 2013, %")
+                if ri["measure"] != "level":
+                    measure, ref = ri["measure"], ri["ref"]
+                target = ri["target"] or ri["periods"][0]
+            elif ri["kind"] == "measure":
+                measure, ref = ri["measure"], ri["ref"] or ref
+                if target is None:
+                    target = self._default_target(ref, title_ps, pub_end, t)
+            else:
+                if measure == "level" and ri["measure"] != "level":
+                    measure, ref = ri["measure"], ri["ref"]
+                if target is None:
+                    target = self._default_target(ref, title_ps, pub_end, t)
+            item_code = ri["item"]
+            if target is None or target.year is None:
+                self.count("skipped_no_period")
+                continue
+            if measure == "ref_explicit":
+                measure = self._relation(target, ref)
+            if target.year < pub_end.year - self.max_lookback_years:
+                self.count("skipped_implausible_year")
+                continue
+            start, end = target.dates()
+            if end > pub_end:
+                self.count("skipped_after_issue_period")
+                continue
+            unit, rest = find_unit(label)
+            if unit is None:
+                unit, _ = find_unit(t["unit"]) if t["unit"] else (None, "")
+            if unit is None and measure == "level":
+                unit, _ = find_unit(o["row_label"])  # "export, mln. dollars" in the stub
+            if unit is None and measure == "level" and "%" in label:
+                unit = "pct"
+            if measure != "level":
+                unit = None  # percentages: the unit is implied by the indicator
+            variable = _clean(_MEASURE_WORDS_RE.sub(" ", re.sub(r"-\s+", "", strip_periods(rest))))
+            indicator = {"level": "value", "yoy": "pct_yoy", "prev": "pct_prev", "dec": "pct_dec",
+                         "share": "share"}.get(measure, "pct_ref")
+            ref_code = None
+            if indicator == "pct_ref":
+                if ref is None:
+                    self.count("skipped_unknown_reference")
+                    continue
+                rs, re_ = ref.dates()
+                ref_code = f"{rs:%Y-%m}..{re_:%Y-%m}" if rs != re_.replace(day=1) else f"{rs:%Y-%m}"
+            recs.append({"o": o, "indicator": indicator, "item": item_code, "unit": unit or "-", "ref": ref_code,
+                         "kind": target.kind, "start": start, "end": end, "variable": variable,
+                         "vkey": loose_key(variable, stopwords=True), "vkey_full": loose_key(variable)})
+        yield from self._emit(t, cluster, recs, ru)
+
+    def _emit(self, t: dict, cluster: Group, recs: list[dict], ru: dict | None) -> Iterator[Obs]:
+        """Resolve key collisions inside one table and yield observations.
+
+        Two cells of the same table and issue must not map to the same series and period. When
+        they do, the columns are first told apart by their full text (without dropping words such
+        as "total", "of which"), then by their position; rows by their position.
+        """
+        def key(r: dict) -> tuple:
+            return (r["indicator"], r["item"], r["vkey"], r["unit"], r["ref"], r["start"], r["end"])
+
+        for step in ("full", "column", "row"):
+            groups: dict[tuple, list[dict]] = defaultdict(list)
+            for r in recs:
+                groups[key(r)].append(r)
+            clashes = [g for g in groups.values() if len(g) > 1]
+            if not clashes:
+                break
+            for g in clashes:
+                cols = sorted({r["o"]["col"] for r in g})
+                rows = sorted({r["o"]["row"] for r in g})
+                if step == "full" and len(cols) > 1:
+                    bad = set(cols)
+                    for r in recs:
+                        if r["o"]["col"] in bad and r["vkey_full"] != r["vkey"]:
+                            r["vkey"] = r["vkey_full"]
+                    self.count("collisions_full_text")
+                elif step == "column" and len(cols) > 1:
+                    for r in g:
+                        r["vkey"] = f"{r['vkey']}#{cols.index(r['o']['col']) + 1}"
+                        r["variable"] = f"{r['variable']} #{cols.index(r['o']['col']) + 1}".strip()
+                    self.count("collisions_column_position")
+                elif step == "row" and len(rows) > 1:
+                    for r in g:
+                        r["item"] = f"{r['item']}#{rows.index(r['o']['row']) + 1}"
+                    self.count("collisions_row_position")
+        seen: set[tuple] = set()
+        for r in recs:
+            k = key(r)
+            if k in seen:
+                self.count("collisions_dropped")
+                continue
+            seen.add(k)
+            o = r["o"]
+            var_code = _code(r["vkey"]) if r["vkey"] else "-"
+            if r["vkey"]:
+                ru_col = (ru or {}).get("cols", {}).get(o["col"]) if ru else None
+                ru_var = _clean(strip_periods(find_unit(ru_col)[1])) if ru_col else None
+                self.add_dim_value("variable", var_code, name_hy=r["variable"] or None, name_ru=ru_var or None)
+            if "#" in r["item"]:
+                base = self.dim_values["item"].get(r["item"].split("#")[0])
+                self.add_dim_value("item", r["item"], name_hy=(base.name_hy if base else None),
+                                   name_ru=(base.name_ru if base else None), note="repeated row label")
+            dims = {"section": t["section"], "table": cluster.code, "item": r["item"], "variable": var_code,
+                    "unit": r["unit"]}
+            if r["ref"]:
+                dims["reference"] = r["ref"]
+                self.add_dim_value("reference", r["ref"], name_en=r["ref"], name_hy=r["ref"], name_ru=r["ref"])
+            self.count(f"obs_{r['indicator']}")
+            yield Obs(r["indicator"], dims, r["kind"], r["start"], r["end"], o["value"], t["pub_id"], t["sha256"],
+                      t["sheet_name"] or str(t["table_no"]), o["row"], o["col"], o["value_text"])
+
+    # ------------------------------------------------------------------ measures
+    @staticmethod
+    def _is_reference(label: str, p: PeriodRef) -> bool:
+        """A period mention is the reference ("... in % to X") rather than the target."""
+        a, b = p.span
+        mention = label[a:b].strip()
+        if re.search(r"[\u0531-\u0587]", mention):
+            last = re.findall(r"[\u0531-\u0587]+", mention)
+            if last and last[-1].endswith("ի"):  # Armenian genitive: "սեպտեմբերի", "կիսամյակի"
+                return True
+            return bool(_REF_AFTER_RE.match(label[b:b + 25]))
+        before = label[max(0, a - 12):a].lower()
+        return bool(re.search(r"(?:^|\s)(?:к|to|over|compared with)\s*$", before))
+
+    def _measure(self, label: str, cps: list[PeriodRef], title: str) -> tuple[str, PeriodRef | None,
+                                                                              PeriodRef | None]:
+        """(measure, target period, reference period) of a column."""
+        flat = " ".join(label.replace("|", " ").split())
+        # line-break hyphenation inside words: "ժամանակա-շրջանի", "նկատ- մամբ", "տեսակա-րար"
+        flat = re.sub(r"(?<=[\u0531-\u0587а-я])[-\u00ad]\s*(?=[\u0531-\u0587а-я])", "", flat)
+        targets = [p for p in cps if not self._is_reference(label, p)]
+        refs = [p for p in cps if self._is_reference(label, p)]
+        target = targets[0] if targets else None
+        # "2025թ. համապատասխան ժամանակաշրջանի նկատմամբ": the same period of 2025
+        for p in list(targets):
+            after = label[p.span[1]:p.span[1] + 20].replace("|", " ").strip()
+            if p.form == "year" and after.startswith("համապատասխան"):
+                targets.remove(p)
+                target = targets[0] if targets else None
+                if target is not None and p.year == target.year - 1:
+                    return "yoy", target, None
+                if target is None:
+                    return "yoy", None, None
+                return "ref_explicit", target, PeriodRef(p.year, target.m1, target.m2, p.span, target.form)
+        if _SHARE_RE.search(flat) or (_SHARE_RE.search(title) and "%" in flat and not _REF_RE.search(flat)):
+            return "share", target, None
+        if _DEC_RE.search(flat):
+            return "dec", target, None
+        if refs:
+            return "ref_explicit", target, refs[0]
+        if _YOY_RE.search(flat):
+            return "yoy", target, None
+        if _PREV_RE.search(flat):
+            return "prev", target, None
+        if len(targets) >= 2 and ("%" in flat or _REF_RE.search(flat)):  # "% 2026 / 2025"
+            return "ref_explicit", targets[0], targets[1]
+        if _REF_RE.search(flat):
+            return "ref_explicit", target, None
+        return "level", target, None
+
+    @staticmethod
+    def _relation(target: PeriodRef, ref: PeriodRef | None) -> str:
+        if ref is None:
+            return "ref"
+        if (ref.m1, ref.m2) == (target.m1, target.m2) and ref.year == target.year - 1:
+            return "yoy"
+        length = target.m2 - target.m1
+        if ref.m2 - ref.m1 == length:
+            t_idx = target.year * 12 + target.m1
+            r_idx = ref.year * 12 + ref.m1
+            if t_idx - r_idx == length + 1:
+                return "prev"
+        if ref.m1 == ref.m2 == 12 and ref.year == target.year - 1:
+            return "dec"
+        return "ref"
+
+    @staticmethod
+    def _default_target(ref: PeriodRef | None, title_ps: list[PeriodRef], pub_end: date, t: dict) -> PeriodRef:
+        """Target period when the column does not name it."""
+        if ref is not None and ref.year:
+            length = ref.m2 - ref.m1
+            m1 = max(1, pub_end.month - length)
+            return PeriodRef(pub_end.year, m1, pub_end.month, (0, 0), ref.form)
+        if title_ps and title_ps[-1].form != "year":
+            return title_ps[-1]
+        ps = t["period_start"]
+        if ps and ps.year == pub_end.year:
+            form = "month" if ps.month == pub_end.month else "range"
+            return PeriodRef(pub_end.year, ps.month, pub_end.month, (0, 0), form)
+        return PeriodRef(pub_end.year, pub_end.month, pub_end.month, (0, 0), "month")
+
+
+class SVBuilder(BulletinBuilder):
+    code = "sv"

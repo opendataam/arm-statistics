@@ -1,0 +1,389 @@
+# Report series of armstat.am publications.
+#
+# A series is a recurring publication (same report released monthly, quarterly or yearly).
+# Every publication is assigned to the FIRST series whose `title_regex` matches its English
+# title (lower case, Python regex); publications that match nothing get series "other".
+#
+# Fields:
+#   code          short identifier, used for data/series/<code>.duckdb and series/<code>/
+#   name_*        series name in Armenian / Russian / English
+#   frequency     monthly | quarterly | semiannual | annual | irregular
+#   kind          bulletin (periodic data release) | handbook (annual compendium) |
+#                 census | survey | catalogue
+#   title_regex   regex on the lower-cased English title
+#   series_db     true when a separate series database is built (see series/<code>/)
+#   note          free text
+#
+# Order matters: specific rules must come before general ones.
+
+[[series]]
+code = "sv"
+name_hy = "Հայաստանի Հանրապետության սոցիալ-տնտեսական վիճակը"
+name_ru = "Социально-экономическое положение Республики Армения"
+name_en = "Socio-economic situation of the Republic of Armenia"
+frequency = "monthly"
+kind = "bulletin"
+title_regex = 'soci\w*[\s\-]*econom\w*\s+situation'
+series_db = true
+
+[[series]]
+code = "cpi"
+name_hy = "Սպառողական գների ինդեքսը Հայաստանի Հանրապետությունում"
+name_ru = "Индекс потребительских цен в Республике Армения"
+name_en = "Consumer price index in the Republic of Armenia"
+frequency = "monthly"
+kind = "bulletin"
+title_regex = 'consumer pri[cs]e ind'
+series_db = true
+
+[[series]]
+code = "ind_commodities"
+name_hy = "Արդյունաբերական կազմակերպություններում հիմնական արտադրատեսակների թողարկումը (բնեղեն արտահայտությամբ)"
+name_ru = "Выпуск основных видов продукции в промышленных организациях (в натуральном выражении)"
+name_en = "Output of main commodities in industrial organizations (in kind)"
+frequency = "monthly"
+kind = "bulletin"
+title_regex = 'output of (the )?main commodities'
+
+[[series]]
+code = "ind_size"
+name_hy = "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ աշխատողների թվաքանակով որոշվող չափերի"
+name_ru = "Основные показатели промышленных организаций по размерам (численности работников)"
+name_en = "Main indicators of industrial organizations by size (number of employees)"
+frequency = "annual"
+kind = "bulletin"
+title_regex = 'industrial organi[sz]ations by sizes'
+
+[[series]]
+code = "ind_nace2_marz"
+name_hy = "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (2-նիշ), ըստ մարզերի"
+name_ru = "Основные показатели промышленных организаций по видам деятельности (2 знака), по марзам"
+name_en = "Main indicators of industrial organizations by economic activity (2-digit), by marzes"
+frequency = "semiannual"
+kind = "bulletin"
+title_regex = 'industrial organi[sz]ations.*marz'
+
+[[series]]
+code = "ind_nace5"
+name_hy = "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (5-նիշ)"
+name_ru = "Основные показатели промышленных организаций по видам деятельности (5 знаков)"
+name_en = "Main indicators of industrial organizations by economic activity (5-digit)"
+frequency = "quarterly"
+kind = "bulletin"
+title_regex = 'industrial organi[sz]ations.*(five|5).digit'
+
+[[series]]
+code = "ind_nace2"
+name_hy = "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (2-նիշ)"
+name_ru = "Основные показатели промышленных организаций по видам деятельности (2 знака)"
+name_en = "Main indicators of industrial organizations by economic activity (2-digit)"
+frequency = "monthly"
+kind = "bulletin"
+title_regex = 'industrial organi[sz]ations.*(two|2).digit'
+
+[[series]]
+code = "fsp"
+name_hy = "Պարենային անվտանգություն և աղքատություն"
+name_ru = "Продовольственная безопасность и бедность"
+name_en = "Food security and poverty"
+frequency = "quarterly"
+kind = "bulletin"
+title_regex = 'food\s*security'
+
+[[series]]
+code = "construction"
+name_hy = "Շինարարությունը Հայաստանի Հանրապետությունում"
+name_ru = "Строительство в Республике Армения"
+name_en = "Construction in the Republic of Armenia"
+frequency = "monthly"
+kind = "bulletin"
+title_regex = '^\W*construction in'
+
+[[series]]
+code = "population"
+name_hy = "Հայաստանի Հանրապետության մշտական բնակչության թվաքանակը"
+name_ru = "Численность постоянного населения Республики Армения"
+name_en = "Number of permanent population of the Republic of Armenia"
+frequency = "quarterly"
+kind = "bulletin"
+title_regex = '(de jure|permanent|constant) population'
+
+[[series]]
+code = "foreign_trade"
+name_hy = "Հայաստանի Հանրապետության արտաքին առևտուրը"
+name_ru = "Внешняя торговля Республики Армения"
+name_en = "Foreign trade of the Republic of Armenia"
+frequency = "monthly"
+kind = "bulletin"
+title_regex = 'foreign trade of'
+note = "Registry only: foreign trade time series are maintained in the separate arm-ext-trade project."
+
+[[series]]
+code = "social_situation"
+name_hy = "Հայաստանի Հանրապետության սոցիալական վիճակը"
+name_ru = "Социальное положение Республики Армения"
+name_en = "Social situation of the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = '^\W*social[\s\-]*situation of'
+
+[[series]]
+code = "prices_handbook"
+name_hy = "Գները և գների ինդեքսները Հայաստանի Հանրապետությունում"
+name_ru = "Цены и индексы цен в Республике Армения"
+name_en = "Prices and price indices in the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = '^\W*pri\w* and pri\w* ind'
+
+[[series]]
+code = "armenia_in_figures"
+name_hy = "Հայաստանը թվերով"
+name_ru = "Армения в цифрах"
+name_en = "Armenia in figures"
+frequency = "annual"
+kind = "handbook"
+title_regex = '^\W*armenia in figures'
+
+[[series]]
+code = "marzes_in_figures"
+name_hy = "Հայաստանի Հանրապետության մարզերը և Երևան քաղաքը թվերով"
+name_ru = "Марзы Республики Армения и город Ереван в цифрах"
+name_en = "Marzes of the Republic of Armenia and Yerevan city in figures"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'marzes.*in figures'
+
+[[series]]
+code = "women_men"
+name_hy = "Կանայք և տղամարդիկ Հայաստանում"
+name_ru = "Женщины и мужчины Армении"
+name_en = "Women and men in Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'wom[ae]n and men'
+
+[[series]]
+code = "demographic_handbook"
+name_hy = "Հայաստանի ժողովրդագրական ժողովածու"
+name_ru = "Демографический сборник Армении"
+name_en = "The demographic handbook of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'demographic handbook'
+
+[[series]]
+code = "dhs"
+name_hy = "Հայաստանի ժողովրդագրական և առողջության հետազոտություն"
+name_ru = "Медико-демографическое обследование Армении"
+name_en = "Armenia demographic and health survey"
+frequency = "irregular"
+kind = "survey"
+title_regex = 'demographic and health survey'
+
+[[series]]
+code = "environment"
+name_hy = "Շրջակա միջավայրը և բնական պաշարները Հայաստանի Հանրապետությունում"
+name_ru = "Окружающая среда и природные ресурсы в Республике Армения"
+name_en = "Environment and natural resources in the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'environment and natural resources'
+
+[[series]]
+code = "environmental_statistics"
+name_hy = "Հայաստանի բնապահպանական վիճակագրություն"
+name_ru = "Экологическая статистика Армении"
+name_en = "Environmental statistics of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'environmental statistics'
+
+[[series]]
+code = "national_accounts"
+name_hy = "Հայաստանի ազգային հաշիվները"
+name_ru = "Национальные счета Армении"
+name_en = "National accounts of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'national accounts'
+
+[[series]]
+code = "external_sector"
+name_hy = "Հայաստանի Հանրապետության վճարային հաշվեկշիռը և արտաքին հաշիվները"
+name_ru = "Платёжный баланс и внешние счета Республики Армения"
+name_en = "Balance of payments and foreign accounts of the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'balance of payment|foreign accounts|international investment'
+
+[[series]]
+code = "social_snapshot_poverty"
+name_hy = "Հայաստանի սոցիալական պատկերը և աղքատությունը"
+name_ru = "Социальная картина и бедность в Армении"
+name_en = "Social snapshot and poverty in Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'social snapshot and poverty'
+
+[[series]]
+code = "labour_market"
+name_hy = "Աշխատաշուկան Հայաստանում"
+name_ru = "Рынок труда в Армении"
+name_en = "Labour market in Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'labou?r market'
+
+[[series]]
+code = "finance_statistics"
+name_hy = "Հայաստանի ֆինանսական վիճակագրություն"
+name_ru = "Статистика финансов Армении"
+name_en = "Finance statistics of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'financ\w* st\w*stics'
+
+[[series]]
+code = "housing"
+name_hy = "Բնակարանային ֆոնդը և կոմունալ տնտեսությունը Հայաստանի Հանրապետությունում"
+name_ru = "Жилищный фонд и коммунальное хозяйство Республики Армения"
+name_en = "Housing stock and communal economy of the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'housing (resources|stock)'
+
+[[series]]
+code = "agri_machinery"
+name_hy = "Գյուղատնտեսական տեխնիկայի առկայությունը և սարքինությունը"
+name_ru = "Наличие и исправность сельскохозяйственной техники"
+name_en = "Availability and working order of agricultural machinery"
+frequency = "annual"
+kind = "bulletin"
+title_regex = 'agricultural machinery'
+
+[[series]]
+code = "livestock_census"
+name_hy = "Անասունների համատարած հաշվառման հանրագումարները"
+name_ru = "Итоги сплошного учёта скота"
+name_en = "Sum totals of exhaustive livestock census"
+frequency = "annual"
+kind = "census"
+title_regex = 'livestock census'
+
+[[series]]
+code = "sown_area_census"
+name_hy = "Գյուղատնտեսական մշակաբույսերի ցանքատարածությունների հաշվառման հանրագումարները"
+name_ru = "Итоги учёта посевных площадей сельскохозяйственных культур"
+name_en = "Sum totals of census of sown area under agricultural crops"
+frequency = "annual"
+kind = "census"
+title_regex = 'census (of|on) (sown )?area'
+
+[[series]]
+code = "crop_harvest"
+name_hy = "Գյուղատնտեսական մշակաբույսերի ցանքատարածությունները, համախառն բերքը և միջին բերքատվությունը"
+name_ru = "Посевные площади, валовой сбор и средняя урожайность сельскохозяйственных культур"
+name_en = "Sown areas, gross harvest and average yield of agricultural crops"
+frequency = "annual"
+kind = "bulletin"
+title_regex = '(area under agricultural crops|sown areas (of|under) agricultural crops).*harvest'
+
+[[series]]
+code = "agri_realization"
+name_hy = "Գյուղացիական տնտեսությունների կողմից գյուղատնտեսական արտադրանքի իրացումը (օգտագործումը)"
+name_ru = "Реализация (использование) сельскохозяйственной продукции крестьянскими хозяйствами"
+name_en = "Realization (use) of agricultural product by individual (peasant) farms"
+frequency = "annual"
+kind = "bulletin"
+title_regex = 'reali[sz]ation.*agricultural product'
+
+[[series]]
+code = "agriculture"
+name_hy = "Գյուղատնտեսությունը Հայաստանի Հանրապետությունում"
+name_ru = "Сельское хозяйство Республики Армения"
+name_en = "Agriculture in the Republic of Armenia"
+frequency = "irregular"
+kind = "handbook"
+title_regex = '^\W*agriculture in'
+
+[[series]]
+code = "transport"
+name_hy = "Հայաստանի Հանրապետության տրանսպորտը և կապը"
+name_ru = "Транспорт и связь Республики Армения"
+name_en = "Transport and communication of the Republic of Armenia"
+frequency = "irregular"
+kind = "handbook"
+title_regex = 'transport and (communication|connection)'
+
+[[series]]
+code = "industry_handbook"
+name_hy = "Հայաստանի Հանրապետության արդյունաբերությունը"
+name_ru = "Промышленность Республики Армения"
+name_en = "Industry of the Republic of Armenia"
+frequency = "irregular"
+kind = "handbook"
+title_regex = '^\W*industry\b|^\W*industry of the republic'
+
+[[series]]
+code = "trade_services"
+name_hy = "Հայաստանի Հանրապետության առևտուրը և ծառայությունները"
+name_ru = "Торговля и услуги Республики Армения"
+name_en = "Trade and services of the Republic of Armenia"
+frequency = "irregular"
+kind = "handbook"
+title_regex = '^\W*tra\w* and services'
+
+[[series]]
+code = "agri_census_2014"
+name_hy = "Հայաստանի Հանրապետության 2014 թվականի գյուղատնտեսական համատարած հաշվառման հիմնական արդյունքները"
+name_ru = "Основные итоги сельскохозяйственной переписи Республики Армения 2014 года"
+name_en = "Main results of the 2014 agricultural census of the Republic of Armenia"
+frequency = "irregular"
+kind = "census"
+title_regex = 'agricultural census'
+
+[[series]]
+code = "sbs"
+name_hy = "Կառուցվածքային գործարար վիճակագրությունը Հայաստանի Հանրապետությունում"
+name_ru = "Структурная статистика предприятий Республики Армения"
+name_en = "Structural business statistics in the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'structural business statistics'
+
+[[series]]
+code = "sme"
+name_hy = "Փոքր և միջին ձեռնարկատիրությունը Հայաստանի Հանրապետությունում"
+name_ru = "Малое и среднее предпринимательство в Республике Армения"
+name_en = "Small and medium entrepreneurship in the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'small and medium'
+
+[[series]]
+code = "migration"
+name_hy = "Հայաստանի Հանրապետության միգրացիոն պատկերը"
+name_ru = "Миграционная картина Республики Армения"
+name_en = "Migration snapshot of the Republic of Armenia"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'migration snapshot'
+
+[[series]]
+code = "statistics_for_schools"
+name_hy = "Վիճակագրություն դպրոցների համար"
+name_ru = "Статистика для школ"
+name_en = "Statistics for schools"
+frequency = "annual"
+kind = "handbook"
+title_regex = 'statistics for schools'
+
+[[series]]
+code = "catalogue"
+name_hy = "Վիճակագրական հրապարակումների կատալոգ"
+name_ru = "Каталог статистических публикаций"
+name_en = "Catalogue of statistical publications"
+frequency = "annual"
+kind = "catalogue"
+title_regex = 'catalogue of statistical publications'

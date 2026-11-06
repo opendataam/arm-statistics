@@ -1,0 +1,1228 @@
+{
+  "registry": {
+    "tables": {
+      "publication_types": {
+        "en": "Publication types as classified on armstat.am (statistical summary, handbook, report, monthly informational report).",
+        "ru": "Типы публикаций по классификации armstat.am (статистический сборник, справочник, доклад, ежемесячный информационный доклад).",
+        "hy": "Հրապարակումների տեսակներն ըստ armstat.am դասակարգման (վիճակագրական ժողովածու, տեղեկագիրք, զեկույց, ամսական տեղեկատվական զեկույց)։",
+        "columns": {
+          "type_id": {
+            "en": "Type identifier (ptid parameter on the site).",
+            "ru": "Идентификатор типа (параметр ptid на сайте).",
+            "hy": "Տեսակի նույնացուցիչ (կայքի ptid պարամետրը)։"
+          },
+          "name_hy": {
+            "en": "Type name in Armenian.",
+            "ru": "Название типа на армянском.",
+            "hy": "Տեսակի անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Type name in Russian.",
+            "ru": "Название типа на русском.",
+            "hy": "Տեսակի անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Type name in English.",
+            "ru": "Название типа на английском.",
+            "hy": "Տեսակի անվանումը անգլերեն։"
+          }
+        }
+      },
+      "themes": {
+        "en": "Statistical themes used to classify publications (agriculture, prices, demography, ...).",
+        "ru": "Статистические темы, по которым классифицируются публикации (сельское хозяйство, цены, демография, ...).",
+        "hy": "Վիճակագրական թեմաներ, որոնցով դասակարգվում են հրապարակումները (գյուղատնտեսություն, գներ, ժողովրդագրություն, ...)։",
+        "columns": {
+          "theme_code": {
+            "en": "Theme code (pthid parameter on the site), e.g. 'agr', 'pri'.",
+            "ru": "Код темы (параметр pthid на сайте), напр. 'agr', 'pri'.",
+            "hy": "Թեմայի կոդ (կայքի pthid պարամետրը), օր.՝ 'agr', 'pri'։"
+          },
+          "name_hy": {
+            "en": "Theme name in Armenian.",
+            "ru": "Название темы на армянском.",
+            "hy": "Թեմայի անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Theme name in Russian.",
+            "ru": "Название темы на русском.",
+            "hy": "Թեմայի անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Theme name in English.",
+            "ru": "Название темы на английском.",
+            "hy": "Թեմայի անվանումը անգլերեն։"
+          }
+        }
+      },
+      "series": {
+        "en": "Report series: recurring publications (the same report released monthly, quarterly or yearly). Defined in series/series.toml.",
+        "ru": "Серии отчётов: регулярные публикации (один и тот же отчёт, выходящий ежемесячно, ежеквартально или ежегодно). Определены в series/series.toml.",
+        "hy": "Զեկույցների շարքեր՝ պարբերական հրապարակումներ (նույն զեկույցը, որը թողարկվում է ամսական, եռամսյակային կամ տարեկան)։ Սահմանված են series/series.toml ֆայլում։",
+        "columns": {
+          "series_code": {
+            "en": "Series code; 'other' for one-off publications.",
+            "ru": "Код серии; 'other' — разовые публикации.",
+            "hy": "Շարքի կոդը. 'other'՝ միանվագ հրապարակումներ։"
+          },
+          "name_hy": {
+            "en": "Series name in Armenian.",
+            "ru": "Название серии на армянском.",
+            "hy": "Շարքի անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Series name in Russian.",
+            "ru": "Название серии на русском.",
+            "hy": "Շարքի անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Series name in English.",
+            "ru": "Название серии на английском.",
+            "hy": "Շարքի անվանումը անգլերեն։"
+          },
+          "frequency": {
+            "en": "Release frequency: monthly, quarterly, semiannual, annual, irregular.",
+            "ru": "Периодичность выпуска: monthly, quarterly, semiannual, annual, irregular.",
+            "hy": "Թողարկման պարբերականությունը՝ monthly, quarterly, semiannual, annual, irregular։"
+          },
+          "kind": {
+            "en": "bulletin, handbook, census, survey, catalogue or other.",
+            "ru": "bulletin (бюллетень), handbook (сборник), census, survey, catalogue или other.",
+            "hy": "bulletin (տեղեկագիր), handbook (ժողովածու), census, survey, catalogue կամ other։"
+          },
+          "title_regex": {
+            "en": "Rule assigning publications to the series (regex on the lower-cased English title).",
+            "ru": "Правило отнесения публикаций к серии (регулярное выражение по английскому названию в нижнем регистре).",
+            "hy": "Հրապարակումները շարքին վերագրելու կանոնը (կանոնավոր արտահայտություն՝ փոքրատառ անգլերեն վերնագրի վրա)։"
+          },
+          "series_db": {
+            "en": "True when a separate time-series database data/series/<code>.duckdb is built.",
+            "ru": "True, если строится отдельная база временных рядов data/series/<code>.duckdb.",
+            "hy": "True, եթե կառուցվում է ժամանակային շարքերի առանձին բազա՝ data/series/<code>.duckdb։"
+          },
+          "note": {
+            "en": "Notes.",
+            "ru": "Примечания.",
+            "hy": "Նշումներ։"
+          }
+        }
+      },
+      "publications": {
+        "en": "Official publications (bulletins, reports, yearbooks, ...) listed in the 'Publications by year' section of armstat.am. One row per publication.",
+        "ru": "Официальные публикации (бюллетени, доклады, ежегодники и др.) из раздела «Публикации по годам» сайта armstat.am. Одна строка на публикацию.",
+        "hy": "Պաշտոնական հրապարակումներ (տեղեկագրեր, զեկույցներ, տարեգրքեր և այլն) armstat.am կայքի «Հրապարակումներ ըստ տարիների» բաժնից։ Մեկ տող՝ մեկ հրապարակման համար։",
+        "columns": {
+          "pub_id": {
+            "en": "Publication identifier on armstat.am (id parameter). Primary key.",
+            "ru": "Идентификатор публикации на armstat.am (параметр id). Первичный ключ.",
+            "hy": "Հրապարակման նույնացուցիչը armstat.am-ում (id պարամետրը)։ Առաջնային բանալի։"
+          },
+          "series_code": {
+            "en": "Report series, see series.",
+            "ru": "Серия отчётов, см. series.",
+            "hy": "Զեկույցների շարքը, տե՛ս series։"
+          },
+          "year": {
+            "en": "Year under which the publication is listed (year of release).",
+            "ru": "Год, под которым публикация размещена на сайте (год выпуска).",
+            "hy": "Տարին, որի ներքո հրապարակումը տեղադրված է կայքում (թողարկման տարի)։"
+          },
+          "published_date": {
+            "en": "Date of publication on the site.",
+            "ru": "Дата публикации на сайте.",
+            "hy": "Կայքում հրապարակման ամսաթիվը։"
+          },
+          "period_type": {
+            "en": "Type of the reporting period parsed from the title: month, ytd (January to month), quarter, half, year, years, date.",
+            "ru": "Тип отчётного периода из названия: month, ytd (с января по месяц), quarter, half, year, years, date.",
+            "hy": "Վերնագրից որոշված հաշվետու ժամանակաշրջանի տեսակը՝ month, ytd (հունվարից մինչև ամիս), quarter, half, year, years, date։"
+          },
+          "period_start": {
+            "en": "Start of the reporting period.",
+            "ru": "Начало отчётного периода.",
+            "hy": "Հաշվետու ժամանակաշրջանի սկիզբը։"
+          },
+          "period_end": {
+            "en": "End of the reporting period (for 'date' — the reference date).",
+            "ru": "Конец отчётного периода (для 'date' — дата, на которую даны данные).",
+            "hy": "Հաշվետու ժամանակաշրջանի ավարտը ('date'-ի դեպքում՝ ամսաթիվը, որի դրությամբ տրված են տվյալները)։"
+          },
+          "period_label": {
+            "en": "Readable period label, e.g. 2026-01..2026-09, 2025, 2026-Q1.",
+            "ru": "Читаемое обозначение периода, напр. 2026-01..2026-09, 2025, 2026-Q1.",
+            "hy": "Ժամանակաշրջանի ընթեռնելի նշագիրը, օր.՝ 2026-01..2026-09, 2025, 2026-Q1։"
+          },
+          "type_id": {
+            "en": "Publication type, see publication_types.",
+            "ru": "Тип публикации, см. publication_types.",
+            "hy": "Հրապարակման տեսակը, տե՛ս publication_types։"
+          },
+          "title_hy": {
+            "en": "Title in Armenian.",
+            "ru": "Название на армянском.",
+            "hy": "Վերնագիրը հայերեն։"
+          },
+          "title_ru": {
+            "en": "Title in Russian.",
+            "ru": "Название на русском.",
+            "hy": "Վերնագիրը ռուսերեն։"
+          },
+          "title_en": {
+            "en": "Title in English.",
+            "ru": "Название на английском.",
+            "hy": "Վերնագիրը անգլերեն։"
+          },
+          "url_hy": {
+            "en": "Publication page URL, Armenian site version.",
+            "ru": "URL страницы публикации, армянская версия сайта.",
+            "hy": "Հրապարակման էջի URL, կայքի հայերեն տարբերակ։"
+          },
+          "url_ru": {
+            "en": "Publication page URL, Russian site version.",
+            "ru": "URL страницы публикации, русская версия сайта.",
+            "hy": "Հրապարակման էջի URL, կայքի ռուսերեն տարբերակ։"
+          },
+          "url_en": {
+            "en": "Publication page URL, English site version.",
+            "ru": "URL страницы публикации, английская версия сайта.",
+            "hy": "Հրապարակման էջի URL, կայքի անգլերեն տարբերակ։"
+          },
+          "in_year_listing": {
+            "en": "True if the publication appears in the by-year listing (false: found only via type/theme listings).",
+            "ru": "True, если публикация есть в списке по годам (false — найдена только в списках по типам/темам).",
+            "hy": "True, եթե հրապարակումը առկա է ըստ տարիների ցանկում (false՝ գտնվել է միայն ըստ տեսակների/թեմաների ցանկերում)։"
+          },
+          "n_items": {
+            "en": "Number of rows (sections) in the publication content table.",
+            "ru": "Число строк (разделов) в таблице содержания публикации.",
+            "hy": "Հրապարակման բովանդակության աղյուսակի տողերի (բաժինների) քանակը։"
+          },
+          "n_resources": {
+            "en": "Number of file links of the publication.",
+            "ru": "Число ссылок на файлы у публикации.",
+            "hy": "Հրապարակման ֆայլերի հղումների քանակը։"
+          },
+          "file_languages": {
+            "en": "Languages (hy/ru/en) in which files are provided.",
+            "ru": "Языки (hy/ru/en), на которых предоставлены файлы.",
+            "hy": "Լեզուները (hy/ru/en), որոնցով տրամադրված են ֆայլերը։"
+          },
+          "file_formats": {
+            "en": "File formats according to site icons (pdf, word, excel).",
+            "ru": "Форматы файлов по значкам на сайте (pdf, word, excel).",
+            "hy": "Ֆայլերի ձևաչափերը՝ ըստ կայքի պատկերակների (pdf, word, excel)։"
+          }
+        }
+      },
+      "publication_themes": {
+        "en": "Many-to-many link between publications and themes.",
+        "ru": "Связь «многие ко многим» между публикациями и темами.",
+        "hy": "«Շատը շատին» կապ հրապարակումների և թեմաների միջև։",
+        "columns": {
+          "pub_id": {
+            "en": "Publication, see publications.",
+            "ru": "Публикация, см. publications.",
+            "hy": "Հրապարակում, տե՛ս publications։"
+          },
+          "theme_code": {
+            "en": "Theme, see themes.",
+            "ru": "Тема, см. themes.",
+            "hy": "Թեմա, տե՛ս themes։"
+          }
+        }
+      },
+      "publication_items": {
+        "en": "Rows of the publication content table (cover page, contents, chapters and sections) with labels in three languages.",
+        "ru": "Строки таблицы содержания публикации (титульный лист, содержание, главы и разделы) с подписями на трёх языках.",
+        "hy": "Հրապարակման բովանդակության աղյուսակի տողերը (տիտղոսաթերթ, բովանդակություն, գլուխներ և բաժիններ)՝ երեք լեզուներով անվանումներով։",
+        "columns": {
+          "pub_id": {
+            "en": "Publication, see publications.",
+            "ru": "Публикация, см. publications.",
+            "hy": "Հրապարակում, տե՛ս publications։"
+          },
+          "item_no": {
+            "en": "Row number in the content table (1-based, site order).",
+            "ru": "Номер строки в таблице содержания (с 1, в порядке сайта).",
+            "hy": "Տողի համարը բովանդակության աղյուսակում (1-ից, կայքի հերթականությամբ)։"
+          },
+          "label_hy": {
+            "en": "Section label from the Armenian site version.",
+            "ru": "Подпись раздела из армянской версии сайта.",
+            "hy": "Բաժնի անվանումը կայքի հայերեն տարբերակից։"
+          },
+          "label_ru": {
+            "en": "Section label from the Russian site version; NULL when the site shows an Armenian fallback.",
+            "ru": "Подпись раздела из русской версии сайта; NULL, если сайт показывает армянский текст вместо перевода.",
+            "hy": "Բաժնի անվանումը կայքի ռուսերեն տարբերակից. NULL, եթե թարգմանության փոխարեն կայքը ցույց է տալիս հայերեն տեքստ։"
+          },
+          "label_en": {
+            "en": "Section label from the English site version; NULL when the site shows a Russian or Armenian fallback instead of a translation.",
+            "ru": "Подпись раздела из английской версии сайта; NULL, если вместо перевода сайт показывает русский или армянский текст.",
+            "hy": "Բաժնի անվանումը կայքի անգլերեն տարբերակից. NULL, եթե թարգմանության փոխարեն կայքը ցույց է տալիս ռուսերեն կամ հայերեն տեքստ։"
+          },
+          "section_code": {
+            "en": "Section number parsed from the label, e.g. '1.2.1'.",
+            "ru": "Номер раздела, выделенный из подписи, напр. '1.2.1'.",
+            "hy": "Անվանումից առանձնացված բաժնի համարը, օր.՝ '1.2.1'։"
+          },
+          "depth": {
+            "en": "Nesting level derived from section_code (1 = chapter).",
+            "ru": "Уровень вложенности по section_code (1 — глава).",
+            "hy": "Ներդրվածության մակարդակը՝ ըստ section_code-ի (1՝ գլուխ)։"
+          }
+        }
+      },
+      "resources": {
+        "en": "File links in the publication content tables: one row per (publication, section, language column, link). The same URL may appear in several rows.",
+        "ru": "Ссылки на файлы в таблицах содержания публикаций: одна строка на (публикация, раздел, языковая колонка, ссылка). Один URL может встречаться в нескольких строках.",
+        "hy": "Ֆայլերի հղումները հրապարակումների բովանդակության աղյուսակներում՝ մեկ տող (հրապարակում, բաժին, լեզվի սյունակ, հղում) համակցության համար։ Նույն URL-ը կարող է հանդիպել մի քանի տողում։",
+        "columns": {
+          "resource_id": {
+            "en": "Surrogate key.",
+            "ru": "Суррогатный ключ.",
+            "hy": "Փոխարինող բանալի։"
+          },
+          "pub_id": {
+            "en": "Publication, see publications.",
+            "ru": "Публикация, см. publications.",
+            "hy": "Հրապարակում, տե՛ս publications։"
+          },
+          "item_no": {
+            "en": "Section, see publication_items.",
+            "ru": "Раздел, см. publication_items.",
+            "hy": "Բաժին, տե՛ս publication_items։"
+          },
+          "link_no": {
+            "en": "Order of the link within the section row.",
+            "ru": "Порядок ссылки в строке раздела.",
+            "hy": "Հղման հերթական համարը բաժնի տողում։"
+          },
+          "lang": {
+            "en": "Language column of the link: hy, en or ru.",
+            "ru": "Языковая колонка ссылки: hy, en или ru.",
+            "hy": "Հղման լեզվի սյունակը՝ hy, en կամ ru։"
+          },
+          "url": {
+            "en": "Absolute file URL.",
+            "ru": "Абсолютный URL файла.",
+            "hy": "Ֆայլի բացարձակ URL-ը։"
+          },
+          "file_name": {
+            "en": "File name from the URL.",
+            "ru": "Имя файла из URL.",
+            "hy": "Ֆայլի անունը URL-ից։"
+          },
+          "extension": {
+            "en": "File extension from the URL (lower case).",
+            "ru": "Расширение файла из URL (в нижнем регистре).",
+            "hy": "Ֆայլի ընդլայնումը URL-ից (փոքրատառ)։"
+          },
+          "icon_format": {
+            "en": "Format shown by the site icon: pdf, word, excel (archives are labelled by their content).",
+            "ru": "Формат по значку на сайте: pdf, word, excel (архивы помечены по содержимому).",
+            "hy": "Ձևաչափն ըստ կայքի պատկերակի՝ pdf, word, excel (արխիվները նշված են ըստ բովանդակության)։"
+          }
+        }
+      },
+      "downloads": {
+        "en": "Download log: one row per unique URL with HTTP result and checksum of the downloaded file.",
+        "ru": "Журнал загрузки: одна строка на уникальный URL с результатом HTTP и контрольной суммой файла.",
+        "hy": "Ներբեռնումների մատյան՝ մեկ տող յուրաքանչյուր եզակի URL-ի համար՝ HTTP արդյունքով և ֆայլի ստուգիչ գումարով։",
+        "columns": {
+          "url": {
+            "en": "File URL. Primary key.",
+            "ru": "URL файла. Первичный ключ.",
+            "hy": "Ֆայլի URL։ Առաջնային բանալի։"
+          },
+          "ok": {
+            "en": "True if the file was downloaded completely.",
+            "ru": "True, если файл загружен полностью.",
+            "hy": "True, եթե ֆայլն ամբողջությամբ ներբեռնվել է։"
+          },
+          "http_status": {
+            "en": "HTTP status code.",
+            "ru": "Код ответа HTTP.",
+            "hy": "HTTP պատասխանի կոդը։"
+          },
+          "size": {
+            "en": "File size in bytes.",
+            "ru": "Размер файла в байтах.",
+            "hy": "Ֆայլի չափը բայթերով։"
+          },
+          "sha256": {
+            "en": "SHA-256 checksum of the downloaded file.",
+            "ru": "Контрольная сумма SHA-256 загруженного файла.",
+            "hy": "Ներբեռնված ֆայլի SHA-256 ստուգիչ գումարը։"
+          },
+          "detected_type": {
+            "en": "Format detected from file content (pdf, 7z, zip, rar, doc, docx, xls, xlsx, html, ...).",
+            "ru": "Формат, определённый по содержимому файла (pdf, 7z, zip, rar, doc, docx, xls, xlsx, html, ...).",
+            "hy": "Ֆայլի բովանդակությամբ որոշված ձևաչափը (pdf, 7z, zip, rar, doc, docx, xls, xlsx, html, ...)։"
+          },
+          "content_type": {
+            "en": "Content-Type header returned by the server.",
+            "ru": "Заголовок Content-Type от сервера.",
+            "hy": "Սերվերի վերադարձրած Content-Type վերնագիրը։"
+          },
+          "content_length": {
+            "en": "Content-Length announced by the server.",
+            "ru": "Content-Length, объявленный сервером.",
+            "hy": "Սերվերի հայտարարած Content-Length-ը։"
+          },
+          "last_modified": {
+            "en": "Last-Modified header (useful for incremental updates).",
+            "ru": "Заголовок Last-Modified (для инкрементальных обновлений).",
+            "hy": "Last-Modified վերնագիրը (օգտակար է աստիճանական թարմացումների համար)։"
+          },
+          "etag": {
+            "en": "ETag header.",
+            "ru": "Заголовок ETag.",
+            "hy": "ETag վերնագիրը։"
+          },
+          "fetched_at": {
+            "en": "Download time (UTC).",
+            "ru": "Время загрузки (UTC).",
+            "hy": "Ներբեռնման ժամանակը (UTC)։"
+          },
+          "local_path": {
+            "en": "Path of the stored file relative to the data directory.",
+            "ru": "Путь к сохранённому файлу относительно каталога данных.",
+            "hy": "Պահպանված ֆայլի ուղին՝ տվյալների թղթապանակի նկատմամբ։"
+          },
+          "error": {
+            "en": "Error message for failed downloads.",
+            "ru": "Сообщение об ошибке для неудачных загрузок.",
+            "hy": "Սխալի հաղորդագրություն անհաջող ներբեռնումների համար։"
+          }
+        }
+      },
+      "files": {
+        "en": "Content files: downloaded files that are not archives plus every file unpacked from 7z/zip/rar archives (nested archives are unpacked too).",
+        "ru": "Файлы с содержимым: загруженные файлы, не являющиеся архивами, и все файлы, распакованные из архивов 7z/zip/rar (включая вложенные архивы).",
+        "hy": "Բովանդակային ֆայլեր՝ ներբեռնված ոչ արխիվային ֆայլերը և 7z/zip/rar արխիվներից բացված բոլոր ֆայլերը (ներառյալ ներդրված արխիվները)։",
+        "columns": {
+          "file_id": {
+            "en": "Surrogate key.",
+            "ru": "Суррогатный ключ.",
+            "hy": "Փոխարինող բանալի։"
+          },
+          "url": {
+            "en": "URL of the downloaded file (archive or the file itself).",
+            "ru": "URL загруженного файла (архива или самого файла).",
+            "hy": "Ներբեռնված ֆայլի URL-ը (արխիվի կամ հենց ֆայլի)։"
+          },
+          "member_path": {
+            "en": "Path inside the archive ('' for files downloaded directly; '!' separates nested archives).",
+            "ru": "Путь внутри архива ('' для файлов, загруженных напрямую; '!' разделяет вложенные архивы).",
+            "hy": "Ուղին արխիվի ներսում ('' ուղղակի ներբեռնված ֆայլերի համար, '!'-ն բաժանում է ներդրված արխիվները)։"
+          },
+          "file_name": {
+            "en": "File name.",
+            "ru": "Имя файла.",
+            "hy": "Ֆայլի անունը։"
+          },
+          "format": {
+            "en": "Format detected from content: pdf, doc, docx, xls, xlsx, rtf, ...",
+            "ru": "Формат по содержимому: pdf, doc, docx, xls, xlsx, rtf, ...",
+            "hy": "Ձևաչափն ըստ բովանդակության՝ pdf, doc, docx, xls, xlsx, rtf, ..."
+          },
+          "size": {
+            "en": "Size in bytes.",
+            "ru": "Размер в байтах.",
+            "hy": "Չափը բայթերով։"
+          },
+          "sha256": {
+            "en": "SHA-256 of the file content; links to documents/pages/data_tables.",
+            "ru": "SHA-256 содержимого файла; связь с documents/pages/data_tables.",
+            "hy": "Ֆայլի բովանդակության SHA-256-ը. կապ documents/pages/data_tables աղյուսակների հետ։"
+          },
+          "local_path": {
+            "en": "Path relative to the data directory.",
+            "ru": "Путь относительно каталога данных.",
+            "hy": "Ուղին՝ տվյալների թղթապանակի նկատմամբ։"
+          }
+        }
+      },
+      "documents": {
+        "en": "Extraction result per unique content file (keyed by SHA-256).",
+        "ru": "Результат извлечения для каждого уникального файла (ключ — SHA-256).",
+        "hy": "Դուրսբերման արդյունքը յուրաքանչյուր եզակի բովանդակային ֆայլի համար (բանալին՝ SHA-256)։",
+        "columns": {
+          "sha256": {
+            "en": "Content hash. Primary key.",
+            "ru": "Хеш содержимого. Первичный ключ.",
+            "hy": "Բովանդակության հեշ։ Առաջնային բանալի։"
+          },
+          "run_id": {
+            "en": "Extraction run in data/staging that produced the document's pages and tables.",
+            "ru": "Запуск извлечения в data/staging, создавший страницы и таблицы документа.",
+            "hy": "data/staging-ում դուրսբերման այն գործարկումը, որը ստեղծել է փաստաթղթի էջերն ու աղյուսակները։"
+          },
+          "format": {
+            "en": "Format of the processed file (legacy doc/rtf are converted to docx first).",
+            "ru": "Формат обработанного файла (старые doc/rtf сначала конвертируются в docx).",
+            "hy": "Մշակված ֆայլի ձևաչափը (հին doc/rtf ֆայլերը նախ փոխարկվում են docx-ի)։"
+          },
+          "extractor": {
+            "en": "Library used: pymupdf, openpyxl, xlrd, python-docx.",
+            "ru": "Использованная библиотека: pymupdf, openpyxl, xlrd, python-docx.",
+            "hy": "Օգտագործված գրադարանը՝ pymupdf, openpyxl, xlrd, python-docx։"
+          },
+          "extractor_version": {
+            "en": "Version of the extraction code.",
+            "ru": "Версия кода извлечения.",
+            "hy": "Դուրսբերման կոդի տարբերակը։"
+          },
+          "status": {
+            "en": "ok or error.",
+            "ru": "ok или error.",
+            "hy": "ok կամ error։"
+          },
+          "error": {
+            "en": "Error message if extraction failed.",
+            "ru": "Сообщение об ошибке, если извлечение не удалось.",
+            "hy": "Սխալի հաղորդագրություն, եթե դուրսբերումը ձախողվել է։"
+          },
+          "n_pages": {
+            "en": "Number of PDF pages.",
+            "ru": "Число страниц PDF.",
+            "hy": "PDF էջերի քանակը։"
+          },
+          "n_sheets": {
+            "en": "Number of spreadsheet sheets.",
+            "ru": "Число листов электронной таблицы.",
+            "hy": "Էլեկտրոնային աղյուսակի թերթերի քանակը։"
+          },
+          "n_tables": {
+            "en": "Number of tables extracted (sheets, Word tables, ruled PDF tables).",
+            "ru": "Число извлечённых таблиц (листы, таблицы Word, таблицы PDF с линиями).",
+            "hy": "Դուրսբերված աղյուսակների քանակը (թերթեր, Word աղյուսակներ, գծավոր PDF աղյուսակներ)։"
+          },
+          "n_chars": {
+            "en": "Total characters of extracted text.",
+            "ru": "Общее число символов извлечённого текста.",
+            "hy": "Դուրսբերված տեքստի նիշերի ընդհանուր քանակը։"
+          },
+          "text_fixes": {
+            "en": "Number of text fragments repaired from legacy encodings (ArmSCII-8, cp1251).",
+            "ru": "Число фрагментов текста, восстановленных из устаревших кодировок (ArmSCII-8, cp1251).",
+            "hy": "Հին կոդավորումներից (ArmSCII-8, cp1251) վերականգնված տեքստային հատվածների քանակը։"
+          },
+          "scanned_pages": {
+            "en": "PDF pages without a text layer (images only; no OCR performed).",
+            "ru": "Страницы PDF без текстового слоя (только изображения; OCR не выполнялся).",
+            "hy": "PDF էջեր առանց տեքստային շերտի (միայն պատկերներ, OCR չի կատարվել)։"
+          },
+          "text_script": {
+            "en": "Dominant script of the text: hy (Armenian), ru (Cyrillic), en (Latin), mixed or none.",
+            "ru": "Преобладающая письменность текста: hy (армянская), ru (кириллица), en (латиница), mixed или none.",
+            "hy": "Տեքստի գերակշռող գիրը՝ hy (հայերեն), ru (կյուրեղագիր), en (լատինատառ), mixed կամ none։"
+          },
+          "meta": {
+            "en": "Additional metadata (PDF producer, fonts, ...), JSON.",
+            "ru": "Дополнительные метаданные (PDF producer, шрифты и т.п.), JSON.",
+            "hy": "Լրացուցիչ մետատվյալներ (PDF producer, տառատեսակներ և այլն), JSON։"
+          },
+          "extracted_at": {
+            "en": "Extraction time (UTC).",
+            "ru": "Время извлечения (UTC).",
+            "hy": "Դուրսբերման ժամանակը (UTC)։"
+          }
+        }
+      },
+      "data_tables": {
+        "en": "Tables found in documents (spreadsheet sheets, Word tables, ruled PDF tables): metadata only. Cell contents stay in data/staging; numbers are published in the series databases.",
+        "ru": "Таблицы, найденные в документах (листы электронных таблиц, таблицы Word, PDF-таблицы с линиями): только метаданные. Содержимое ячеек хранится в data/staging, числа публикуются в базах серий.",
+        "hy": "Փաստաթղթերում հայտնաբերված աղյուսակներ (էլեկտրոնային աղյուսակների թերթեր, Word աղյուսակներ, գծավոր PDF աղյուսակներ)՝ միայն մետատվյալներ։ Բջիջների բովանդակությունը պահվում է data/staging-ում, թվերը հրապարակվում են շարքերի բազաներում։",
+        "columns": {
+          "table_id": {
+            "en": "Surrogate key.",
+            "ru": "Суррогатный ключ.",
+            "hy": "Փոխարինող բանալի։"
+          },
+          "sha256": {
+            "en": "Content file, see documents.",
+            "ru": "Файл, см. documents.",
+            "hy": "Ֆայլ, տե՛ս documents։"
+          },
+          "table_no": {
+            "en": "Table number within the file (1-based).",
+            "ru": "Номер таблицы в файле (с 1).",
+            "hy": "Աղյուսակի համարը ֆայլում (1-ից)։"
+          },
+          "pub_id": {
+            "en": "Publication the file belongs to (the earliest one if the file is linked from several).",
+            "ru": "Публикация, к которой относится файл (самая ранняя, если файл связан с несколькими).",
+            "hy": "Հրապարակումը, որին պատկանում է ֆայլը (ամենավաղը, եթե ֆայլը կապված է մի քանիսի հետ)։"
+          },
+          "series_code": {
+            "en": "Report series of the publication.",
+            "ru": "Серия отчётов публикации.",
+            "hy": "Հրապարակման զեկույցների շարքը։"
+          },
+          "template_id": {
+            "en": "Table template: the same table across issues of a series, see table_templates.",
+            "ru": "Шаблон таблицы: одна и та же таблица в разных выпусках серии, см. table_templates.",
+            "hy": "Աղյուսակի ձևանմուշ՝ նույն աղյուսակը շարքի տարբեր թողարկումներում, տե՛ս table_templates։"
+          },
+          "is_primary": {
+            "en": "True if the table comes from the best format available for its publication and script (Excel > Word > PDF); the same content in other formats is marked false.",
+            "ru": "True, если таблица взята из лучшего доступного формата публикации для данной письменности (Excel > Word > PDF); то же содержимое в других форматах помечено false.",
+            "hy": "True, եթե աղյուսակը վերցված է հրապարակման տվյալ գրի համար հասանելի լավագույն ձևաչափից (Excel > Word > PDF). նույն բովանդակությունը այլ ձևաչափերում նշված է false։"
+          },
+          "source": {
+            "en": "sheet, docx or pdf.",
+            "ru": "sheet, docx или pdf.",
+            "hy": "sheet, docx կամ pdf։"
+          },
+          "sheet_name": {
+            "en": "Spreadsheet sheet name.",
+            "ru": "Имя листа.",
+            "hy": "Թերթի անվանումը։"
+          },
+          "page_no": {
+            "en": "PDF page of the table.",
+            "ru": "Страница PDF, на которой находится таблица.",
+            "hy": "PDF էջը, որում գտնվում է աղյուսակը։"
+          },
+          "hidden": {
+            "en": "Sheet is hidden in the workbook.",
+            "ru": "Лист скрыт в книге.",
+            "hy": "Թերթը թաքցված է գրքում։"
+          },
+          "n_rows": {
+            "en": "Number of rows.",
+            "ru": "Число строк.",
+            "hy": "Տողերի քանակը։"
+          },
+          "n_cols": {
+            "en": "Number of columns.",
+            "ru": "Число столбцов.",
+            "hy": "Սյունակների քանակը։"
+          },
+          "n_cells": {
+            "en": "Number of non-empty cells.",
+            "ru": "Число непустых ячеек.",
+            "hy": "Ոչ դատարկ բջիջների քանակը։"
+          },
+          "title": {
+            "en": "Detected table title.",
+            "ru": "Определённый заголовок таблицы.",
+            "hy": "Որոշված աղյուսակի վերնագիրը։"
+          },
+          "caption": {
+            "en": "Text found right before the table (Word/PDF).",
+            "ru": "Текст непосредственно перед таблицей (Word/PDF).",
+            "hy": "Աղյուսակից անմիջապես առաջ գտնվող տեքստը (Word/PDF)։"
+          },
+          "unit": {
+            "en": "Detected unit of measure (e.g. 'mln drams', '%').",
+            "ru": "Определённая единица измерения (напр. 'млн драмов', '%').",
+            "hy": "Որոշված չափման միավորը (օր.՝ 'մլն դրամ', '%')։"
+          },
+          "header_text": {
+            "en": "Distinct texts of the header rows (column headings), joined with ' | '.",
+            "ru": "Тексты строк шапки (заголовки столбцов) через ' | '.",
+            "hy": "Գլխամասի տողերի տեքստերը (սյունակների վերնագրերը)՝ ' | '-ով։"
+          },
+          "row_labels": {
+            "en": "Row labels of the stub column(s) in table order, joined with ' | ' (truncated to 2000 characters).",
+            "ru": "Подписи строк боковика в порядке таблицы через ' | ' (до 2000 символов).",
+            "hy": "Կողային սյունակի տողերի անվանումները աղյուսակի հերթականությամբ՝ ' | '-ով (մինչև 2000 նիշ)։"
+          },
+          "n_numbers": {
+            "en": "Number of numeric cells.",
+            "ru": "Число числовых ячеек.",
+            "hy": "Թվային բջիջների քանակը։"
+          },
+          "quality": {
+            "en": "Normalisation quality: good (header and stub found), partial, none (no numeric data), skipped (grid too large).",
+            "ru": "Качество нормализации: good (найдены шапка и боковик), partial, none (нет числовых данных), skipped (слишком большая сетка).",
+            "hy": "Նորմալացման որակը՝ good (գտնվել են գլխամասը և կողային սյունակը), partial, none (թվային տվյալներ չկան), skipped (ցանցը չափազանց մեծ է)։"
+          }
+        }
+      },
+      "table_templates": {
+        "en": "Table templates: the same table across issues of a series (key: series, document script, section code from the file name, sheet name, title without periods and numbers).",
+        "ru": "Шаблоны таблиц: одна и та же таблица в разных выпусках серии (ключ: серия, письменность документа, код раздела из имени файла, имя листа, заголовок без периодов и чисел).",
+        "hy": "Աղյուսակների ձևանմուշներ՝ նույն աղյուսակը շարքի տարբեր թողարկումներում (բանալի՝ շարք, փաստաթղթի գիր, ֆայլի անունից բաժնի կոդ, թերթի անուն, վերնագիր առանց ժամանակաշրջանների և թվերի)։",
+        "columns": {
+          "template_id": {
+            "en": "Template identifier (hash of the key).",
+            "ru": "Идентификатор шаблона (хеш ключа).",
+            "hy": "Ձևանմուշի նույնացուցիչ (բանալու հեշ)։"
+          },
+          "series_code": {
+            "en": "Report series.",
+            "ru": "Серия отчётов.",
+            "hy": "Զեկույցների շարք։"
+          },
+          "script": {
+            "en": "Script of the documents: hy, ru, en, mixed.",
+            "ru": "Письменность документов: hy, ru, en, mixed.",
+            "hy": "Փաստաթղթերի գիրը՝ hy, ru, en, mixed։"
+          },
+          "section_key": {
+            "en": "Section code from the file name (sv_09_26a_121.xlsx -> 121).",
+            "ru": "Код раздела из имени файла (sv_09_26a_121.xlsx -> 121).",
+            "hy": "Բաժնի կոդը ֆայլի անունից (sv_09_26a_121.xlsx -> 121)։"
+          },
+          "sheet_key": {
+            "en": "Normalised sheet name when meaningful (e.g. 'table 3').",
+            "ru": "Нормализованное имя листа, если оно значимо (напр. 'table 3').",
+            "hy": "Թերթի նորմալացված անունը, եթե այն իմաստալից է (օր.՝ 'table 3')։"
+          },
+          "title_norm": {
+            "en": "Table title without periods, numbers and punctuation.",
+            "ru": "Заголовок таблицы без периодов, чисел и знаков препинания.",
+            "hy": "Աղյուսակի վերնագիրը առանց ժամանակաշրջանների, թվերի և կետադրության։"
+          },
+          "example_title": {
+            "en": "Title of the most recent table of the template.",
+            "ru": "Заголовок самой свежей таблицы шаблона.",
+            "hy": "Ձևանմուշի ամենաթարմ աղյուսակի վերնագիրը։"
+          },
+          "unit": {
+            "en": "Most frequent unit of measure.",
+            "ru": "Наиболее частая единица измерения.",
+            "hy": "Ամենահաճախ հանդիպող չափման միավորը։"
+          },
+          "n_tables": {
+            "en": "Number of tables.",
+            "ru": "Число таблиц.",
+            "hy": "Աղյուսակների քանակը։"
+          },
+          "n_primary_tables": {
+            "en": "Number of primary tables (see data_tables.is_primary).",
+            "ru": "Число основных таблиц (см. data_tables.is_primary).",
+            "hy": "Հիմնական աղյուսակների քանակը (տե՛ս data_tables.is_primary)։"
+          },
+          "n_publications": {
+            "en": "Number of publications (issues) with this table.",
+            "ru": "Число публикаций (выпусков) с этой таблицей.",
+            "hy": "Այս աղյուսակով հրապարակումների (թողարկումների) քանակը։"
+          },
+          "first_period": {
+            "en": "End of the reporting period of the first issue.",
+            "ru": "Конец отчётного периода первого выпуска.",
+            "hy": "Առաջին թողարկման հաշվետու ժամանակաշրջանի ավարտը։"
+          },
+          "last_period": {
+            "en": "End of the reporting period of the latest issue.",
+            "ru": "Конец отчётного периода последнего выпуска.",
+            "hy": "Վերջին թողարկման հաշվետու ժամանակաշրջանի ավարտը։"
+          }
+        }
+      },
+      "indicators": {
+        "en": "Indicators published in the series databases (metadata and coverage), copied from data/series/*.duckdb.",
+        "ru": "Показатели, опубликованные в базах серий (метаданные и покрытие), скопированы из data/series/*.duckdb.",
+        "hy": "Շարքերի բազաներում հրապարակված ցուցանիշները (մետատվյալներ և ծածկույթ)՝ պատճենված data/series/*.duckdb-ից։",
+        "columns": {
+          "series_code": {
+            "en": "Report series (database data/series/<series_code>.duckdb).",
+            "ru": "Серия отчётов (база data/series/<series_code>.duckdb).",
+            "hy": "Զեկույցների շարք (բազա՝ data/series/<series_code>.duckdb)։"
+          },
+          "indicator_code": {
+            "en": "Indicator code within the series database.",
+            "ru": "Код показателя в базе серии.",
+            "hy": "Ցուցանիշի կոդը շարքի բազայում։"
+          },
+          "name_hy": {
+            "en": "Indicator name in Armenian.",
+            "ru": "Название показателя на армянском.",
+            "hy": "Ցուցանիշի անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Indicator name in Russian.",
+            "ru": "Название показателя на русском.",
+            "hy": "Ցուցանիշի անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Indicator name in English.",
+            "ru": "Название показателя на английском.",
+            "hy": "Ցուցանիշի անվանումը անգլերեն։"
+          },
+          "unit": {
+            "en": "Unit of measure.",
+            "ru": "Единица измерения.",
+            "hy": "Չափման միավոր։"
+          },
+          "frequency": {
+            "en": "Frequency of the time series.",
+            "ru": "Периодичность временных рядов.",
+            "hy": "Ժամանակային շարքերի պարբերականությունը։"
+          },
+          "dimensions": {
+            "en": "Dimensions of the indicator (e.g. product, city).",
+            "ru": "Измерения показателя (напр. product, city).",
+            "hy": "Ցուցանիշի չափումները (օր.՝ product, city)։"
+          },
+          "n_series": {
+            "en": "Number of time series (combinations of dimension values).",
+            "ru": "Число временных рядов (сочетаний значений измерений).",
+            "hy": "Ժամանակային շարքերի քանակը (չափումների արժեքների համակցություններ)։"
+          },
+          "n_observations": {
+            "en": "Number of values (latest release of each period).",
+            "ru": "Число значений (последняя версия каждого периода).",
+            "hy": "Արժեքների քանակը (յուրաքանչյուր ժամանակաշրջանի վերջին թողարկումը)։"
+          },
+          "first_period": {
+            "en": "Start of the first period.",
+            "ru": "Начало первого периода.",
+            "hy": "Առաջին ժամանակաշրջանի սկիզբը։"
+          },
+          "last_period": {
+            "en": "End of the last period.",
+            "ru": "Конец последнего периода.",
+            "hy": "Վերջին ժամանակաշրջանի ավարտը։"
+          }
+        }
+      },
+      "build_info": {
+        "en": "Build metadata: build time, code versions, row counts.",
+        "ru": "Метаданные сборки: время сборки, версии кода, число строк.",
+        "hy": "Կառուցման մետատվյալներ՝ կառուցման ժամանակը, կոդի տարբերակները, տողերի քանակը։",
+        "columns": {
+          "key": {
+            "en": "Property name.",
+            "ru": "Имя свойства.",
+            "hy": "Հատկության անվանումը։"
+          },
+          "value": {
+            "en": "Property value.",
+            "ru": "Значение свойства.",
+            "hy": "Հատկության արժեքը։"
+          }
+        }
+      }
+    },
+    "views": {
+      "v_publication_files": {
+        "en": "Every content file of every publication with section label, download and extraction status.",
+        "ru": "Все файлы всех публикаций с подписью раздела, статусом загрузки и извлечения.",
+        "hy": "Բոլոր հրապարակումների բոլոր ֆայլերը՝ բաժնի անվանումով, ներբեռնման և դուրսբերման կարգավիճակով։"
+      },
+      "v_archive_members": {
+        "en": "Files from Word/Excel archives matched to the publication section whose PDF has the same base name.",
+        "ru": "Файлы из архивов Word/Excel, сопоставленные с разделом публикации, PDF которого имеет то же базовое имя.",
+        "hy": "Word/Excel արխիվներից ֆայլերը՝ համադրված հրապարակման այն բաժնի հետ, որի PDF-ն ունի նույն հիմնական անունը։"
+      },
+      "v_tables": {
+        "en": "Tables with publication, series and template.",
+        "ru": "Таблицы с публикацией, серией и шаблоном.",
+        "hy": "Աղյուսակները՝ հրապարակմամբ, շարքով և ձևանմուշով։"
+      },
+      "v_series_coverage": {
+        "en": "Coverage of each series by year: publications, available formats, extracted tables.",
+        "ru": "Покрытие серий по годам: публикации, доступные форматы, извлечённые таблицы.",
+        "hy": "Շարքերի ծածկույթն ըստ տարիների՝ հրապարակումներ, հասանելի ձևաչափեր, դուրսբերված աղյուսակներ։"
+      },
+      "v_indicators": {
+        "en": "Indicators of the series databases with series names.",
+        "ru": "Показатели баз серий с названиями серий.",
+        "hy": "Շարքերի բազաների ցուցանիշները՝ շարքերի անվանումներով։"
+      }
+    }
+  },
+  "series": {
+    "tables": {
+      "releases": {
+        "en": "Issues (publications) of the series used as sources. Every value refers to the release it was taken from.",
+        "ru": "Выпуски (публикации) серии, использованные как источники. Каждое значение ссылается на выпуск, из которого взято.",
+        "hy": "Շարքի թողարկումները (հրապարակումները), որոնք օգտագործվել են որպես աղբյուր։ Յուրաքանչյուր արժեք հղվում է այն թողարկմանը, որից վերցված է։",
+        "columns": {
+          "pub_id": {
+            "en": "Publication id on armstat.am (see registry.publications).",
+            "ru": "Идентификатор публикации на armstat.am (см. registry.publications).",
+            "hy": "Հրապարակման նույնացուցիչը armstat.am-ում (տե՛ս registry.publications)։"
+          },
+          "published_date": {
+            "en": "Release date.",
+            "ru": "Дата выпуска.",
+            "hy": "Թողարկման ամսաթիվը։"
+          },
+          "period_label": {
+            "en": "Reporting period of the release.",
+            "ru": "Отчётный период выпуска.",
+            "hy": "Թողարկման հաշվետու ժամանակաշրջանը։"
+          },
+          "period_start": {
+            "en": "Start of the reporting period.",
+            "ru": "Начало отчётного периода.",
+            "hy": "Հաշվետու ժամանակաշրջանի սկիզբը։"
+          },
+          "period_end": {
+            "en": "End of the reporting period.",
+            "ru": "Конец отчётного периода.",
+            "hy": "Հաշվետու ժամանակաշրջանի ավարտը։"
+          },
+          "title_hy": {
+            "en": "Title in Armenian.",
+            "ru": "Название на армянском.",
+            "hy": "Վերնագիրը հայերեն։"
+          },
+          "title_en": {
+            "en": "Title in English.",
+            "ru": "Название на английском.",
+            "hy": "Վերնագիրը անգլերեն։"
+          },
+          "url": {
+            "en": "Publication page.",
+            "ru": "Страница публикации.",
+            "hy": "Հրապարակման էջը։"
+          }
+        }
+      },
+      "indicators": {
+        "en": "Indicators of the series (what is measured and how).",
+        "ru": "Показатели серии (что и как измеряется).",
+        "hy": "Շարքի ցուցանիշները (ինչ և ինչպես է չափվում)։",
+        "columns": {
+          "indicator_code": {
+            "en": "Indicator code.",
+            "ru": "Код показателя.",
+            "hy": "Ցուցանիշի կոդը։"
+          },
+          "name_hy": {
+            "en": "Name in Armenian.",
+            "ru": "Название на армянском.",
+            "hy": "Անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Name in Russian.",
+            "ru": "Название на русском.",
+            "hy": "Անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Name in English.",
+            "ru": "Название на английском.",
+            "hy": "Անվանումը անգլերեն։"
+          },
+          "unit": {
+            "en": "Unit of measure (percent, index, ...).",
+            "ru": "Единица измерения (percent, index, ...).",
+            "hy": "Չափման միավորը (percent, index, ...)։"
+          },
+          "measure": {
+            "en": "Kind of value: level, index, percent change against a reference period.",
+            "ru": "Вид значения: уровень, индекс, процентное изменение к базисному периоду.",
+            "hy": "Արժեքի տեսակը՝ մակարդակ, ինդեքս, տոկոսային փոփոխություն բազային ժամանակաշրջանի նկատմամբ։"
+          },
+          "frequency": {
+            "en": "Frequency: monthly, quarterly, annual.",
+            "ru": "Периодичность: monthly, quarterly, annual.",
+            "hy": "Պարբերականությունը՝ monthly, quarterly, annual։"
+          },
+          "dimensions": {
+            "en": "Dimensions used by the indicator.",
+            "ru": "Измерения, используемые показателем.",
+            "hy": "Ցուցանիշի օգտագործած չափումները։"
+          },
+          "description_en": {
+            "en": "Definition (English).",
+            "ru": "Определение (на английском).",
+            "hy": "Սահմանումը (անգլերեն)։"
+          }
+        }
+      },
+      "dimensions": {
+        "en": "Dimensions (classifications) of the series, e.g. product (COICOP), city.",
+        "ru": "Измерения (классификации) серии, напр. product (COICOP), city.",
+        "hy": "Շարքի չափումները (դասակարգումները), օր.՝ product (COICOP), city։",
+        "columns": {
+          "dimension_code": {
+            "en": "Dimension code.",
+            "ru": "Код измерения.",
+            "hy": "Չափման կոդը։"
+          },
+          "name_hy": {
+            "en": "Name in Armenian.",
+            "ru": "Название на армянском.",
+            "hy": "Անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Name in Russian.",
+            "ru": "Название на русском.",
+            "hy": "Անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Name in English.",
+            "ru": "Название на английском.",
+            "hy": "Անվանումը անգլերեն։"
+          }
+        }
+      },
+      "dimension_values": {
+        "en": "Values of the dimensions (classification items) with names in three languages.",
+        "ru": "Значения измерений (элементы классификаций) с названиями на трёх языках.",
+        "hy": "Չափումների արժեքները (դասակարգման տարրեր)՝ երեք լեզուներով անվանումներով։",
+        "columns": {
+          "dimension_code": {
+            "en": "Dimension.",
+            "ru": "Измерение.",
+            "hy": "Չափումը։"
+          },
+          "value_code": {
+            "en": "Value code (e.g. COICOP code '01.1').",
+            "ru": "Код значения (напр. код COICOP '01.1').",
+            "hy": "Արժեքի կոդը (օր.՝ COICOP կոդ '01.1')։"
+          },
+          "name_hy": {
+            "en": "Name in Armenian.",
+            "ru": "Название на армянском.",
+            "hy": "Անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Name in Russian.",
+            "ru": "Название на русском.",
+            "hy": "Անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Name in English.",
+            "ru": "Название на английском.",
+            "hy": "Անվանումը անգլերեն։"
+          },
+          "parent_code": {
+            "en": "Parent value in the hierarchy.",
+            "ru": "Родительское значение в иерархии.",
+            "hy": "Ծնող արժեքը հիերարխիայում։"
+          },
+          "level": {
+            "en": "Hierarchy level (1 = top).",
+            "ru": "Уровень иерархии (1 — верхний).",
+            "hy": "Հիերարխիայի մակարդակը (1՝ վերին)։"
+          },
+          "note": {
+            "en": "Notes (e.g. how the code was derived).",
+            "ru": "Примечания (напр. как получен код).",
+            "hy": "Նշումներ (օր.՝ ինչպես է ստացվել կոդը)։"
+          }
+        }
+      },
+      "timeseries": {
+        "en": "Time series: an indicator for one combination of dimension values.",
+        "ru": "Временные ряды: показатель для одного сочетания значений измерений.",
+        "hy": "Ժամանակային շարքեր՝ ցուցանիշը չափումների արժեքների մեկ համակցության համար։",
+        "columns": {
+          "ts_id": {
+            "en": "Time series id.",
+            "ru": "Идентификатор ряда.",
+            "hy": "Շարքի նույնացուցիչը։"
+          },
+          "indicator_code": {
+            "en": "Indicator, see indicators.",
+            "ru": "Показатель, см. indicators.",
+            "hy": "Ցուցանիշ, տե՛ս indicators։"
+          },
+          "dim_key": {
+            "en": "Dimension values as text, e.g. 'city=yerevan;product=01'.",
+            "ru": "Значения измерений текстом, напр. 'city=yerevan;product=01'.",
+            "hy": "Չափումների արժեքները տեքստով, օր.՝ 'city=yerevan;product=01'։"
+          },
+          "dims": {
+            "en": "Dimension values as a MAP (dims['product']).",
+            "ru": "Значения измерений как MAP (dims['product']).",
+            "hy": "Չափումների արժեքները MAP-ի տեսքով (dims['product'])։"
+          },
+          "frequency": {
+            "en": "Frequency.",
+            "ru": "Периодичность.",
+            "hy": "Պարբերականությունը։"
+          },
+          "first_period": {
+            "en": "Start of the first period.",
+            "ru": "Начало первого периода.",
+            "hy": "Առաջին ժամանակաշրջանի սկիզբը։"
+          },
+          "last_period": {
+            "en": "End of the last period.",
+            "ru": "Конец последнего периода.",
+            "hy": "Վերջին ժամանակաշրջանի ավարտը։"
+          },
+          "n_periods": {
+            "en": "Number of periods with values.",
+            "ru": "Число периодов со значениями.",
+            "hy": "Արժեքներով ժամանակաշրջանների քանակը։"
+          },
+          "n_releases": {
+            "en": "Number of releases the values come from.",
+            "ru": "Число выпусков, из которых взяты значения.",
+            "hy": "Թողարկումների քանակը, որոնցից վերցված են արժեքները։"
+          }
+        }
+      },
+      "observations": {
+        "en": "Values of the time series, one row per (series, period, release). The latest release of each period is marked is_latest.",
+        "ru": "Значения временных рядов: одна строка на (ряд, период, выпуск). Последний выпуск каждого периода помечен is_latest.",
+        "hy": "Ժամանակային շարքերի արժեքները՝ մեկ տող (շարք, ժամանակաշրջան, թողարկում) համակցության համար։ Յուրաքանչյուր ժամանակաշրջանի վերջին թողարկումը նշված է is_latest-ով։",
+        "columns": {
+          "ts_id": {
+            "en": "Time series, see timeseries.",
+            "ru": "Ряд, см. timeseries.",
+            "hy": "Շարք, տե՛ս timeseries։"
+          },
+          "period_type": {
+            "en": "month, quarter, year, ...",
+            "ru": "month, quarter, year, ...",
+            "hy": "month, quarter, year, ..."
+          },
+          "period_start": {
+            "en": "Start of the period.",
+            "ru": "Начало периода.",
+            "hy": "Ժամանակաշրջանի սկիզբը։"
+          },
+          "period_end": {
+            "en": "End of the period.",
+            "ru": "Конец периода.",
+            "hy": "Ժամանակաշրջանի ավարտը։"
+          },
+          "value": {
+            "en": "Value.",
+            "ru": "Значение.",
+            "hy": "Արժեքը։"
+          },
+          "pub_id": {
+            "en": "Release the value was taken from.",
+            "ru": "Выпуск, из которого взято значение.",
+            "hy": "Թողարկումը, որից վերցված է արժեքը։"
+          },
+          "published_date": {
+            "en": "Date of that release.",
+            "ru": "Дата этого выпуска.",
+            "hy": "Այդ թողարկման ամսաթիվը։"
+          },
+          "is_latest": {
+            "en": "True for the value of the most recent release of the period.",
+            "ru": "True для значения из самого свежего выпуска за период.",
+            "hy": "True՝ ժամանակաշրջանի ամենաթարմ թողարկման արժեքի համար։"
+          },
+          "source_sha256": {
+            "en": "Source file (registry.files / registry.documents).",
+            "ru": "Файл-источник (registry.files / registry.documents).",
+            "hy": "Աղբյուր ֆայլը (registry.files / registry.documents)։"
+          },
+          "source_table": {
+            "en": "Source table: sheet name or table number.",
+            "ru": "Таблица-источник: имя листа или номер таблицы.",
+            "hy": "Աղբյուր աղյուսակը՝ թերթի անունը կամ աղյուսակի համարը։"
+          },
+          "source_row": {
+            "en": "Row of the cell in the source table (0-based).",
+            "ru": "Строка ячейки в таблице-источнике (с 0).",
+            "hy": "Բջջի տողը աղբյուր աղյուսակում (0-ից)։"
+          },
+          "source_col": {
+            "en": "Column of the cell in the source table (0-based).",
+            "ru": "Столбец ячейки в таблице-источнике (с 0).",
+            "hy": "Բջջի սյունակը աղբյուր աղյուսակում (0-ից)։"
+          },
+          "value_text": {
+            "en": "Value as written in the source.",
+            "ru": "Значение в исходном написании.",
+            "hy": "Արժեքը՝ սկզբնաղբյուրում գրված տեսքով։"
+          }
+        }
+      },
+      "indicator_summary": {
+        "en": "Per-indicator summary copied into registry.indicators.",
+        "ru": "Сводка по показателям, копируется в registry.indicators.",
+        "hy": "Ամփոփում ըստ ցուցանիշների, պատճենվում է registry.indicators։",
+        "columns": {
+          "series_code": {
+            "en": "Report series (database data/series/<series_code>.duckdb).",
+            "ru": "Серия отчётов (база data/series/<series_code>.duckdb).",
+            "hy": "Զեկույցների շարք (բազա՝ data/series/<series_code>.duckdb)։"
+          },
+          "indicator_code": {
+            "en": "Indicator code within the series database.",
+            "ru": "Код показателя в базе серии.",
+            "hy": "Ցուցանիշի կոդը շարքի բազայում։"
+          },
+          "name_hy": {
+            "en": "Indicator name in Armenian.",
+            "ru": "Название показателя на армянском.",
+            "hy": "Ցուցանիշի անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Indicator name in Russian.",
+            "ru": "Название показателя на русском.",
+            "hy": "Ցուցանիշի անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Indicator name in English.",
+            "ru": "Название показателя на английском.",
+            "hy": "Ցուցանիշի անվանումը անգլերեն։"
+          },
+          "unit": {
+            "en": "Unit of measure.",
+            "ru": "Единица измерения.",
+            "hy": "Չափման միավոր։"
+          },
+          "frequency": {
+            "en": "Frequency of the time series.",
+            "ru": "Периодичность временных рядов.",
+            "hy": "Ժամանակային շարքերի պարբերականությունը։"
+          },
+          "dimensions": {
+            "en": "Dimensions of the indicator (e.g. product, city).",
+            "ru": "Измерения показателя (напр. product, city).",
+            "hy": "Ցուցանիշի չափումները (օր.՝ product, city)։"
+          },
+          "n_series": {
+            "en": "Number of time series (combinations of dimension values).",
+            "ru": "Число временных рядов (сочетаний значений измерений).",
+            "hy": "Ժամանակային շարքերի քանակը (չափումների արժեքների համակցություններ)։"
+          },
+          "n_observations": {
+            "en": "Number of values (latest release of each period).",
+            "ru": "Число значений (последняя версия каждого периода).",
+            "hy": "Արժեքների քանակը (յուրաքանչյուր ժամանակաշրջանի վերջին թողարկումը)։"
+          },
+          "first_period": {
+            "en": "Start of the first period.",
+            "ru": "Начало первого периода.",
+            "hy": "Առաջին ժամանակաշրջանի սկիզբը։"
+          },
+          "last_period": {
+            "en": "End of the last period.",
+            "ru": "Конец последнего периода.",
+            "hy": "Վերջին ժամանակաշրջանի ավարտը։"
+          }
+        }
+      },
+      "build_info": {
+        "en": "Build metadata: build time, code versions, row counts.",
+        "ru": "Метаданные сборки: время сборки, версии кода, число строк.",
+        "hy": "Կառուցման մետատվյալներ՝ կառուցման ժամանակը, կոդի տարբերակները, տողերի քանակը։",
+        "columns": {
+          "key": {
+            "en": "Property name.",
+            "ru": "Имя свойства.",
+            "hy": "Հատկության անվանումը։"
+          },
+          "value": {
+            "en": "Property value.",
+            "ru": "Значение свойства.",
+            "hy": "Հատկության արժեքը։"
+          }
+        }
+      }
+    },
+    "views": {
+      "v_series": {
+        "en": "Latest values of all time series with dimension names — the main entry point.",
+        "ru": "Последние значения всех рядов с названиями измерений — основная точка входа.",
+        "hy": "Բոլոր շարքերի վերջին արժեքները՝ չափումների անվանումներով — հիմնական մուտքի կետը։"
+      },
+      "v_revisions": {
+        "en": "Periods whose value differs between releases (revisions).",
+        "ru": "Периоды, значение которых различается в разных выпусках (пересмотры).",
+        "hy": "Ժամանակաշրջաններ, որոնց արժեքը տարբերվում է թողարկումների միջև (վերանայումներ)։"
+      }
+    }
+  }
+}

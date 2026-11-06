@@ -1,0 +1,81 @@
+# Armstat publications database
+
+**English** · [Русский](README.ru.md) · [Հայերեն](README.hy.md)
+
+Collector and [DuckDB](https://duckdb.org) database of the official publications (bulletins,
+reports, yearbooks and other documents) of the **Statistical Committee of the Republic of
+Armenia** published at <https://armstat.am/en/?nid=82> in Armenian, Russian and English as PDF,
+MS Word and MS Excel files.
+
+Armstat publications are recurring **report series** (monthly socio-economic bulletin, consumer
+price index, industry, population, annual handbooks, …). The repository therefore produces:
+
+- **`data/registry.duckdb` — the registry**: 41 report series, ≈2,240 publications since 1997
+  (titles in three languages, reporting periods, types, themes), every file (≈77,000 content files
+  after unpacking archives), every extracted table with its metadata and template ("the same table"
+  across issues of a series), and the metadata of published indicators. No table contents.
+- **`data/series/<code>.duckdb` — one database per report series** with long time series
+  (indicator × dimensions × period → value), all releases (revisions) and the source cell of
+  every value. Built so far: the consumer price index (`cpi`, monthly series from January 2009
+  for ≈350 COICOP products and the observed cities) and the monthly *Socio-economic situation*
+  bulletin (`sv`, all sections, 2000–2026, generic bulletin builder).
+
+The pipeline collects the catalog and all files, unpacks archives, extracts text and tables from
+PDF, Word (`.doc`/`.docx`) and Excel (`.xls`/`.xlsx`) — repairing legacy Armenian (ArmSCII-8) and
+Cyrillic encodings — builds the registry and then the series databases.
+
+## Quick start
+
+```bash
+uv sync --extra dev                 # install (needs Python ≥ 3.11, uv; 7-Zip and LibreOffice recommended)
+make all                            # catalog → download → unpack → extract → build → series → docs
+duckdb data/series/cpi.duckdb       # explore a series database
+```
+
+```sql
+-- inflation, December on December
+SELECT year(period_start) AS year, value FROM v_series
+WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL AND month(period_start) = 12;
+```
+
+The full download takes several hours: armstat.am is slow. All stages are resumable and
+incremental — run `make all` again to continue or to pick up new publications.
+
+## Documentation
+
+| | English | Русский | Հայերեն |
+|---|---|---|---|
+| Source data | [data.md](docs/en/data.md) | [data.md](docs/ru/data.md) | [data.md](docs/hy/data.md) |
+| Database design | [database.md](docs/en/database.md) | [database.md](docs/ru/database.md) | [database.md](docs/hy/database.md) |
+| Report series (generated) | [series.md](docs/en/series.md) | [series.md](docs/ru/series.md) | [series.md](docs/hy/series.md) |
+| Data dictionary (generated) | [dictionary.md](docs/en/dictionary.md) | [dictionary.md](docs/ru/dictionary.md) | [dictionary.md](docs/hy/dictionary.md) |
+| Statistics (generated) | [statistics.md](docs/en/statistics.md) | [statistics.md](docs/ru/statistics.md) | [statistics.md](docs/hy/statistics.md) |
+| Pipeline and maintenance | [pipeline.md](docs/en/pipeline.md) | [pipeline.md](docs/ru/pipeline.md) | [pipeline.md](docs/hy/pipeline.md) |
+
+## Repository layout
+
+```
+src/armstat/     Python package (crawler, downloader, extractors, registry, series builders)
+series/          report series: series.toml (rules) and per-series specs, notes and READMEs
+sql/             registry_schema.sql, registry_views.sql, series_schema.sql, dictionary.json (EN/RU/HY)
+docs/            documentation in en/ru/hy
+tests/           unit tests and HTML fixtures
+scripts/         helper scripts (Parquet export)
+data/catalog/    publication metadata as JSON Lines (versioned)
+data/…           raw files, staging, registry and series databases (not versioned)
+```
+
+## Databases at a glance
+
+| Database | Main tables / views |
+|---|---|
+| `registry.duckdb` | `series`, `publications`, `publication_items`, `resources`, `files`, `documents`, `data_tables`, `table_templates`, `indicators`; `v_series_coverage`, `v_tables` |
+| `series/<code>.duckdb` | `indicators`, `dimensions`, `dimension_values`, `timeseries`, `observations`, `releases`; **`v_series`**, `v_revisions` |
+
+See [docs/en/database.md](docs/en/database.md) for the design and example queries and
+[series/cpi/README.en.md](series/cpi/README.en.md) for the CPI database.
+
+## Source and license
+
+Data: © Statistical Committee of the Republic of Armenia, <https://armstat.am>. Cite the
+source when reusing the data. Code: MIT.
