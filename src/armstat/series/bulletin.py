@@ -28,7 +28,10 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from datetime import date
+from functools import lru_cache
+from statistics import median
 
+from .align import Candidates, TableCells, align_table
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
 from .labels import normalise_label
 from .matching import Group, make_signature
@@ -58,25 +61,60 @@ _MEASURE_WORDS_RE = re.compile(r"%-?ով|նկատմամբ|համեմատ(?:ու�
                                r"նախորդ\s*տարվա\s*համապատասխան\s*\w*|նախորդ\s*\w+|ընդամենի|"
                                r"соответствующ\w*\s*\w*|предыдущ\w*\s*\w*", re.I)
 
-UNITS = [  # (regex, code, hy, ru, en)
-    (r"մլրդ\.?\s*դրամ|млрд\.?\s*драм", "bln_amd", "մլրդ դրամ", "млрд драмов", "billion drams"),
-    (r"մլն\.?\s*դրամ|млн\.?\s*драм", "mln_amd", "մլն դրամ", "млн драмов", "million drams"),
-    (r"հազ\.?\s*դրամ|тыс\.?\s*драм", "th_amd", "հազ. դրամ", "тыс. драмов", "thousand drams"),
-    (r"(?<![\w.])դրամ|(?<![\w.])драм", "amd", "դրամ", "драмов", "drams"),
+_HY_END = r"(?![Ա-և])"  # end of an Armenian word: "դրամ" but not "դրամական" (monetary)
+
+UNITS = [  # (regex, code, hy, ru, en); compound units before the simple ones they contain
+    (r"մլրդ\.?\s*(?:ՀՀ\s*)?դրամ|млрд\.?\s*драм", "bln_amd", "մլրդ դրամ", "млрд драмов", "billion drams"),
+    (r"մլն\.?\s*(?:ՀՀ\s*)?դրամ|млн\.?\s*драм", "mln_amd", "մլն դրամ", "млн драмов", "million drams"),
+    (r"հազ\.?\s*(?:ՀՀ\s*)?դրամ|тыс\.?\s*драм", "th_amd", "հազ. դրամ", "тыс. драмов", "thousand drams"),
+    (rf"(?<![\w.])դրամ(?:ով|ի|ը|ից)?{_HY_END}|(?<![\w.])драм", "amd", "դրամ", "драмов", "drams"),
+    (r"մլրդ\.?\s*(?:ԱՄՆ\s*)?դոլար|млрд\.?\s*(?:долл|\$)", "bln_usd", "մլրդ ԱՄՆ դոլար", "млрд долл. США",
+     "billion US dollars"),
     (r"մլն\.?\s*(?:ԱՄՆ\s*)?դոլար|млн\.?\s*(?:долл|\$)", "mln_usd", "մլն ԱՄՆ դոլար", "млн долл. США",
      "million US dollars"),
     (r"հազ\.?\s*(?:ԱՄՆ\s*)?դոլար|тыс\.?\s*долл", "th_usd", "հազ. ԱՄՆ դոլար", "тыс. долл. США",
      "thousand US dollars"),
+    (r"մլն\.?\s*(?:տոննա|տ)\.?\s*[-.]?\s*կմ|млн\.?\s*т(?:онно)?\.?\s*[-.]?\s*км", "mln_tkm", "մլն տոննա-կմ",
+     "млн тонно-км", "million tonne-km"),
+    (r"մլն\.?\s*ուղևոր\w*\.?\s*[-.]?\s*կմ|млн\.?\s*пасс\w*\.?\s*[-.]?\s*км", "mln_pkm", "մլն ուղևոր-կմ",
+     "млн пассажиро-км", "million passenger-km"),
+    (r"հազ\.?\s*ուղևոր|тыс\.?\s*пассаж", "th_passengers", "հազ. ուղևոր", "тыс. пассажиров",
+     "thousand passengers"),
     (r"հազ\.?\s*տոննա|тыс\.?\s*тонн", "th_t", "հազ. տոննա", "тыс. тонн", "thousand tonnes"),
-    (r"(?<![\w.])տոննա|(?<![\w.])тонн", "t", "տոննա", "тонн", "tonnes"),
+    (rf"(?<![\w.])տոննա(?:ով|յի|ն)?{_HY_END}(?!\s*-)|(?<![\w.])тонн(?![\w-])", "t", "տոննա", "тонн", "tonnes"),
     (r"հազ\.?\s*մարդ|тыс\.?\s*человек", "th_persons", "հազ. մարդ", "тыс. человек", "thousand persons"),
-    (r"(?<![\w.])մարդ|(?<![\w.])человек", "persons", "մարդ", "человек", "persons"),
+    (rf"(?<![\w.])մարդ(?:ու|իկ|կանց|ը)?{_HY_END}|(?<![\w.])человек", "persons", "մարդ", "человек", "persons"),
     (r"մլն\.?\s*կվտ|млн\.?\s*квт", "mln_kwh", "մլն կՎտ·ժ", "млн кВт·ч", "million kWh"),
     (r"հազ\.?\s*քառ\.?\s*մ|тыс\.?\s*кв\.?\s*м", "th_m2", "հազ. քառ. մ", "тыс. кв. м", "thousand square metres"),
+    (r"մլն\.?\s*(?:խոր\.?\s*մ|մ3|մ³)|млн\.?\s*(?:куб\.?\s*м|м3|м³)", "mln_m3", "մլն խոր. մ", "млн куб. м",
+     "million cubic metres"),
+    (r"հազ\.?\s*(?:խոր\.?\s*մ|մ3|մ³)|тыс\.?\s*(?:куб\.?\s*м|м3|м³)", "th_m3", "հազ. խոր. մ", "тыс. куб. м",
+     "thousand cubic metres"),
+    (rf"հազ\.?\s*հա{_HY_END}|тыс\.?\s*га(?![а-я])", "th_ha", "հազ. հա", "тыс. га", "thousand hectares"),
+    (rf"(?<![\w.])հա{_HY_END}(?!\.)|(?<![\w.])га(?![а-я.])", "ha", "հա", "га", "hectares"),
+    (r"հազ\.?\s*գլուխ|тыс\.?\s*голов", "th_heads", "հազ. գլուխ", "тыс. голов", "thousand heads"),
+    (r"100\s*000\s*բնակչ|на\s*100\s*000\s*(?:человек|населения|жителей)", "per_100k", "100 000 բնակչի հաշվով",
+     "на 100 000 человек населения", "per 100,000 population"),
+    (r"(?<!\d)1\s?000\s*բնակչ|на\s*1\s?000\s*(?:человек|населения|жителей)", "per_1000",
+     "1000 բնակչի հաշվով", "на 1000 человек населения", "per 1,000 population"),
+    # "միավոր" = number of units, but not "վարչատարածքային միավոր" (administrative unit) or
+    # "չափման միավոր" (unit of measure)
+    (rf"(?<![\w.])(?<!ային )(?<!ման )միավոր(?:ներ)?(?:ի|ով|ը)?{_HY_END}|(?<![\w.])единиц", "units", "միավոր",
+     "единиц", "units (number)"),
 ]
 _UNIT_RES = [(re.compile(rx, re.I), code, hy, ru, en) for rx, code, hy, ru, en in UNITS]
+# "% of total" / "structure": a level column of such a table without a unit of its own is a share
+_STRUCT_RE = re.compile(r"կառուցվածք|բաշխվածություն|структур|распределени", re.I)
+_TOTAL_RE = re.compile(r"^\s*(?:ը\s*ն\s*դ\s*ա\s*մ\s*ե\s*ն\s*ը|ընդամենը|всего|итого|total)\b", re.I)
+# "growth rate, %" columns of a structure table are not shares
+_GROWTH_RE = re.compile(r"աճի\s*տեմպ|темп\w*\s*(?:рост|прирост)|growth\s*rate", re.I)
+_PCT_UNIT_RE = re.compile(r"%|տոկոս|процент", re.I)
+_PCT_TITLE_RE = re.compile(r"(?:^|[\s,(])(?:%|տոկոսներով|в\s*процентах)\)?\s*$", re.I)
+# "absolute and relative indicators": columns of different units, the title unit is not theirs
+_MIXED_TITLE_RE = re.compile(r"հարաբերական|относительн", re.I)
 
 
+@lru_cache(maxsize=500_000)
 def find_unit(text: str | None) -> tuple[str | None, str]:
     """(unit code, text without the unit)."""
     if not text:
@@ -85,6 +123,29 @@ def find_unit(text: str | None) -> tuple[str | None, str]:
         if rx.search(text):
             return code, rx.sub(" ", text)
     return None, text
+
+
+def find_units(text: str | None) -> list[str]:
+    """All distinct unit codes mentioned in ``text`` (a compound unit hides the simple one inside it)."""
+    found: list[str] = []
+    rest = text or ""
+    for rx, code, *_ in _UNIT_RES:
+        if rx.search(rest):
+            found.append(code)
+            rest = rx.sub(" ", rest)
+    return found
+
+
+def title_unit(title: str | None) -> str | None:
+    """The unit of a whole table when its title names exactly one ("…, 2025-2026թթ., մլն դրամ").
+
+    Titles with percentages ("…, մլն դրամ … տոկոսադրույքները %": two tables under one title) and
+    titles of "absolute and relative indicators" do not give a unit.
+    """
+    if not title or _MIXED_TITLE_RE.search(title) or "%" in title:
+        return None
+    units = find_units(title)
+    return units[0] if len(units) == 1 else None
 
 
 def _clean(text: str | None) -> str:
@@ -177,6 +238,7 @@ class BulletinBuilder(SeriesBuilder):
 
     def __init__(self) -> None:
         super().__init__()
+        self._ru_votes: dict[tuple[str, str], Counter] = defaultdict(Counter)
         for _rx, code, hy, ru, en in _UNIT_RES:
             self.add_dim_value("unit", code, name_hy=hy, name_ru=ru, name_en=en)
         self.add_dim_value("unit", "-", name_en="not specified", name_hy="նշված չէ", name_ru="не указана")
@@ -212,19 +274,85 @@ class BulletinBuilder(SeriesBuilder):
 
     # ------------------------------------------------------------------ collect
     def _load_section_names(self, ctx: Context) -> None:
-        """Section names from the publication content tables (item '1.2.1. Industry' <-> file '..._121')."""
+        """Section names from the publication content tables (item '1.2.1. Industry' <-> file '..._121').
+
+        Many sections change their subject from issue to issue ("1.1.2" is quarterly GDP in one
+        issue and value added by activity in another; the social block rotates topics). The name
+        is the most frequent label without periods; the names in the three languages come from
+        the same issue, and a section whose most frequent label covers less than half of its issues
+        gets a note.
+        """
         self.section_names: dict[str, dict] = {}
-        for code, hy, ru, en in ctx.registry.execute("""
-                SELECT replace(i.section_code, '.', ''), arg_max(i.label_hy, p.published_date),
-                       arg_max(i.label_ru, p.published_date), arg_max(i.label_en, p.published_date)
+        strip = re.compile(r"^\s*\d+(\.\d+)*\.?\s*")
+        rows = ctx.registry.execute("""
+                SELECT replace(i.section_code, '.', ''), p.published_date, i.label_hy, i.label_ru, i.label_en
                 FROM publication_items i JOIN publications p USING (pub_id)
-                WHERE p.series_code = ? AND i.section_code IS NOT NULL GROUP BY 1""", [self.code]).fetchall():
-            strip = re.compile(r"^\s*\d+(\.\d+)*\.?\s*")
-            self.section_names[code] = {"name_hy": strip.sub("", hy or "") or None,
-                                        "name_ru": strip.sub("", ru or "") or None,
-                                        "name_en": strip.sub("", en or "") or None}
+                WHERE p.series_code = ? AND i.section_code IS NOT NULL
+                ORDER BY p.published_date DESC""", [self.code]).fetchall()
+        by_code: dict[str, list[tuple]] = defaultdict(list)
+        for code, _d, hy, ru, en in rows:
+            labels = [" ".join(strip_periods(strip.sub("", x or "")).split()).strip(" .,-–") or None
+                      for x in (hy, ru, en)]
+            key = loose_key(labels[0] or labels[1] or labels[2] or "", stopwords=True)
+            if key:
+                by_code[code].append((key, *labels))
+        for code, items in by_code.items():
+            counts = Counter(k for k, *_ in items)
+            key, n = counts.most_common(1)[0]
+            same = [x for x in items if x[0] == key]  # newest first
+            names = {}
+            for i, lang in enumerate(("hy", "ru", "en"), start=1):
+                names[f"name_{lang}"] = next((x[i] for x in same if x[i]), None)
+            if n < 0.5 * len(items):
+                names["note"] = (f"content varies between issues: {len(counts)} different subjects in "
+                                 f"{len(items)} issues; the name is the most frequent one")
+            self.section_names[code] = names
 
     def collect(self, ctx: Context) -> Iterator[Obs]:
+        obs = list(self._collect(ctx))
+        self._merge_unknown_units(obs)
+        yield from obs
+
+    def _merge_unknown_units(self, obs: list[Obs]) -> None:
+        """Join the parts of a series whose unit is stated in some issues only.
+
+        The unit is a dimension of the series, so a table whose title names the unit in the
+        Excel issues but not in the Word ones gives two series: unit "-" and, say, "mln_usd".
+        The "-" part takes the known unit when the values of the periods published in both agree
+        (within 1%) or, without common periods, when their magnitudes are close (medians within a
+        factor of 5) - a part in other units (thousands instead of millions) stays apart.
+        """
+        groups: dict[tuple, dict[str, list[Obs]]] = defaultdict(lambda: defaultdict(list))
+        for o in obs:
+            if o.indicator == "value":
+                key = tuple(sorted((k, v) for k, v in o.dims.items() if k != "unit"))
+                groups[key][o.dims["unit"]].append(o)
+        for by_unit in groups.values():
+            if len(by_unit) != 2 or "-" not in by_unit:
+                continue
+            unit = next(u for u in by_unit if u != "-")
+            dash, known = by_unit["-"], by_unit[unit]
+            known_values: dict[tuple, list[float]] = defaultdict(list)
+            for o in known:
+                known_values[(o.period_start, o.period_end)].append(o.value)
+            common = [(o.value, known_values[(o.period_start, o.period_end)]) for o in dash
+                      if (o.period_start, o.period_end) in known_values]
+            if common:
+                agree = sum(1 for v, ks in common if any(abs(v - k) <= 0.01 * max(abs(k), 1e-9) for k in ks))
+                merge = agree >= 0.8 * len(common)
+                reason = "overlap"
+            else:
+                md, mk = median(abs(o.value) for o in dash), median(abs(o.value) for o in known)
+                merge = md > 0 and mk > 0 and 0.2 <= md / mk <= 5
+                reason = "scale"
+            if merge:
+                for o in dash:
+                    o.dims["unit"] = unit
+                self.count(f"unit_merged_{reason}")
+            else:
+                self.count("unit_not_merged")
+
+    def _collect(self, ctx: Context) -> Iterator[Obs]:
         self._load_section_names(ctx)
         hy = [t for t in ctx.tables("t.is_primary AND d.text_script = 'hy'")]
         ru = [t for t in ctx.tables("t.is_primary AND d.text_script = 'ru'")]
@@ -240,26 +368,65 @@ class BulletinBuilder(SeriesBuilder):
         hy = [t for t in hy if t["section"] not in self.skip_sections and (t["n_numbers"] or 0) > 0]
         log.info("%s: %d Armenian tables, %d Russian tables", self.code, len(hy), len(ru))
         clusters = self._cluster(hy)
-        ru_index = {(t["pub_id"], t["section"], t["table_no"]): t for t in ru}
+        # Russian tables of the same issue and section; the matching one is found by its values
+        ru_by_section: dict[tuple, list[dict]] = defaultdict(list)
+        for t in ru:
+            ru_by_section[(t["pub_id"], t["section"])].append(t)
         # newest issues first: names are taken from the most recent issue
         pubs = sorted({t["pub_id"] for t in hy}, key=lambda p: max(
             (t["published_date"] for t in hy if t["pub_id"] == p), default=date.min), reverse=True)
         by_pub: dict[int, list[dict]] = defaultdict(list)
         for t in hy:
             by_pub[t["pub_id"]].append(t)
+        align_stats: Counter = Counter()
         for i in range(0, len(pubs), self.batch_size):
             batch = [t for p in pubs[i:i + self.batch_size] for t in by_pub[p]]
             rows = ctx.staging_observations(batch)
-            ru_batch = [ru_index[k] for t in batch
-                        if (k := (t["pub_id"], t["section"], t["table_no"])) in ru_index]
-            ru_labels = ctx.staging_labels(ru_batch) if ru_batch else {}
+            ru_batch = [rt for key in {(t["pub_id"], t["section"]) for t in batch} for rt in ru_by_section.get(key, [])]
+            ru_cells: dict[int, TableCells] = {}
+            if ru_batch:
+                ru_obs: dict[int, list[dict]] = defaultdict(list)
+                for r in ctx.staging_observations(ru_batch):
+                    ru_obs[r["table_id"]].append(r)
+                ru_cells = {tid: TableCells.from_obs(o) for tid, o in ru_obs.items()}
+            ru_meta_by_id = {rt["table_id"]: rt for rt in ru_batch}
+            ru_groups: dict[tuple, Candidates] = {}
             obs_by_table: dict[int, list[dict]] = defaultdict(list)
             for r in rows:
                 obs_by_table[r["table_id"]].append(r)
             for t in batch:
-                rt = ru_index.get((t["pub_id"], t["section"], t["table_no"]))
-                yield from self._table(t, clusters[t["table_id"]], obs_by_table.get(t["table_id"], []),
-                                       ru_labels.get(rt["table_id"]) if rt else None, rt)
+                obs = obs_by_table.get(t["table_id"], [])
+                key = (t["pub_id"], t["section"])
+                if key not in ru_groups:
+                    ru_groups[key] = Candidates([(rt["table_id"], rt["table_no"], ru_cells[rt["table_id"]])
+                                                 for rt in ru_by_section.get(key, []) if rt["table_id"] in ru_cells])
+                cands = ru_groups[key]
+                al = align_table(TableCells.from_obs(obs), cands, t["table_no"], stats=align_stats) if obs else None
+                ru_meta = ru_meta_by_id.get(al.ru_table_id) if al else None
+                ru_labels = {"rows": al.rows, "cols": al.cols} if al else None
+                yield from self._table(t, clusters[t["table_id"]], obs, ru_labels, ru_meta)
+        for k, v in align_stats.items():
+            self.count(k, v)
+        self._finalize_names()
+
+    # ------------------------------------------------------------------ names
+    def _vote(self, dim: str, code: str, name_ru: str | None) -> None:
+        """Russian names are voted: the same Armenian label is seen in many tables and issues."""
+        if name_ru:
+            self._ru_votes[(dim, code)][name_ru] += 1
+
+    def _finalize_names(self) -> None:
+        for (dim, code), votes in self._ru_votes.items():
+            dv = self.dim_values.get(dim, {}).get(code)
+            if dv is not None:
+                dv.name_ru = votes.most_common(1)[0][0]
+        # repeated row labels ("item#2") have the names of their base item
+        for code, dv in self.dim_values.get("item", {}).items():
+            if "#" in code:
+                base = self.dim_values["item"].get(code.split("#")[0])
+                if base is not None:
+                    dv.name_hy = dv.name_hy or base.name_hy
+                    dv.name_ru = dv.name_ru or base.name_ru
 
     # ------------------------------------------------------------------ one table
     def _table(self, t: dict, cluster: Group, obs: list[dict], ru: dict | None, rt: dict | None) -> Iterator[Obs]:
@@ -275,8 +442,18 @@ class BulletinBuilder(SeriesBuilder):
         # names
         self.add_dim_value("section", t["section"], **self.section_names.get(t["section"], {}))
         self.add_dim_value("table", cluster.code, name_hy=" ".join(title.split())[:300] or None,
-                           name_ru=" ".join((rt["title"] or rt["caption"] or "").split())[:300] if rt else None,
                            parent_code=t["section"])
+        if rt:
+            self._vote("table", cluster.code, " ".join((rt["title"] or rt["caption"] or "").split())[:300] or None)
+        # units and shares: the unit line above the table ("մլն դրամ", "ընդամենի նկատմամբ, %"), the
+        # title ("…, հազ. դոլար") and, in "structure" tables, columns with 100 in the total row
+        t_unit = " ".join((t["unit"] or "").split())
+        tbl_unit = find_unit(t_unit)[0] if t_unit else None
+        ttl_unit = title_unit(title)
+        struct = bool(_STRUCT_RE.search(title))
+        pct_hint = bool(_PCT_UNIT_RE.search(t_unit)) or bool(_PCT_TITLE_RE.search(title))
+        col_total100 = {o["col"] for o in obs if o["value"] is not None and abs(o["value"] - 100) < 0.051
+                        and _TOTAL_RE.match(o["row_label"] or "")}
         # columns: periods with years carried from left to right
         col_info: dict[int, tuple] = {}
         last_year = None
@@ -337,17 +514,28 @@ class BulletinBuilder(SeriesBuilder):
                     key += f" #{dup[key]}"
                 info["item"] = _code(key)
                 ru_name = (ru or {}).get("rows", {}).get(r) if ru else None
-                self.add_dim_value("item", info["item"], name_hy=" ".join(label.split()) or None,
-                                   name_ru=" ".join(ru_name.split()) if ru_name else None)
+                self.add_dim_value("item", info["item"], name_hy=" ".join(label.split()) or None)
+                self._vote("item", info["item"], " ".join(ru_name.split()) if ru_name else None)
             row_info[r] = info
+        # per column: measure, the measure named by the unit line, unit and variable
+        col_cache: dict[int, dict] = {}
+        for col, (label, cps) in col_info.items():
+            c_unit, rest = find_unit(label)
+            variable = _clean(_MEASURE_WORDS_RE.sub(" ", re.sub(r"-\s+", "", strip_periods(rest))))
+            col_cache[col] = {
+                "measure": self._measure(label, cps, title), "unit": c_unit, "variable": variable,
+                "vkey": loose_key(variable, stopwords=True), "vkey_full": loose_key(variable),
+                "measure_unit_line": (self._unit_line_measure(label, cps, title, t_unit)
+                                      if t_unit and tbl_unit is None and c_unit is None else None)}
         recs: list[dict] = []
         for o in obs:
             v = o["value"]
             if v is None or (float(v).is_integer() and 1990 <= v <= 2035):
                 continue
             label, cps = col_info[o["col"]]
+            cc = col_cache[o["col"]]
             ri = row_info[o["row"]]
-            measure, target, ref = self._measure(label, cps, title)
+            measure, target, ref = cc["measure"]
             if ri["kind"] == "period":
                 # the period is in the row; the row may also carry the measure ("2014 to 2013, %")
                 if ri["measure"] != "level":
@@ -362,6 +550,22 @@ class BulletinBuilder(SeriesBuilder):
                     measure, ref = ri["measure"], ri["ref"]
                 if target is None:
                     target = self._default_target(ref, title_ps, pub_end, t)
+            col_unit = cc["unit"]
+            unit_pct = False
+            if measure == "level" and cc["measure_unit_line"] is not None:
+                m2, t2, r2 = cc["measure_unit_line"]
+                if m2 == "ref_explicit" and r2 is None:
+                    unit_pct = True  # "in % to" without the reference period: keep as a percentage
+                elif m2 != "level":
+                    measure, ref = m2, r2
+                    if ri["kind"] != "period" and t2 is not None:
+                        target = t2
+                elif _PCT_UNIT_RE.search(t_unit):
+                    unit_pct = True
+            if (measure == "level" and struct and col_unit is None and tbl_unit is None and ttl_unit is None
+                    and (pct_hint or o["col"] in col_total100) and not _GROWTH_RE.search(label)):
+                measure = "share"
+                self.count("share_from_structure")
             item_code = ri["item"]
             if target is None or target.year is None:
                 self.count("skipped_no_period")
@@ -375,16 +579,21 @@ class BulletinBuilder(SeriesBuilder):
             if end > pub_end:
                 self.count("skipped_after_issue_period")
                 continue
-            unit, rest = find_unit(label)
+            unit = col_unit
+            if unit is None and measure == "level" and "%" in label:
+                unit = "pct"  # "growth rate, %" in a table "thousand dollars"
             if unit is None:
-                unit, _ = find_unit(t["unit"]) if t["unit"] else (None, "")
+                unit = tbl_unit
             if unit is None and measure == "level":
                 unit, _ = find_unit(o["row_label"])  # "export, mln. dollars" in the stub
-            if unit is None and measure == "level" and "%" in label:
+            if unit is None and measure == "level":
+                unit, _ = find_unit(o["row_group"])  # a group row "Export, thousand dollars"
+            if unit is None and measure == "level":
+                unit = ttl_unit
+            if unit is None and measure == "level" and ("%" in label or unit_pct or pct_hint):
                 unit = "pct"
             if measure != "level":
                 unit = None  # percentages: the unit is implied by the indicator
-            variable = _clean(_MEASURE_WORDS_RE.sub(" ", re.sub(r"-\s+", "", strip_periods(rest))))
             indicator = {"level": "value", "yoy": "pct_yoy", "prev": "pct_prev", "dec": "pct_dec",
                          "share": "share"}.get(measure, "pct_ref")
             ref_code = None
@@ -395,8 +604,8 @@ class BulletinBuilder(SeriesBuilder):
                 rs, re_ = ref.dates()
                 ref_code = f"{rs:%Y-%m}..{re_:%Y-%m}" if rs != re_.replace(day=1) else f"{rs:%Y-%m}"
             recs.append({"o": o, "indicator": indicator, "item": item_code, "unit": unit or "-", "ref": ref_code,
-                         "kind": target.kind, "start": start, "end": end, "variable": variable,
-                         "vkey": loose_key(variable, stopwords=True), "vkey_full": loose_key(variable)})
+                         "kind": target.kind, "start": start, "end": end, "variable": cc["variable"],
+                         "vkey": cc["vkey"], "vkey_full": cc["vkey_full"]})
         yield from self._emit(t, cluster, recs, ru)
 
     def _emit(self, t: dict, cluster: Group, recs: list[dict], ru: dict | None) -> Iterator[Obs]:
@@ -445,12 +654,13 @@ class BulletinBuilder(SeriesBuilder):
             var_code = _code(r["vkey"]) if r["vkey"] else "-"
             if r["vkey"]:
                 ru_col = (ru or {}).get("cols", {}).get(o["col"]) if ru else None
-                ru_var = _clean(strip_periods(find_unit(ru_col)[1])) if ru_col else None
-                self.add_dim_value("variable", var_code, name_hy=r["variable"] or None, name_ru=ru_var or None)
+                ru_var = _clean(_MEASURE_WORDS_RE.sub(" ", strip_periods(find_unit(ru_col)[1]))) if ru_col else None
+                if ru_var and "#" in r["vkey"]:
+                    ru_var += " #" + r["vkey"].rsplit("#", 1)[1]
+                self.add_dim_value("variable", var_code, name_hy=r["variable"] or None)
+                self._vote("variable", var_code, ru_var or None)
             if "#" in r["item"]:
-                base = self.dim_values["item"].get(r["item"].split("#")[0])
-                self.add_dim_value("item", r["item"], name_hy=(base.name_hy if base else None),
-                                   name_ru=(base.name_ru if base else None), note="repeated row label")
+                self.add_dim_value("item", r["item"], note="repeated row label")
             dims = {"section": t["section"], "table": cluster.code, "item": r["item"], "variable": var_code,
                     "unit": r["unit"]}
             if r["ref"]:
@@ -494,7 +704,8 @@ class BulletinBuilder(SeriesBuilder):
                 if target is None:
                     return "yoy", None, None
                 return "ref_explicit", target, PeriodRef(p.year, target.m1, target.m2, p.span, target.form)
-        if _SHARE_RE.search(flat) or (_SHARE_RE.search(title) and "%" in flat and not _REF_RE.search(flat)):
+        if _SHARE_RE.search(flat) or (_SHARE_RE.search(title) and "%" in flat and not _REF_RE.search(flat)
+                                      and not _GROWTH_RE.search(flat)):
             return "share", target, None
         if _DEC_RE.search(flat):
             return "dec", target, None
@@ -509,6 +720,18 @@ class BulletinBuilder(SeriesBuilder):
         if _REF_RE.search(flat):
             return "ref_explicit", target, None
         return "level", target, None
+
+    def _unit_line_measure(self, label: str, cps: list[PeriodRef], title: str,
+                           t_unit: str) -> tuple[str, PeriodRef | None, PeriodRef | None]:
+        """The measure named by the unit line above the table ("նախորդ ամսվա նկատմամբ, %",
+        "ընդամենի նկատմամբ, %") for a column whose header names none. A complete statement in the
+        unit line wins; "in % to" alone is completed by the periods of the column ("2026 / 2025")."""
+        m_u = self._measure(t_unit, [], "")
+        if m_u[0] in ("prev", "yoy", "dec", "share"):
+            return m_u[0], None, None
+        if m_u[0] == "ref_explicit":
+            return self._measure(label + " | " + t_unit, cps, title)
+        return "level", None, None
 
     @staticmethod
     def _relation(target: PeriodRef, ref: PeriodRef | None) -> str:

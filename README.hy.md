@@ -27,6 +27,25 @@
 աղյուսակները PDF, Word (`.doc`/`.docx`) և Excel (`.xls`/`.xlsx`) ֆայլերից՝ ուղղելով հին
 հայերեն (ArmSCII-8) և կյուրեղագիր կոդավորումները, կառուցում է ռեեստրը, ապա շարքերի բազաները։
 
+## Տվյալների ներբեռնում
+
+Կառուցված բազաները կցված են ռեպոզիտորիայի [թողարկումներին](https://github.com/opendataam/arm-statistics/releases/latest) (git-ում դրանք չեն
+տեղավորվում).
+
+- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — [zstd](https://facebook.github.io/zstd/)-ով
+  սեղմված DuckDB բազաներ. `zstd -d sv.duckdb.zst`, ապա `duckdb sv.duckdb`.
+- `<բազա>__<աղյուսակ>.parquet` — յուրաքանչյուր աղյուսակ և դիտում Parquet ձևաչափով, օր.՝
+  `sv__v_series.parquet` (վերջին արժեքները՝ չափումների հայերեն, ռուսերեն և անգլերեն
+  անվանումներով) կամ `registry__publications.parquet`.
+- `SHA256SUMS` — ստուգիչ գումարներ։
+
+Parquet ֆայլերը կարելի է կարդալ հղումով՝ առանց ներբեռնելու.
+
+```sql
+SELECT period_start, value FROM 'https://github.com/opendataam/arm-statistics/releases/download/data-2026-12-15/cpi__v_series.parquet'
+WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
+```
+
 ## Արագ մեկնարկ
 
 ```bash

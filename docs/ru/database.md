@@ -92,8 +92,8 @@ erDiagram
 начала года, более поздние выпуски уточняют ранние значения). Хранятся все версии;
 `observations.is_latest` отмечает значение самого свежего выпуска. Представления:
 
-- `v_series` — последние значения со столбцом и названиями для каждого измерения: **основная
-  точка входа**;
+- `v_series` — последние значения со столбцом и названиями для каждого измерения
+  (`<измерение>_name_hy`, `_name_ru`, `_name_en`): **основная точка входа**;
 - `v_revisions` — периоды, значение которых различается в разных выпусках.
 
 ### Пример: индекс потребительских цен
@@ -129,7 +129,7 @@ SELECT ts_id, indicator_code, dim_key, n_periods, first_period, last_period
 FROM timeseries WHERE n_periods >= 60 ORDER BY n_periods DESC LIMIT 20;
 
 -- месячный оборот розничной торговли по типам торговых объектов, млн драмов
-SELECT period_start, item_name_hy, value
+SELECT period_start, item_name_hy, item_name_ru, value
 FROM v_series
 WHERE section = '126' AND indicator_code = 'value' AND period_type = 'month' AND unit = 'mln_amd'
   AND lower(table_name_hy) LIKE '%մանրածախ առևտրի շրջանառությունն ըստ առևտրի օբյեկտների%'
@@ -156,5 +156,7 @@ SELECT table_name, column_name, comment FROM duckdb_columns() WHERE table_name =
 
 ## Экспорт
 
-`make export` выгружает все таблицы реестра и каждой базы серии в Parquet
-(`data/export/registry/*.parquet`, `data/export/series/<code>/*.parquet`).
+`make export` выгружает все таблицы и представления реестра и каждой базы серии в Parquet
+(`data/export/registry/*.parquet`, `data/export/series/<code>/*.parquet`); `v_series.parquet` —
+плоская таблица для инструментов, не читающих типы DuckDB вроде MAP. Опубликованные сборки
+приложены к [релизам](https://github.com/opendataam/arm-statistics/releases) репозитория.

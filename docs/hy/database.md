@@ -96,7 +96,8 @@ erDiagram
 արժեքները)։ Պահվում են բոլոր տարբերակները. `observations.is_latest`-ը նշում է ամենաթարմ
 թողարկման արժեքը։ Դիտումներ.
 
-- `v_series` — վերջին արժեքները՝ յուրաքանչյուր չափման համար սյունակով և անվանումներով.
+- `v_series` — վերջին արժեքները՝ յուրաքանչյուր չափման համար սյունակով և անվանումներով
+  (`<չափում>_name_hy`, `_name_ru`, `_name_en`).
   **հիմնական մուտքի կետը**,
 - `v_revisions` — ժամանակաշրջաններ, որոնց արժեքը տարբերվում է թողարկումների միջև։
 
@@ -134,7 +135,7 @@ SELECT ts_id, indicator_code, dim_key, n_periods, first_period, last_period
 FROM timeseries WHERE n_periods >= 60 ORDER BY n_periods DESC LIMIT 20;
 
 -- մանրածախ առևտրի ամսական շրջանառությունն ըստ առևտրի օբյեկտների տեսակների, մլն դրամ
-SELECT period_start, item_name_hy, value
+SELECT period_start, item_name_hy, item_name_ru, value
 FROM v_series
 WHERE section = '126' AND indicator_code = 'value' AND period_type = 'month' AND unit = 'mln_amd'
   AND lower(table_name_hy) LIKE '%մանրածախ առևտրի շրջանառությունն ըստ առևտրի օբյեկտների%'
@@ -161,5 +162,8 @@ SELECT table_name, column_name, comment FROM duckdb_columns() WHERE table_name =
 
 ## Արտահանում
 
-`make export` հրամանը ռեեստրի և շարքերի յուրաքանչյուր բազայի բոլոր աղյուսակները արտահանում է
-Parquet ձևաչափով (`data/export/registry/*.parquet`, `data/export/series/<code>/*.parquet`)։
+`make export` հրամանը ռեեստրի և շարքերի յուրաքանչյուր բազայի բոլոր աղյուսակներն ու դիտումները
+արտահանում է Parquet ձևաչափով (`data/export/registry/*.parquet`, `data/export/series/<code>/*.parquet`).
+`v_series.parquet`-ը հարթ աղյուսակ է այն գործիքների համար, որոնք չեն կարդում DuckDB-ի MAP տիպը։
+Հրապարակված կառուցումները կցված են ռեպոզիտորիայի
+[թողարկումներին](https://github.com/opendataam/arm-statistics/releases)։

@@ -90,7 +90,8 @@ Every period is usually published by several releases (monthly bulletins repeat 
 date; later issues revise earlier values). All of them are kept; `observations.is_latest` marks
 the value of the most recent release. Views:
 
-- `v_series` — latest values with one column per dimension and its names: **the main entry point**;
+- `v_series` — latest values with one column per dimension and its names (`<dimension>_name_hy`,
+  `_name_ru`, `_name_en`): **the main entry point**;
 - `v_revisions` — periods whose value differs between releases.
 
 ### Example: consumer price index
@@ -126,7 +127,7 @@ SELECT ts_id, indicator_code, dim_key, n_periods, first_period, last_period
 FROM timeseries WHERE n_periods >= 60 ORDER BY n_periods DESC LIMIT 20;
 
 -- monthly retail trade turnover by type of outlet, million drams
-SELECT period_start, item_name_hy, value
+SELECT period_start, item_name_hy, item_name_ru, value
 FROM v_series
 WHERE section = '126' AND indicator_code = 'value' AND period_type = 'month' AND unit = 'mln_amd'
   AND lower(table_name_hy) LIKE '%մանրածախ առևտրի շրջանառությունն ըստ առևտրի օբյեկտների%'
@@ -153,5 +154,7 @@ SELECT table_name, column_name, comment FROM duckdb_columns() WHERE table_name =
 
 ## Exports
 
-`make export` writes every table of the registry and of each series database to Parquet
-(`data/export/registry/*.parquet`, `data/export/series/<code>/*.parquet`).
+`make export` writes every table and view of the registry and of each series database to Parquet
+(`data/export/registry/*.parquet`, `data/export/series/<code>/*.parquet`); `v_series.parquet` is the
+flat table for tools that do not read DuckDB types such as MAP. Published builds are attached to the
+[releases](https://github.com/opendataam/arm-statistics/releases) of the repository.

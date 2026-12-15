@@ -1,0 +1,116 @@
+"""Units, shares and Russian names of the generic bulletin builder."""
+
+from collections import Counter
+from datetime import date
+
+from armstat.series.align import TableCells, align_positions, align_table
+from armstat.series.bulletin import SVBuilder, find_unit, find_units, title_unit
+from armstat.series.matching import Group
+
+REGIONS = [("Ընդամենը", "Всего"), ("ք. Երևան", "г. Ереван"), ("Արագածոտն", "Арагацотн"), ("Շիրակ", "Ширак"),
+           ("Սյունիք", "Сюник")]
+WAGES = [(298879.0, 307631.0, 102.9), (347002.0, 355563.0, 102.5), (157078.0, 165109.0, 105.1),
+         (150454.0, 160789.0, 106.9), (306283.0, 345048.0, 112.7)]
+
+
+def _obs(rows, labels, first_row, col_labels):
+    return [{"row": first_row + i, "col": c + 1, "row_label": labels[i], "row_label_inherited": False,
+             "row_group": None, "col_label": col_labels[c], "value": v, "value_text": str(v)}
+            for i, vals in enumerate(rows) for c, v in enumerate(vals)]
+
+
+def test_units():
+    assert find_unit("ընթացիկ գներով, մլն.դրամ")[0] == "mln_amd"
+    assert find_unit("դրամական փոխանցումներ")[0] is None  # "monetary", not drams
+    assert find_unit("մարդկային կապիտալ")[0] is None  # "human", not persons
+    assert find_unit("մլն. խոր. մ")[0] == "mln_m3"
+    assert find_unit("մլն տոննա-կմ")[0] == "mln_tkm"
+    assert find_unit("Գրանցված դեպքերի քանակը, միավոր")[0] == "units"
+    assert find_unit("ՀՀ վարչատարածքային միավորների և սեռի")[0] is None  # administrative units
+    assert find_units("մլն դրամ") == ["mln_amd"]  # the compound unit hides "դրամ"
+    assert title_unit("ՀՀ արտաքին առևտուրն ըստ առանձին երկրների հազ. դոլար") == "th_usd"
+    assert title_unit("Աշխատողների թվաքանակը (հազ. մարդ) և միջին աշխատավարձը (դրամ)") is None  # two units
+    assert title_unit("Հիվանդությունների բացարձակ և հարաբերական ցուցանիշները, միավոր") is None  # mixed
+    assert title_unit("ամսվա վերջի դրությամբ, մլն. դրամ Ֆինանսական շուկայի տոկոսադրույքները %") is None
+
+
+def test_russian_rows_are_aligned_by_values_not_position():
+    cols = ["Ընդամենը, դրամ | 2025թ.", "Ընդամենը, դրամ | 2026թ.", "% | 2026թ. / 2025թ."]
+    hy = TableCells.from_obs(_obs(WAGES, [h for h, _ in REGIONS], 7, cols))
+    # the Russian sheet has one title row less and the regions in another order
+    order = [0, 1, 3, 2, 4]
+    ru = TableCells.from_obs(_obs([WAGES[i] for i in order], [REGIONS[i][1] for i in order], 6,
+                                  ["Всего, драм | 2025г.", "Всего, драм | 2026г.", "% | 2026г. / 2025г."]))
+    other = TableCells.from_obs(_obs([(1.0, 2.0, 3.0)], ["Прочее"], 6, ["x", "y", "z"]))
+    stats = Counter()
+    al = align_table(hy, [(11, 1, other), (12, 2, ru)], hy_table_no=1, stats=stats)
+    assert al is not None and al.ru_table_id == 12  # chosen by values although table_no differs
+    assert stats["ru_table_other_no"] == 1
+    assert {hy.row_labels[r]: name for r, name in al.rows.items()} == dict(REGIONS)
+    assert al.cols[1].startswith("Всего, драм")
+    assert align_table(hy, [(11, 1, other)], hy_table_no=1) is None  # no shared values: no names
+
+
+def test_offset_places_rows_with_repeated_values():
+    hy = {1: (1.0, 2.0), 2: (0.0,), 3: (0.0,), 4: (5.0, 6.0), 5: (0.0, 0.0)}
+    ru = {2: (1.0, 2.0), 3: (0.0,), 4: (0.0,), 5: (5.0, 6.0), 6: (0.0, 0.0), 7: (9.0,)}
+    assert align_positions(hy, ru) == {1: 2, 2: 3, 3: 4, 4: 5, 5: 6}
+
+
+def _run(builder, title, unit, rows, labels, col_labels):
+    t = {"table_id": 1, "title": title, "caption": None, "unit": unit, "period_end": date(2026, 9, 30),
+         "period_start": date(2026, 1, 1), "section": "411", "pub_id": 1, "sha256": "x", "sheet_name": "Sheet1",
+         "table_no": 1}
+    g = Group(uid=1, section="411", code="411.test")
+    return list(builder._table(t, g, _obs(rows, labels, 5, col_labels), None, None))
+
+
+def test_structure_tables_give_shares_and_the_unit_line_gives_the_measure():
+    b = SVBuilder()
+    b.section_names = {}
+    cols = ["Արտահանում | 2025թ. հունվար-սեպտեմբեր", "Արտահանում | 2026թ. հունվար-սեպտեմբեր"]
+    rows = [(100.0, 100.0), (40.6, 40.7), (59.4, 59.3)]
+    labels = ["Ը Ն Դ Ա Մ Ե Ն Ը", "ԱՊՀ ԵՐԿՐՆԵՐ", "ԱՅԼ ԵՐԿՐՆԵՐ"]
+    obs = _run(b, "ՀՀ արտաքին և փոխադարձ առևտրի կառուցվածքը", "%", rows, labels, cols)
+    assert obs and {o.indicator for o in obs} == {"share"}
+    # without the unit line, the total row equal to 100 tells the shares apart
+    obs = _run(b, "ՀՀ պետական բյուջեի հիմնական ցուցանիշների կառուցվածքը", None, rows, labels, cols)
+    assert {o.indicator for o in obs} == {"share"}
+    # a unit line with the measure
+    obs = _run(b, "Արդյունաբերական արտադրանքի ծավալը", "նախորդ ամսվա նկատմամբ, %", [(101.2, 99.8)],
+               ["Ամբողջ արդյունաբերություն"], ["2026թ. | օգոստոս", "2026թ. | սեպտեմբեր"])
+    assert {o.indicator for o in obs} == {"pct_prev"}
+    # the unit line wins over the column header: "Total" is not "% of total" here
+    obs = _run(b, "Գյուղատնտեսական արտադրանք արտադրողների իրացման գների ինդեքսները ՀՀ մարզերում",
+               "նախորդ ամսվա նկատմամբ, %", [(103.2, 110.7)], ["ՀՀ, ընդամենը"],
+               ["Ընդամենը", "այդ թվում` | բուսաբուծություն"])
+    assert {o.indicator for o in obs} == {"pct_prev"}
+    # growth rates in a structure table are not shares
+    obs = _run(b, "Արտաքին և փոխադարձ առևտրի ապրանքային կառուցվածքը", "հազ. դոլար",
+               [(5614889.1, 5163070.0, 92.0)], ["Ը Ն Դ Ա Մ Ե Ն Ը"], cols + ["Արտահանում | աճի տեմպը, %"])
+    assert {(o.indicator, o.dims["unit"]) for o in obs} == {("value", "th_usd"), ("value", "pct")}
+    # the unit in the title
+    obs = _run(b, "ՀՀ արտաքին առևտուրն ըստ առանձին երկրների հազ. դոլար", None, [(5614889.1, 5163070.0)],
+               ["Ընդամենը"], cols)
+    assert {(o.indicator, o.dims["unit"]) for o in obs} == {("value", "th_usd")}
+
+
+def test_parts_of_a_series_with_and_without_unit_are_joined():
+    from armstat.series.build import Obs
+
+    b = SVBuilder()
+
+    def ob(item, unit, month, value):
+        return Obs("value", {"section": "411", "table": "t", "item": item, "variable": "-", "unit": unit}, "month",
+                   date(2016, month, 1), date(2016, month, 28), value, month)
+
+    obs = [ob("a", "-", 1, 100.0), ob("a", "-", 2, 110.0), ob("a", "mln_usd", 3, 120.0),  # close magnitudes
+           ob("b", "-", 1, 120000.0), ob("b", "mln_usd", 3, 120.0),  # thousands, not millions
+           ob("c", "-", 3, 50.0), ob("c", "th_t", 3, 50.0),  # the same value in a common period
+           ob("d", "-", 3, 10.0), ob("d", "th_t", 3, 50.0)]  # a different value: another series
+    b._merge_unknown_units(obs)
+    units = {(o.dims["item"], o.period_start.month): o.dims["unit"] for o in obs}
+    assert units[("a", 1)] == units[("a", 2)] == "mln_usd"
+    assert units[("b", 1)] == "-"
+    assert ("c", 3) in units and {o.dims["unit"] for o in obs if o.dims["item"] == "c"} == {"th_t"}
+    assert {o.dims["unit"] for o in obs if o.dims["item"] == "d"} == {"-", "th_t"}
