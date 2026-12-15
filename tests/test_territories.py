@@ -8,6 +8,7 @@ import pytest
 
 from armstat.config import SQL_DIR, Paths, get_paths
 from armstat.series.build import Dimension, Indicator, Obs, SeriesBuilder, _create_series_view, _write
+from armstat.series.phrases import find_periods
 from armstat.series.territorial import MarzesBuilder, PopulationCensusBuilder, norm_col
 from armstat.territories import (
     TerritoryIndex,
@@ -129,6 +130,16 @@ def test_kind_markers_and_hints(idx):
     assert idx.resolve("Կենտրոն 1 գոտի") is None
     assert idx.resolve("գյուղական բնակավայրեր") is None
     assert idx.resolve("") is None
+
+
+def test_place_names_are_not_months():
+    # "Մարտունի" starts like "մարտ" (March), "Նոյեմբերյան" like "նոյեմբեր" (November)
+    for label in ("ք. Մարտունի", "Մարտունու համայնք", "Նոյեմբերյանի տարածաշրջան", "ք. Նոյեմբերյան", "Մայիսյան",
+                  "Мартуни"):
+        assert find_periods(label) == [], label
+    assert [(p.m1, p.m2) for p in find_periods("մարտին")] == [(3, 3)]
+    assert [(p.m1, p.m2) for p in find_periods("հունվար-նոյեմբեր")] == [(1, 11)]
+    assert [(p.year, p.m1) for p in find_periods("марта 2024")] == [(2024, 3)]
 
 
 def test_parse_label():
@@ -283,7 +294,7 @@ def test_population_of_a_community_from_all_sources(tmp_path):
     (tmp_path / "series").mkdir()
     gen = _GenericPopulation()
     for code, label in (("i1", "ք.Արտաշատ (մարզկենտրոն)"), ("i2", "ք. Արտաշատ"), ("i3", "Արտաշատ համայնք"),
-                        ("i4", "Ալավերդի համայնք[1]"), ("i5", "Արտահանում")):
+                        ("i4", "Ալավերդի համայնք[1]"), ("i5", "Արտահանում"), ("i6", "Արտաշատի համայնք")):
         gen.add_dim_value("item", code, name_hy=label)
     for code, label in (("v0", "ընդամենը"), ("v1", "քաղաքային"), ("v2", "գյու-ղական"), ("v3", "քաղաք #2")):
         gen.add_dim_value("variable", code, name_hy=label)
@@ -297,6 +308,10 @@ def test_population_of_a_community_from_all_sources(tmp_path):
         Obs("value", {"item": "i2", "variable": "-", "unit": "persons"}, "date", date(2025, 4, 1),
             date(2025, 4, 1), 25.2, 2750),  # an issue labelled "persons": still thousands
         Obs("value", {"item": "i5", "variable": "-", "unit": "th_persons"}, "date", d, d, 7.0, 2732),
+        # the same date on the old census base in the same release; the next date decides
+        Obs("value", {"item": "i6", "variable": "-", "unit": "th_persons"}, "date", d, d, 130.0, 2732),
+        Obs("value", {"item": "i3", "variable": "-", "unit": "th_persons"}, "date", date(2025, 4, 1),
+            date(2025, 4, 1), 100.6, 2750),
     ]
     _series_db(tmp_path / "series" / "population.duckdb", gen, gen_obs)
     census = _Census()
@@ -314,10 +329,11 @@ def test_population_of_a_community_from_all_sources(tmp_path):
     links = dict(con.execute("SELECT value_code, territory_code FROM territory_map "
                              "WHERE dimension_code = 'item'").fetchall())
     assert links == {"i1": "AM-AR.city.artashat", "i2": "AM-AR.city.artashat", "i3": "AM-AR.community.artashat",
-                     "i4": "AM-LO.community.alaverdi"}
+                     "i4": "AM-LO.community.alaverdi", "i6": "AM-AR.community.artashat"}
     rows = con.execute("""SELECT area, value FROM v_territory_values
                           WHERE territory_code = 'AM-AR.community.artashat' ORDER BY value""").fetchall()
-    assert rows == [(None, 1.0), ("urban", 25.1), ("rural", 75.3), ("total", 100.4)]
+    assert rows == [(None, 1.0), ("urban", 25.1), ("rural", 75.3), ("total", 100.4), ("total", 100.6),
+                    ("total", 130.0)]
     con.close()
 
     stats = build_territories(Paths(tmp_path), link=False)
@@ -327,7 +343,11 @@ def test_population_of_a_community_from_all_sources(tmp_path):
                          WHERE territory_code = 'AM-AR.community.artashat' ORDER BY date, source, area""").fetchall()
     assert got == [("population_census", "rural", c, 75327.0), ("population_census", "total", c, 100393.0),
                    ("population", "rural", d, 75300.0), ("population", "total", d, 100400.0),
-                   ("population", "urban", d, 25100.0)]
+                   ("population", "urban", d, 25100.0), ("population", "total", date(2025, 4, 1), 100600.0)]
+    base = con.execute("""SELECT source, census_base, n_values FROM v_population
+                          WHERE territory_code = 'AM-AR.community.artashat' AND area = 'total'
+                          AND date IN (?, ?) ORDER BY date""", [c, d]).fetchall()
+    assert base == [("population_census", 2022, 1), ("population", 2022, 2)]
     city = con.execute("""SELECT source, date, value FROM v_population
                           WHERE territory_code = 'AM-AR.city.artashat' ORDER BY date""").fetchall()
     assert city == [("population_census", c, 25066.0), ("population", d, 25100.0),
@@ -375,5 +395,12 @@ def test_built_population_by_one_code():
         n = con.execute("""SELECT count(DISTINCT territory_code) FROM v_population
                            WHERE source = 'population' AND territory_type = 'community'""").fetchone()[0]
         assert n == 70
+        n = con.execute("""SELECT count(DISTINCT territory_code) FROM v_population
+                           WHERE source = 'population' AND territory_type IN ('city', 'capital')""").fetchone()[0]
+        assert n == 49  # Martuni and Noyemberyan too
+        gyumri = con.execute("""SELECT value, census_base FROM v_population WHERE source = 'population'
+                                AND territory_code = 'AM-SH.city.gyumri' AND area = 'total'
+                                AND date = DATE '2013-01-01'""").fetchone()
+        assert gyumri == (121300.0, 2011)  # not 145.8 thousand on the old base
     finally:
         con.close()

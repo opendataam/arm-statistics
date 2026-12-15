@@ -80,7 +80,7 @@ What is linked:
 
 | Database | Territory dimension | Linked |
 |---|---|---|
-| `population` | `item` (row labels) | country, marzes, Yerevan districts, 46 cities, 37 regions, 70 communities (from 1 January 2023); `variable` gives the area |
+| `population` | `item` (row labels) | country, marzes, Yerevan districts, 48 cities, 37 regions, 70 communities (from 1 January 2023); `variable` gives the area |
 | `population_census` | `territory` (codes) | census 2022 tables 1.1.1 / 1.1.2: present and permanent population by sex, communities with their cities and rural settlements, as of 10.10.2001, 12.10.2011 and 13.10.2022 (2022 boundaries) |
 | `marzes_in_figures` | `territory` (codes) | cities: permanent population as of 1 January, average market price of 1 m² of apartments, street gas network and gasified dwellings; districts of Yerevan (prices) |
 | `housing` | `territory` (codes) | marzes with their urban and rural parts and cities: housing stock, apartments of multi-apartment buildings, detached houses, gas network and gasified dwellings, apartment prices |
@@ -91,8 +91,12 @@ Every linked series database has a table `territory_map` (dimension value -> ter
 area) and a view `v_territory_values` (territory_code x area x period x value).
 `data/territories.duckdb` has the reference (`territories`, `territory_names`), all links
 (`territory_links`), all linked values (`territory_values`) and the view `v_population`: the
-population of every territory from every source, in persons. The population of a community in all
-sources is one query:
+population of every territory from every source, in persons, with the census the value is based on
+(`census_base`). The population bulletin was not recomputed backwards after a census: its series
+break between 1 October 2012 and 1 January 2013 (2001 -> 2011 census) and between 1 October 2023
+and 1 January 2024 (2011 -> 2022 census). The issue of 1 January 2013 gives that date on both bases;
+`v_population` takes the value closest to the next date (`n_values` > 1 marks such dates). The
+population of a community in all sources is one query:
 
 ```sql
 -- duckdb data/territories.duckdb
@@ -110,8 +114,6 @@ Limitations:
   are not in the reference.
 * A bare name in a generic bulletin (`Արմավիր` in a table of cities of `sv`) is taken as the marz:
   the generic `item` dimension is shared by all tables.
-* The generic period parser of the bulletins reads `Մարտունի` as March and `Նոյեմբերյան` as
-  November, so the cities Martuni and Noyemberyan are missing from `population`.
 * `marzes_in_figures` and `housing` are read by rules (`armstat.series.territorial`): selected
   tables only, from Excel and Word files (PDF tables are skipped); values published in thousands
   are converted (persons, m²), the published text stays in `value_text`.
@@ -137,6 +139,6 @@ Limitations:
 | `housing` | 71 | 10,259 |
 | `marzes_in_figures` | 71 | 4,621 |
 | `population_census` | 142 | 4,194 |
-| `population` | 177 | 23,662 |
+| `population` | 179 | 24,023 |
 | `sv` | 128 | 1,023,088 |
 

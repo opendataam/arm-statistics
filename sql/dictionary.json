@@ -1492,8 +1492,8 @@
     },
     "views": {
       "v_population": {
-        "en": "Population (persons) of every territory from every source - population bulletin, census 2022, marzes in figures - by kind (permanent / present), sex, area and date: one query per territory code.",
-        "ru": "Численность населения (человек) каждой территории по всем источникам - бюллетень населения, перепись 2022, марзы в цифрах - по виду (постоянное / наличное), полу, части и дате: один запрос по коду территории.",
+        "en": "Population (persons) of every territory from every source - population bulletin, census 2022, marzes in figures - by kind (permanent / present), sex, area and date, with the census base of the value (census_base) and the number of values of the latest release (n_values): one query per territory code.",
+        "ru": "Численность населения (человек) каждой территории по всем источникам - бюллетень населения, перепись 2022, марзы в цифрах - по виду (постоянное / наличное), полу, части и дате, с базой переписи (census_base) и числом значений последнего выпуска (n_values): один запрос по коду территории.",
         "hy": "Յուրաքանչյուր տարածքի բնակչության թվաքանակը (մարդ) բոլոր աղբյուրներից՝ բնակչության տեղեկագիր, 2022թ. մարդահամար, մարզերը թվերով, ըստ տեսակի (մշտական / առկա), սեռի, մասի և ամսաթվի։"
       },
       "v_territory_coverage": {

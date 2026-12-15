@@ -463,7 +463,7 @@ Build metadata: build time, code versions, row counts.
 
 ### Views
 
-- `v_population` — Population (persons) of every territory from every source - population bulletin, census 2022, marzes in figures - by kind (permanent / present), sex, area and date: one query per territory code.
+- `v_population` — Population (persons) of every territory from every source - population bulletin, census 2022, marzes in figures - by kind (permanent / present), sex, area and date, with the census base of the value (census_base) and the number of values of the latest release (n_values): one query per territory code.
 - `v_territory_coverage` — Territories with the number of linked values and periods by source.
 
 <a id="territories-territory_types"></a>

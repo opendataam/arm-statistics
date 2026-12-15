@@ -68,33 +68,65 @@ CREATE TABLE build_info (
 );
 
 -- Population (number of persons) of every territory from every source, one value per source,
--- territory, kind of population, sex, area and date (the latest release wins):
+-- territory, kind of population, sex, area and date:
 --   population         quarterly bulletin, permanent population, thousand persons -> persons
 --                      (all its values are thousands, also where an issue names no unit or "persons")
 --   population_census  census 2022 tables 1.1.1 (present) and 1.1.2 (permanent), by sex
 --   marzes_in_figures  permanent population of cities as of 1 January
+-- The latest release wins. When it gives several values for one date (the bulletin of 1 January
+-- 2013 has the date both on the old and on the new census base: Gyumri 145.8 and 121.3 thousand),
+-- the value closest to the next date of the same source is taken; n_values tells how many there
+-- were. census_base: the census the value is based on - the census itself, for the bulletin 2001
+-- before 2013-01-01, 2011 until 2023-10-01 and 2022 from 2024-01-01 (series breaks: the bulletin
+-- did not recompute older dates); NULL for marzes_in_figures (each edition recomputes its years).
 CREATE VIEW v_population AS
 WITH src AS (
     SELECT v.territory_code, v.series_code,
            CASE WHEN v.indicator_code = 'population_present' THEN 'present' ELSE 'permanent' END AS population,
            coalesce(v.dims['sex'], 'total') AS sex,
-           v.area, v.period_type, v.period_end AS date,
-           -- the bulletin publishes thousands throughout; a few issues name no unit or "persons"
+           v.area, v.period_end AS date,
            round(v.value * CASE WHEN v.series_code = 'population' OR v.unit = 'th_persons' THEN 1000 ELSE 1 END, 3)
                AS value,
-           v.pub_id, v.published_date, v.ts_id
+           v.pub_id, v.published_date
     FROM territory_values v
     WHERE v.area IN ('total', 'urban', 'rural')
       AND ((v.series_code = 'population' AND v.indicator_code = 'value' AND v.unit IN ('th_persons', 'persons', '-')
             AND v.period_type = 'date')
            OR (v.series_code IN ('population_census', 'marzes_in_figures')
                AND v.indicator_code IN ('population_permanent', 'population_present')))
+),
+latest AS (  -- the values of the latest release
+    SELECT * FROM src
+    QUALIFY rank() OVER (PARTITION BY series_code, territory_code, population, sex, area, date
+                         ORDER BY published_date DESC NULLS LAST, pub_id DESC) = 1
+),
+agg AS (
+    SELECT series_code, territory_code, population, sex, area, date, mode(value) AS mode_value,
+           count(DISTINCT value) AS n_values
+    FROM latest GROUP BY ALL
+),
+nxt AS (
+    SELECT *, lead(mode_value) OVER (PARTITION BY series_code, territory_code, population, sex, area
+                                     ORDER BY date) AS next_value
+    FROM agg
+),
+chosen AS (
+    SELECT l.series_code, l.territory_code, l.population, l.sex, l.area, l.date,
+           arg_min(l.value, abs(l.value - coalesce(n.next_value, n.mode_value))) AS value,
+           any_value(n.n_values) AS n_values, any_value(l.pub_id) AS pub_id,
+           any_value(l.published_date) AS published_date
+    FROM latest l JOIN nxt n USING (series_code, territory_code, population, sex, area, date)
+    GROUP BY ALL
 )
-SELECT s.territory_code, t.type AS territory_type, t.name_en, t.name_hy, s.population, s.sex, s.area,
-       s.date, s.value, s.series_code AS source, s.pub_id, s.published_date
-FROM src s JOIN territories t USING (territory_code)
-QUALIFY row_number() OVER (PARTITION BY s.series_code, s.territory_code, s.population, s.sex, s.area, s.date
-                           ORDER BY s.published_date DESC NULLS LAST, s.pub_id DESC, s.ts_id) = 1;
+SELECT c.territory_code, t.type AS territory_type, t.name_en, t.name_hy, c.population, c.sex, c.area,
+       c.date, c.value, c.series_code AS source,
+       CASE c.series_code
+           WHEN 'population_census' THEN year(c.date)
+           WHEN 'population' THEN CASE WHEN c.date < DATE '2013-01-01' THEN 2001
+                                       WHEN c.date < DATE '2024-01-01' THEN 2011 ELSE 2022 END
+       END AS census_base,
+       c.n_values, c.pub_id, c.published_date
+FROM chosen c JOIN territories t USING (territory_code);
 
 -- Territories with the number of linked values by source.
 CREATE VIEW v_territory_coverage AS

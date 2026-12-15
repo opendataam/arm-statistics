@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության մշտական բնակչության թվաքանակը (`population`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T16:16:51+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T17:59:00+00:00
 
 Մասնագրում և նշումներ՝ [`series/population/`](.)։ Բազա՝ `data/series/population.duckdb`։
 
@@ -41,19 +41,19 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|---|---|---|---|---|---|
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 110 | 249 | 2010-01 – 2022-10 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 6,746 | 23,488 | 2010-01 – 2026-10 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 7,141 | 24,071 | 2010-01 – 2026-10 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
 | `item` | Աղյուսակի տող | 239 |
-| `reference` | Համեմատության ժամանակաշրջան | 8 |
+| `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 63 |
+| `table` | Աղյուսակ | 64 |
 | `unit` | Չափման միավոր | 29 |
 | `variable` | Սյունակի փոփոխական | 9 |
 
@@ -64,16 +64,14 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | key | value |
 |---|---|
 | clusters_pass1 | 64 |
-| clusters_stitched | 1 |
 | collisions_column_position | 1 |
 | collisions_full_text | 1 |
-| obs_pct_ref | 363 |
-| obs_value | 23586 |
+| obs_value | 24071 |
 | ru_table_none | 261 |
-| skipped_after_issue_period | 122 |
-| table_clusters | 63 |
+| table_clusters | 64 |
 | tables | 261 |
 | tables_mixed_script | 57 |
 | tables_other_script_skipped | 3 |
+| territory_links | 238 |
 | unit_merged_scale | 37 |
 
