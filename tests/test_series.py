@@ -149,3 +149,11 @@ def test_month_ranges_without_the_hyphen():
     # a month with a case ending is not the start of a range: "November to October", "January to December"
     assert spans("2021թ. | նոյեմբերը | հոկտեմբերի | նկատմամբ, | %") == [(2021, 11, 11), (None, 10, 10)]
     assert spans("2026թ. հունվարը դեկտեմբերի նկատմամբ") == [(2026, 1, 1), (None, 12, 12)]
+
+
+def test_cities_in_capitals():
+    # capitals spell the ligature "և" as "ԵՎ"; the source misspells Vanadzor once
+    assert find_city("ԱՂՅՈՒՍԱԿ 2-1 ԵՐԵՎԱՆ ՔԱՂԱՔԻ") == "yerevan"
+    assert find_city("ԱՂՅՈՒՍԱԿ 7-2 ԻՋԵՎԱՆ ՔԱՂԱՔԻ") == "ijevan"
+    assert find_city("ԱՂՅՈՒՍԱԿ 4-2 ՎԱՆԱՉՈՐ ՔԱՂԱՔԻ") == "vanadzor"
+    assert find_city("ԵՎՐՈ") is None

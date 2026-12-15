@@ -413,7 +413,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `published_date` | DATE | Дата этого выпуска. |
 | `is_latest` | BOOLEAN | True для значения из самого свежего выпуска за период. |
 | `source_sha256` | VARCHAR | Файл-источник (registry.files / registry.documents). |
-| `source_table` | VARCHAR | Таблица-источник: имя листа или номер таблицы. |
+| `source_table` | VARCHAR | Таблица-источник: имя листа («лист #n», если на листе несколько таблиц; номера строк и столбцов считаются внутри таблицы) или номер таблицы. |
 | `source_row` | INTEGER | Строка ячейки в таблице-источнике (с 0). |
 | `source_col` | INTEGER | Столбец ячейки в таблице-источнике (с 0). |
 | `value_text` | VARCHAR | Значение в исходном написании. |

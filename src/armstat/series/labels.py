@@ -91,6 +91,8 @@ def find_city(text: str | None) -> str | None:
     if _TOTAL_RE.search(text):
         return "AM"
     t = text.replace("Երևան", "Երևան")
+    t = re.sub("եվ", "և", t, flags=re.I)  # capitals spell "և" as "ԵՎ": "ԵՐԵՎԱՆ", "ԻՋԵՎԱՆ"
+    t = re.sub("վանաչոր", "Վանաձոր", t, flags=re.I)  # a misspelling of the source ("ՎԱՆԱՉՈՐ")
     for code, rx in _CITY_RES:
         if rx.search(t):
             return code

@@ -1106,9 +1106,9 @@
             "hy": "Աղբյուր ֆայլը (registry.files / registry.documents)։"
           },
           "source_table": {
-            "en": "Source table: sheet name or table number.",
-            "ru": "Таблица-источник: имя листа или номер таблицы.",
-            "hy": "Աղբյուր աղյուսակը՝ թերթի անունը կամ աղյուսակի համարը։"
+            "en": "Source table: sheet name (\"sheet #n\" when the sheet holds several tables; row and column numbers count within the table) or table number.",
+            "ru": "Таблица-источник: имя листа («лист #n», если на листе несколько таблиц; номера строк и столбцов считаются внутри таблицы) или номер таблицы.",
+            "hy": "Աղբյուր աղյուսակը՝ թերթի անունը («թերթ #n», եթե թերթում մի քանի աղյուսակ կա. տողերի և սյունակների համարները հաշվվում են աղյուսակի ներսում) կամ աղյուսակի համարը։"
           },
           "source_row": {
             "en": "Row of the cell in the source table (0-based).",
