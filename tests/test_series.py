@@ -136,3 +136,11 @@ def test_tables_with_months_in_rows_are_told_apart_by_title():
     assert not total.rows  # months are not row signatures
     idf = Idf([total, cars, total_2022])
     assert similarity(total, total_2022, idf) > similarity(total, cars, idf)
+
+
+def test_cities_in_capitals():
+    # capitals spell the ligature "և" as "ԵՎ"; the source misspells Vanadzor once
+    assert find_city("ԱՂՅՈՒՍԱԿ 2-1 ԵՐԵՎԱՆ ՔԱՂԱՔԻ") == "yerevan"
+    assert find_city("ԱՂՅՈՒՍԱԿ 7-2 ԻՋԵՎԱՆ ՔԱՂԱՔԻ") == "ijevan"
+    assert find_city("ԱՂՅՈՒՍԱԿ 4-2 ՎԱՆԱՉՈՐ ՔԱՂԱՔԻ") == "vanadzor"
+    assert find_city("ԵՎՐՈ") is None
