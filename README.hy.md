@@ -42,7 +42,7 @@
 Parquet ֆայլերը կարելի է կարդալ հղումով՝ առանց ներբեռնելու.
 
 ```sql
-SELECT period_start, value FROM 'https://github.com/opendataam/arm-statistics/releases/download/data-2026-12-15/cpi__v_series.parquet'
+SELECT period_start, value FROM 'https://github.com/opendataam/arm-statistics/releases/latest/download/cpi__v_series.parquet'
 WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
 ```
 
