@@ -1,6 +1,6 @@
 # Պարենային անվտանգություն և աղքատություն (`fsp`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T16:31:23+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T22:02:10+00:00
 
 Մասնագրում և նշումներ՝ [`series/fsp/`](.)։ Բազա՝ `data/series/fsp.duckdb`։
 
@@ -81,6 +81,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | table_clusters | 329 |
 | tables | 7718 |
 | tables_mixed_script | 7096 |
+| territory_links | 72 |
 | unit_merged_overlap | 439 |
 | unit_merged_scale | 954 |
 | unit_not_merged | 232 |

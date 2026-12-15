@@ -1,6 +1,6 @@
 # Наличие и исправность сельскохозяйственной техники (`agri_machinery`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T16:16:39+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:05:42+00:00
 
 Спецификация и примечания: [`series/agri_machinery/`](.). База: `data/series/agri_machinery.duckdb`.
 
@@ -67,4 +67,5 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | table_clusters | 21 |
 | tables | 122 |
 | tables_mixed_script | 1 |
+| territory_links | 129 |
 

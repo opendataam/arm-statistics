@@ -1,6 +1,6 @@
 # Посевные площади, валовой сбор и средняя урожайность сельскохозяйственных культур (`crop_harvest`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T16:33:01+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:06:04+00:00
 
 Спецификация и примечания: [`series/crop_harvest/`](.). База: `data/series/crop_harvest.duckdb`.
 
@@ -69,6 +69,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | table_clusters | 84 |
 | tables | 776 |
 | tables_mixed_script | 80 |
+| territory_links | 207 |
 | unit_merged_scale | 147 |
 | unit_not_merged | 21 |
 

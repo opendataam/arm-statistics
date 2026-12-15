@@ -1,6 +1,6 @@
 # Статистика реестра
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-11-06T15:16:52+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T21:12:09+00:00
 
 ## Число строк
 
@@ -8,7 +8,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 |---|---|
 | `publication_types` | 4 |
 | `themes` | 18 |
-| `series` | 42 |
+| `series` | 43 |
 | `publications` | 2,240 |
 | `publication_themes` | 7,131 |
 | `publication_items` | 28,231 |
@@ -17,8 +17,8 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `files` | 76,946 |
 | `documents` | 76,100 |
 | `data_tables` | 648,970 |
-| `table_templates` | 189,600 |
-| `indicators` | 13 |
+| `table_templates` | 189,603 |
+| `indicators` | 79 |
 
 ## Публикации по типам
 
@@ -89,7 +89,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | source | Количество | Шаблонов | numbers |
 |---|---|---|---|
-| pdf | 373,924 | 134,343 | 24,492,311 |
+| pdf | 373,924 | 134,345 | 24,492,311 |
 | docx | 194,147 | 47,574 | 14,555,298 |
 | sheet | 80,899 | 22,703 | 14,900,329 |
 

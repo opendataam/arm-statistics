@@ -33,7 +33,9 @@ Cyrillic encodings — builds the registry and then the series databases.
 The built databases are attached to the [releases](https://github.com/opendataam/arm-statistics/releases/latest) of this repository (they are
 too large for git):
 
-- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — DuckDB databases compressed with
+- `registry.duckdb.zst`, one `<code>.duckdb.zst` per series database (`sv.duckdb.zst`,
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16 in all, see [series.md](docs/en/series.md)) and
+  `territories.duckdb.zst` (one territory code in all series) — DuckDB databases compressed with
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, then `duckdb sv.duckdb`;
 - `<db>__<table>.parquet` — every table and view as Parquet, e.g. `sv__v_series.parquet` (latest
   values with dimension names in Armenian, Russian and English) or `registry__publications.parquet`;

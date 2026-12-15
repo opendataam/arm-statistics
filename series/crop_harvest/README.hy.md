@@ -1,6 +1,6 @@
 # Գյուղատնտեսական մշակաբույսերի ցանքատարածությունները, համախառն բերքը և միջին բերքատվությունը (`crop_harvest`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T16:33:01+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T22:06:04+00:00
 
 Մասնագրում և նշումներ՝ [`series/crop_harvest/`](.)։ Բազա՝ `data/series/crop_harvest.duckdb`։
 
@@ -71,6 +71,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | table_clusters | 84 |
 | tables | 776 |
 | tables_mixed_script | 80 |
+| territory_links | 207 |
 | unit_merged_scale | 147 |
 | unit_not_merged | 21 |
 

@@ -33,7 +33,9 @@ Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаре
 
 Собранные базы приложены к [релизам](https://github.com/opendataam/arm-statistics/releases/latest) репозитория (в git они не помещаются):
 
-- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — базы DuckDB, сжатые
+- `registry.duckdb.zst`, по одному `<code>.duckdb.zst` на каждую базу серии (`sv.duckdb.zst`,
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — всего 16, см. [series.md](docs/ru/series.md)) и
+  `territories.duckdb.zst` (единый код территории во всех сериях) — базы DuckDB, сжатые
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, затем `duckdb sv.duckdb`;
 - `<база>__<таблица>.parquet` — каждая таблица и представление в Parquet, напр.
   `sv__v_series.parquet` (последние значения с названиями измерений на армянском, русском и

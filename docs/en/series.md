@@ -133,12 +133,12 @@ Limitations:
 | `agri_machinery` | 11 | 4,467 |
 | `agri_realization` | 10 | 16,835 |
 | `construction` | 49 | 5,337 |
-| `cpi` | 18 | 649,616 |
+| `cpi` | 18 | 669,943 |
 | `crop_harvest` | 12 | 47,336 |
 | `fsp` | 12 | 69,358 |
 | `housing` | 71 | 10,259 |
 | `marzes_in_figures` | 71 | 4,621 |
 | `population_census` | 142 | 4,194 |
 | `population` | 179 | 24,023 |
-| `sv` | 128 | 1,023,088 |
+| `sv` | 128 | 1,031,380 |
 

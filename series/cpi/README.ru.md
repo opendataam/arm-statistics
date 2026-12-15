@@ -1,6 +1,6 @@
 # Индекс потребительских цен в Республике Армения (`cpi`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T17:00:06+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T21:46:09+00:00
 
 Спецификация и примечания: [`series/cpi/`](.). База: `data/series/cpi.duckdb`.
 
@@ -60,13 +60,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `cpi_dec_index` | Индекс потребительских цен, декабрь предыдущего года = 100 | index | monthly | product, city | 7,638 | 326,432 | 2009-01 – 2026-09 |
-| `cpi_index` | Индекс потребительских цен, базисный год = 100 | index | monthly | product, city, base | 4,038 | 115,421 | 2009-01 – 2016-12 |
-| `cpi_mom` | Индекс потребительских цен, изменение к предыдущему месяцу, % | percent | monthly | product, city | 6,168 | 368,244 | 2009-01 – 2026-09 |
+| `cpi_dec_index` | Индекс потребительских цен, декабрь предыдущего года = 100 | index | monthly | product, city | 7,638 | 327,324 | 2009-01 – 2026-09 |
+| `cpi_index` | Индекс потребительских цен, базисный год = 100 | index | monthly | product, city, base | 4,038 | 115,597 | 2009-01 – 2016-12 |
+| `cpi_mom` | Индекс потребительских цен, изменение к предыдущему месяцу, % | percent | monthly | product, city | 6,168 | 368,283 | 2009-01 – 2026-09 |
 | `cpi_q_qoq` | Индекс потребительских цен по кварталам, к предыдущему кварталу, % | percent | quarterly | product | 26 | 440 | 2018-01 – 2026-09 |
 | `cpi_q_yoy` | Индекс потребительских цен по кварталам, к соответствующему кварталу предыдущего года, % | percent | quarterly | product | 26 | 440 | 2018-01 – 2026-09 |
-| `cpi_yoy` | Индекс потребительских цен, изменение к соответствующему месяцу предыдущего года, % | percent | monthly | product, city | 2,416 | 118,927 | 2009-01 – 2026-09 |
-| `cpi_ytd_yoy` | Индекс потребительских цен, период с начала года к соответствующему периоду предыдущего года (нарастающим итогом), % | percent | monthly | product, city | 2,595 | 112,622 | 2009-01 – 2026-09 |
+| `cpi_yoy` | Индекс потребительских цен, изменение к соответствующему месяцу предыдущего года, % | percent | monthly | product, city | 2,416 | 119,820 | 2009-01 – 2026-09 |
+| `cpi_ytd_yoy` | Индекс потребительских цен, период с начала года к соответствующему периоду предыдущего года (нарастающим итогом), % | percent | monthly | product, city | 2,595 | 113,518 | 2009-01 – 2026-09 |
 
 ## Измерения
 
@@ -82,11 +82,11 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| conflicting_values | 14962 |
+| conflicting_values | 14370 |
 | measure_from_column | 6903 |
-| obs_base | 342992 |
+| obs_base | 343599 |
 | obs_dec | 804973 |
-| obs_mom | 938759 |
+| obs_mom | 939368 |
 | obs_q_qoq | 974 |
 | obs_q_yoy | 974 |
 | obs_yoy | 706417 |
@@ -94,11 +94,12 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | skipped_base_column | 40958 |
 | skipped_no_line_measure | 3136 |
 | skipped_no_period | 32743 |
-| skipped_out_of_range | 2859 |
+| skipped_out_of_range | 1642 |
 | skipped_quarter_label | 2278 |
 | skipped_unknown_block_measure | 25748 |
 | skipped_unknown_measure | 595 |
 | skipped_weights_tables | 49 |
 | skipped_year_value | 687 |
-| skipped_zero_index | 24492 |
+| skipped_zero_index | 24493 |
+| territory_links | 18 |
 

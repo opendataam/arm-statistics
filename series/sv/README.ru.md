@@ -1,6 +1,6 @@
 # Социально-экономическое положение Республики Армения (`sv`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T16:15:23+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T21:36:43+00:00
 
 Спецификация и примечания: [`series/sv/`](.). База: `data/series/sv.duckdb`.
 
@@ -87,23 +87,23 @@ IDF; строки, состоящие только из периодов (мес
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 4,207 | 34,389 | 1998-01 – 2026-09 |
-| `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 13,401 | 103,828 | 1991-01 – 2026-09 |
-| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 93,407 | 125,524 | 1988-01 – 2026-09 |
+| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 4,214 | 34,396 | 1998-01 – 2026-09 |
+| `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 13,288 | 103,699 | 1991-01 – 2026-09 |
+| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 88,317 | 119,716 | 1988-01 – 2026-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 27,586 | 213,406 | 1991-01 – 2026-09 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 45,495 | 284,668 | 1992-01 – 2026-09 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,163,973 | 3,123,848 | 1990-01 – 2026-09 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 45,519 | 284,693 | 1992-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,168,574 | 3,133,675 | 1990-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 46,729 |
-| `reference` | Период сравнения | 781 |
+| `item` | Строка таблицы | 46,734 |
+| `reference` | Период сравнения | 775 |
 | `section` | Раздел бюллетеня | 198 |
-| `table` | Таблица | 10,917 |
+| `table` | Таблица | 10,915 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 16,140 |
+| `variable` | Показатель столбца | 16,111 |
 
 Использовано выпусков: 323 (2000-02-14 – 2026-11-05)
 
@@ -111,17 +111,17 @@ IDF; строки, состоящие только из периодов (мес
 
 | key | value |
 |---|---|
-| clusters_pass1 | 12301 |
+| clusters_pass1 | 12299 |
 | clusters_stitched | 1366 |
-| collisions_column_position | 203494 |
-| collisions_full_text | 208320 |
-| collisions_row_position | 31866 |
-| obs_pct_dec | 38085 |
-| obs_pct_prev | 150827 |
-| obs_pct_ref | 140122 |
+| collisions_column_position | 203559 |
+| collisions_full_text | 208386 |
+| collisions_row_position | 31428 |
+| obs_pct_dec | 38089 |
+| obs_pct_prev | 150690 |
+| obs_pct_ref | 131668 |
 | obs_pct_yoy | 251590 |
-| obs_share | 341418 |
-| obs_value | 3664629 |
+| obs_share | 341444 |
+| obs_value | 3675542 |
 | ru_cols_exact | 270658 |
 | ru_cols_offset | 5506 |
 | ru_cols_unmatched | 46338 |
@@ -131,14 +131,15 @@ IDF; строки, состоящие только из периодов (мес
 | ru_table_none | 3685 |
 | ru_table_other_no | 12404 |
 | ru_table_same_no | 53097 |
-| share_from_structure | 110721 |
-| skipped_after_issue_period | 271708 |
-| skipped_implausible_year | 5715 |
-| skipped_unknown_reference | 123643 |
-| table_clusters | 10935 |
+| share_from_structure | 110723 |
+| skipped_after_issue_period | 269394 |
+| skipped_implausible_year | 5634 |
+| skipped_unknown_reference | 123686 |
+| table_clusters | 10933 |
 | tables | 69212 |
 | tables_mixed_script | 0 |
-| unit_merged_overlap | 5357 |
-| unit_merged_scale | 28652 |
-| unit_not_merged | 14416 |
+| territory_links | 1701 |
+| unit_merged_overlap | 5376 |
+| unit_merged_scale | 28565 |
+| unit_not_merged | 14424 |
 

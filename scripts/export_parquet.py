@@ -1,4 +1,5 @@
-"""Export the registry and every series database to Parquet (data/export/<db>/<table>.parquet).
+"""Export the registry, every series database and the territory layer to Parquet
+(data/export/<db>/<table>.parquet).
 
 Tables and views are exported. The views are the flat entry points for tools that do not
 understand DuckDB types such as MAP: ``v_series`` of a series database has one column per
@@ -35,6 +36,9 @@ def main() -> None:
     export(paths.registry, paths.data / "export" / "registry")
     for db in sorted(paths.series_dbs.glob("*.duckdb")):
         export(db, paths.data / "export" / "series" / db.stem)
+    territories = paths.data / "territories.duckdb"
+    if territories.exists():
+        export(territories, paths.data / "export" / "territories")
 
 
 if __name__ == "__main__":

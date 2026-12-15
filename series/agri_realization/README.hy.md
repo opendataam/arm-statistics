@@ -1,6 +1,6 @@
 # Գյուղացիական տնտեսությունների կողմից գյուղատնտեսական արտադրանքի իրացումը (օգտագործումը) (`agri_realization`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T16:32:37+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T22:06:15+00:00
 
 Մասնագրում և նշումներ՝ [`series/agri_realization/`](.)։ Բազա՝ `data/series/agri_realization.duckdb`։
 
@@ -71,6 +71,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | table_clusters | 14 |
 | tables | 154 |
 | tables_mixed_script | 20 |
+| territory_links | 126 |
 | unit_merged_scale | 144 |
 | unit_not_merged | 1 |
 

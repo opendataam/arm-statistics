@@ -1,6 +1,6 @@
 # Продовольственная безопасность и бедность (`fsp`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T16:31:23+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:02:10+00:00
 
 Спецификация и примечания: [`series/fsp/`](.). База: `data/series/fsp.duckdb`.
 
@@ -79,6 +79,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | table_clusters | 329 |
 | tables | 7718 |
 | tables_mixed_script | 7096 |
+| territory_links | 72 |
 | unit_merged_overlap | 439 |
 | unit_merged_scale | 954 |
 | unit_not_merged | 232 |

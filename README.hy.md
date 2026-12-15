@@ -36,8 +36,11 @@
 Կառուցված բազաները կցված են ռեպոզիտորիայի [թողարկումներին](https://github.com/opendataam/arm-statistics/releases/latest) (git-ում դրանք չեն
 տեղավորվում).
 
-- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — [zstd](https://facebook.github.io/zstd/)-ով
-  սեղմված DuckDB բազաներ. `zstd -d sv.duckdb.zst`, ապա `duckdb sv.duckdb`.
+- `registry.duckdb.zst`, յուրաքանչյուր շարքի բազայի համար մեկ `<code>.duckdb.zst` (`sv.duckdb.zst`,
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — ընդամենը 16, տե՛ս [series.md](docs/hy/series.md)) և
+  `territories.duckdb.zst` (տարածքի մեկ կոդ բոլոր շարքերում) —
+  [zstd](https://facebook.github.io/zstd/)-ով սեղմված DuckDB բազաներ. `zstd -d sv.duckdb.zst`, ապա
+  `duckdb sv.duckdb`.
 - `<բազա>__<աղյուսակ>.parquet` — յուրաքանչյուր աղյուսակ և դիտում Parquet ձևաչափով, օր.՝
   `sv__v_series.parquet` (վերջին արժեքները՝ չափումների հայերեն, ռուսերեն և անգլերեն
   անվանումներով) կամ `registry__publications.parquet`.

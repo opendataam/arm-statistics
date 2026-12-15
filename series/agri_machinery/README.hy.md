@@ -1,6 +1,6 @@
 # Գյուղատնտեսական տեխնիկայի առկայությունը և սարքինությունը (`agri_machinery`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T16:16:39+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T22:05:42+00:00
 
 Մասնագրում և նշումներ՝ [`series/agri_machinery/`](.)։ Բազա՝ `data/series/agri_machinery.duckdb`։
 
@@ -69,4 +69,5 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | table_clusters | 21 |
 | tables | 122 |
 | tables_mixed_script | 1 |
+| territory_links | 129 |
 

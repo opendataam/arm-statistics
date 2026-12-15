@@ -1,6 +1,6 @@
 # Реализация (использование) сельскохозяйственной продукции крестьянскими хозяйствами (`agri_realization`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T16:32:37+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:06:15+00:00
 
 Спецификация и примечания: [`series/agri_realization/`](.). База: `data/series/agri_realization.duckdb`.
 
@@ -69,6 +69,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | table_clusters | 14 |
 | tables | 154 |
 | tables_mixed_script | 20 |
+| territory_links | 126 |
 | unit_merged_scale | 144 |
 | unit_not_merged | 1 |
 
