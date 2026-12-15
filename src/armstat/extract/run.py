@@ -37,7 +37,7 @@ from .grid import Grid, cell_record, normalise
 log = logging.getLogger(__name__)
 
 # Extractor version per format family: bump one to re-process only those files.
-EXTRACTOR_VERSIONS = {"pdf": "2", "excel": "3", "word": "2"}
+EXTRACTOR_VERSIONS = {"pdf": "3", "excel": "3", "word": "2"}
 EXTRACTOR_VERSION = ",".join(f"{k}={v}" for k, v in sorted(EXTRACTOR_VERSIONS.items()))
 
 
@@ -218,6 +218,11 @@ def extract_all(paths: Paths, workers: int = 6, force: bool = False, only: str |
     todo = [(sha, fmt, p) for sha, (fmt, p) in sorted(by_sha.items())
             if sha not in done and fmt in allowed]
     unsupported = sorted({fmt for fmt, _ in by_sha.values() if fmt not in SUPPORTED})
+    # a file missing on disk keeps its earlier extraction: an error record would replace it
+    missing = [sha for sha, _fmt, p in todo if not Path(p).exists()]
+    if missing:
+        log.warning("%d files missing on disk are skipped (earlier extractions stay)", len(missing))
+        todo = [x for x in todo if x[0] not in set(missing)]
     if limit:
         todo = todo[:limit]
     log.info("content files: %d unique, %d done, %d to extract; unsupported formats: %s",
@@ -270,4 +275,5 @@ def extract_all(paths: Paths, workers: int = 6, force: bool = False, only: str |
                 except Exception as exc:
                     log.error("chunk failed: %s", exc)
     return {"unique_contents": len(by_sha), "already_done": len(done), "processed": processed,
-            "conversion_failed": len(failed_conv), "unsupported_formats": unsupported}
+            "missing_files": len(missing), "conversion_failed": len(failed_conv),
+            "unsupported_formats": unsupported}

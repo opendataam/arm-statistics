@@ -121,7 +121,9 @@ make catalog download unpack extract build series docs
   թեստերն օգտագործում են պահպանված HTML նմուշներ (թարմացրեք դրանք `data/raw/html`-ից)։
 - **Դուրսբերման բարելավում**՝ փոխեք `extract/*.py`-ը, ավելացրեք ձևաչափերի ընտանիքի
   տարբերակը `EXTRACTOR_VERSIONS`-ում (`extract/run.py`) և գործարկեք `armstat extract`.
-  կվերամշակվեն միայն այդ ընտանիքի՝ հին տարբերակով դուրս բերված ֆայլերը։
+  կվերամշակվեն միայն այդ ընտանիքի՝ հին տարբերակով դուրս բերված ֆայլերը։ Սկավառակի վրա
+  բացակայող ֆայլը բաց է թողնվում և պահպանում է նախորդ դուրսբերումը (`armstat extract`-ը
+  հաղորդում է `missing_files`)։
 - **Նոր սյունակ կամ աղյուսակ**՝ թարմացրեք `sql/registry_schema.sql`-ը (կամ
   `sql/series_schema.sql`-ը), `db/registry.py`-ի (կամ `series/build.py`-ի) բեռնիչը և
   `sql/dictionary.json`-ի նկարագրությունները, ապա գործարկեք `armstat build`, `armstat series` և

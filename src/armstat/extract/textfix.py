@@ -28,14 +28,23 @@ for _k in range(38):
 
 _ARMSCII_TABLE = {code: ch for code, ch in _ARMSCII_HIGH.items()}
 
-_LEGACY_ARM_FONT_RE = re.compile(r"armenian|tarumian|artarum|arian\b|armnet|^ar[ _-]|grqi", re.I)
+_LEGACY_ARM_FONT_RE = re.compile(r"armenian|tarumian|artarum|arian\b|armnet|^ar[ _-]|grqi|latarm", re.I)
+# 8-bit Cyrillic fonts of old Word/PageMaker documents, mapped like cp1251 ("Àâñòðèÿ" = "Австрия")
+_LEGACY_CYR_FONT_RE = re.compile(r"cyr|latrus|baltica", re.I)
 _HIGH_RE = re.compile(r"[²-ý]")
+# in a legacy Armenian font the punctuation 0xA2..0xB1 is Armenian too ("ª" = "՝", "£" = "։")
+_LEGACY_ANY_RE = re.compile(r"[\u00a2-\u00ff]")
 _ARMENIAN_RE = re.compile(r"[Ա-և]")
 _CYRILLIC_RE = re.compile(r"[Ѐ-ӿ]")
 
 
 def is_legacy_armenian_font(font_name: str | None) -> bool:
     return bool(font_name) and bool(_LEGACY_ARM_FONT_RE.search(font_name))
+
+
+def is_legacy_cyrillic_font(font_name: str | None) -> bool:
+    return bool(font_name) and not is_legacy_armenian_font(font_name) and \
+        bool(_LEGACY_CYR_FONT_RE.search(font_name))
 
 
 # Some PDF producers normalise U+00B5 MICRO SIGN to U+03BC GREEK SMALL LETTER MU.
@@ -129,17 +138,68 @@ def _fix_mixed(text: str, legacy_font: bool) -> tuple[str, bool]:
 
 def fix_text(text: str, font_name: str | None = None) -> tuple[str, str | None]:
     """Return (fixed_text, applied_fix) where applied_fix is 'armscii', 'cp1251' or None."""
-    if not text or not _HIGH_RE.search(text.translate(_PRE_NORMALISE)):
+    if not text or not (_HIGH_RE.search(text.translate(_PRE_NORMALISE))
+                        or (is_legacy_armenian_font(font_name) and _LEGACY_ANY_RE.search(text))):
         return text, None
     if _ARMENIAN_RE.search(text):
         fixed, changed = _fix_mixed(text, is_legacy_armenian_font(font_name))
         return (fixed, "armscii") if changed else (text, None)
-    if looks_armscii(text) or (is_legacy_armenian_font(font_name) and _high_stats(text)[0] >= 1
+    if looks_armscii(text) or (is_legacy_armenian_font(font_name) and _LEGACY_ANY_RE.search(text)
                                and not _ARMENIAN_RE.search(text)):
         return decode_armscii(text), "armscii"
+    if is_legacy_cyrillic_font(font_name) and not _CYRILLIC_RE.search(text) \
+            and re.search(r"[\u00c0-\u00ff]", text):
+        return decode_cp1251_mojibake(text), "cp1251"
     if looks_cp1251_mojibake(text):
         return decode_cp1251_mojibake(text), "cp1251"
     return text, None
+
+
+def fix_cell_text(text: str, legacy: list[tuple[str, str]]) -> str:
+    """Repair the text of a table cell with the decoded text of the legacy-font spans inside it.
+
+    A PDF table cell is extracted as plain text, without the fonts of its characters, and short
+    labels written in an ArmSCII-8 font ("êÛáõÝÇù" = "Սյունիք") cannot be told apart from cp1251
+    by their characters alone ("ìàðò" is "март" in cp1251 and "ՎՈՐՑ" in ArmSCII-8). The spans of
+    the page keep their fonts: every span of a legacy Armenian or Cyrillic font that lies in the
+    cell is replaced by its decoded text (``legacy`` = [(raw, decoded)]), so each fragment of a
+    bilingual cell is decoded by its own font. When the spans cannot be found in the cell text
+    (different spacing), a cell without Unicode letters is decoded as its spans say.
+    """
+    if not text:
+        return text
+    pairs = sorted({(r, f) for r, f in legacy if r and r != f}, key=lambda x: -len(x[0]))
+    replaced = False
+    for raw, fixed in pairs:
+        for candidate in (raw, " ".join(raw.split())):
+            if candidate and candidate in text:
+                text = text.replace(candidate, " ".join(fixed.split()) if candidate != raw else fixed)
+                replaced = True
+                break
+    out, how = fix_text(text)
+    if how is None and pairs and not replaced and not _ARMENIAN_RE.search(out) and not _CYRILLIC_RE.search(out) \
+            and _HIGH_RE.search(out.translate(_PRE_NORMALISE)):
+        # the spans are in the cell but spaced differently: decode as their fonts say
+        cyrillic = sum(bool(_CYRILLIC_RE.search(f)) for _r, f in pairs) > len(pairs) / 2
+        return decode_cp1251_mojibake(out) if cyrillic else decode_armscii(out)
+    if replaced:
+        # words left over (a span split differently): Russian in a cp1251 font ("Ñþíèê" = "Сюник")
+        # or, in a cell with Armenian spans, the rest of the Armenian text
+        armenian = any(_ARMENIAN_RE.search(f) for _r, f in pairs)
+
+        def rest(m: re.Match) -> str:
+            tok = m.group(0)
+            if armenian and _ARMENIAN_RE.search(tok):  # Armenian punctuation glued to a word: "նրանցիցª"
+                return re.sub(r"[\u00a2-\u00b1]+$", lambda e: decode_armscii(e.group(0)), tok)
+            if _ARMENIAN_RE.search(tok) or _CYRILLIC_RE.search(tok) or \
+                    not (_HIGH_RE.search(tok.translate(_PRE_NORMALISE)) or (armenian and _LEGACY_ANY_RE.search(tok))):
+                return tok
+            if looks_cp1251_mojibake(tok):
+                return decode_cp1251_mojibake(tok)
+            return decode_armscii(tok) if armenian else tok
+
+        out = _TOKEN_RE.sub(rest, out)
+    return out
 
 
 # Cyrillic and Latin letters that look identical. Titles on armstat.am often mix them

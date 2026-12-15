@@ -118,7 +118,8 @@ versioned, `git diff data/catalog` shows exactly which publications and links ch
   use saved HTML fixtures (update them from `data/raw/html`).
 - **Better extraction** — change `extract/*.py`, bump the version of the format family in
   `EXTRACTOR_VERSIONS` (`extract/run.py`) and run `armstat extract`: only files of that family
-  extracted by an older version are re-processed.
+  extracted by an older version are re-processed. A file missing on disk is skipped and keeps
+  its earlier extraction (`armstat extract` reports `missing_files`).
 - **New column or table** — update `sql/registry_schema.sql` (or `sql/series_schema.sql`), the
   loader in `db/registry.py` (or `series/build.py`) and the descriptions in
   `sql/dictionary.json`, then run `armstat build`, `armstat series` and `armstat docs`.

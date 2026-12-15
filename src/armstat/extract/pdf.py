@@ -14,17 +14,22 @@ import statistics
 from pathlib import Path
 
 from .grid import Grid, make_cell
-from .textfix import fix_text
+from .textfix import fix_cell_text, fix_text, is_legacy_armenian_font, is_legacy_cyrillic_font
 
 log = logging.getLogger(__name__)
 
 MAX_PAGES_FOR_TABLES = 400
 
 
-def _page_text(page) -> tuple[str, int, set[str]]:
+def _page_text(page) -> tuple[str, int, set[str], list[tuple]]:
+    """Page text, number of repaired spans, fonts and the spans of legacy Armenian and Cyrillic
+    fonts with their decoded text [(bbox, raw, decoded)] - table cells lose the fonts and need them."""
     d = page.get_text("dict", sort=False)
+    # text comes in the coordinates of the unrotated page, tables in those of the displayed one
+    rotate = page.rotation_matrix if page.rotation else None
     fixes = 0
     fonts: set[str] = set()
+    legacy: list[tuple] = []
     lines_out = []
     for block in d.get("blocks", []):
         if block.get("type") != 0:
@@ -34,17 +39,49 @@ def _page_text(page) -> tuple[str, int, set[str]]:
             for span in line.get("spans", []):
                 font = span.get("font", "")
                 fonts.add(font)
-                t, fx = fix_text(span.get("text", ""), font)
+                raw = span.get("text", "")
+                t, fx = fix_text(raw, font)
                 fixes += fx is not None
+                if fx and raw.strip() and (is_legacy_armenian_font(font) or is_legacy_cyrillic_font(font)):
+                    bbox = span.get("bbox", (0, 0, 0, 0))
+                    if rotate is not None:
+                        import pymupdf
+
+                        bbox = tuple(pymupdf.Rect(bbox) * rotate)
+                    legacy.append((tuple(bbox), raw.strip(), t.strip()))
                 parts.append(t)
             text = "".join(parts)
             if text.strip():
                 lines_out.append(text.rstrip())
         lines_out.append("")
-    return "\n".join(lines_out).strip(), fixes, fonts
+    return "\n".join(lines_out).strip(), fixes, fonts, legacy
 
 
-def _table_to_grid(tab, page_no: int, caption: str | None) -> Grid:
+def _spans_in(legacy: list[tuple], bbox) -> list[tuple[str, str]]:
+    """(raw, decoded) of the legacy-font spans that lie in ``bbox``, and of their words.
+
+    A span may run over several cells ("Î³Õ³Ùµ ÊÝÓáñ" = "Կաղամբ Խնձոր" over two columns), so a
+    span belongs to every cell it overlaps by a tenth of its area; its words are given too, since
+    the decoding keeps the words of the span (one character for one character).
+    """
+    x0, y0, x1, y1 = bbox
+    out = []
+    for (sx0, sy0, sx1, sy1), raw, fixed in legacy:
+        ix, iy = min(x1, sx1) - max(x0, sx0), min(y1, sy1) - max(y0, sy0)
+        if ix <= 0 or iy <= 0:
+            continue
+        cx, cy = (sx0 + sx1) / 2, (sy0 + sy1) / 2
+        inside = x0 - 1 <= cx <= x1 + 1 and y0 - 1 <= cy <= y1 + 1
+        if not inside and ix * iy < 0.1 * max((sx1 - sx0) * (sy1 - sy0), 1e-6):
+            continue
+        out.append((raw, fixed))
+        raw_words, fixed_words = raw.split(), fixed.split()
+        if len(raw_words) > 1 and len(raw_words) == len(fixed_words):
+            out.extend(zip(raw_words, fixed_words, strict=True))
+    return out
+
+
+def _table_to_grid(tab, page_no: int, caption: str | None, legacy: list[tuple] | None = None) -> Grid:
     grid = Grid(source="pdf", page_no=page_no, caption=caption)
     rows = tab.rows
     data = tab.extract()
@@ -64,7 +101,8 @@ def _table_to_grid(tab, page_no: int, caption: str | None) -> Grid:
             text = (raw or "").strip()
             if not text:
                 continue
-            text, _ = fix_text(text)
+            spans = _spans_in(legacy, bbox) if legacy else []
+            text = fix_cell_text(text, spans) if spans else fix_text(text)[0]
             x1, y1 = bbox[2], bbox[3]
             cs = 1
             while k + cs < n_cols and col_x[k + cs] is not None and col_x[k + cs] < x1 - 1:
@@ -91,7 +129,7 @@ def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Gri
     scanned = 0
     try:
         for i, page in enumerate(doc):
-            text, fixes, fonts = _page_text(page)
+            text, fixes, fonts, legacy = _page_text(page)
             total_fixes += fixes
             all_fonts |= fonts
             if not text.strip() and page.get_images():
@@ -106,12 +144,12 @@ def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Gri
                 for tab in found.tables:
                     caption = None
                     try:
-                        above = page.get_text("text", clip=(0, max(0, tab.bbox[1] - 60), page.rect.width,
-                                                            tab.bbox[1])).strip()
-                        caption = fix_text(" ".join(above.split()))[0] or None
+                        clip = (0, max(0, tab.bbox[1] - 60), page.rect.width, tab.bbox[1])
+                        above = " ".join(page.get_text("text", clip=clip).split())
+                        caption = fix_cell_text(above, _spans_in(legacy, clip)) or None
                     except Exception:
                         pass
-                    grid = _table_to_grid(tab, i + 1, caption)
+                    grid = _table_to_grid(tab, i + 1, caption, legacy)
                     if grid.cells:
                         grids.append(grid)
         meta = {

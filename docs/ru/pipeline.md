@@ -119,7 +119,8 @@ make catalog download unpack extract build series docs
   `tests/test_catalog.py` используют сохранённые HTML-образцы (обновите их из `data/raw/html`).
 - **Улучшение извлечения** — измените `extract/*.py`, увеличьте версию семейства форматов в
   `EXTRACTOR_VERSIONS` (`extract/run.py`) и запустите `armstat extract`: переобработаны будут
-  только файлы этого семейства, извлечённые старой версией.
+  только файлы этого семейства, извлечённые старой версией. Файл, которого нет на диске,
+  пропускается и сохраняет прежнее извлечение (`armstat extract` сообщает `missing_files`).
 - **Новый столбец или таблица** — обновите `sql/registry_schema.sql` (или
   `sql/series_schema.sql`), загрузчик в `db/registry.py` (или `series/build.py`) и описания в
   `sql/dictionary.json`, затем выполните `armstat build`, `armstat series` и `armstat docs`.
