@@ -56,6 +56,7 @@ WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
 uv sync --extra dev                 # տեղադրում (Python ≥ 3.11, uv; խորհուրդ է տրվում 7-Zip և LibreOffice)
 make all                            # catalog → download → unpack → extract → build → series → docs
 duckdb data/series/cpi.duckdb       # աշխատանք շարքի բազայի հետ
+duckdb data/territories.duckdb      # տարածքի մեկ կոդ բոլոր շարքերում՝ SELECT * FROM v_population
 ```
 
 ```sql

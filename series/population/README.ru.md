@@ -1,6 +1,6 @@
 # Численность постоянного населения Республики Армения (`population`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T16:16:51+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T17:59:00+00:00
 
 Спецификация и примечания: [`series/population/`](.). База: `data/series/population.duckdb`.
 
@@ -39,19 +39,19 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 |---|---|---|---|---|---|---|---|
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 110 | 249 | 2010-01 – 2022-10 |
+| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 6,746 | 23,488 | 2010-01 – 2026-10 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 7,141 | 24,071 | 2010-01 – 2026-10 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
 | `item` | Строка таблицы | 239 |
-| `reference` | Период сравнения | 8 |
+| `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 63 |
+| `table` | Таблица | 64 |
 | `unit` | Единица измерения | 29 |
 | `variable` | Показатель столбца | 9 |
 
@@ -62,16 +62,14 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | key | value |
 |---|---|
 | clusters_pass1 | 64 |
-| clusters_stitched | 1 |
 | collisions_column_position | 1 |
 | collisions_full_text | 1 |
-| obs_pct_ref | 363 |
-| obs_value | 23586 |
+| obs_value | 24071 |
 | ru_table_none | 261 |
-| skipped_after_issue_period | 122 |
-| table_clusters | 63 |
+| table_clusters | 64 |
 | tables | 261 |
 | tables_mixed_script | 57 |
 | tables_other_script_skipped | 3 |
+| territory_links | 238 |
 | unit_merged_scale | 37 |
 

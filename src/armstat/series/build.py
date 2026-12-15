@@ -181,8 +181,9 @@ class SeriesBuilder:
 def _builders() -> dict[str, type[SeriesBuilder]]:
     from .bulletin import SIMPLE_BULLETINS, SVBuilder
     from .cpi import CPIBuilder
+    from .territorial import TERRITORIAL_BUILDERS
 
-    return {b.code: b for b in (CPIBuilder, SVBuilder, *SIMPLE_BULLETINS)}
+    return {b.code: b for b in (CPIBuilder, SVBuilder, *SIMPLE_BULLETINS, *TERRITORIAL_BUILDERS)}
 
 
 def build_series(paths: Paths, codes: list[str] | None = None) -> dict:
@@ -205,6 +206,10 @@ def build_series(paths: Paths, codes: list[str] | None = None) -> dict:
                         [(bool(s.get("series_db")), s["code"]) for s in load_series()])
     finally:
         con.close()
+    # one territory code for all databases: data/territories.duckdb
+    from ..territories import build_territories
+
+    out["territories"] = build_territories(paths, link=False)
     return out
 
 
@@ -224,6 +229,11 @@ def build_one(paths: Paths, builder: SeriesBuilder) -> dict:
         con.execute((SQL_DIR / "series_schema.sql").read_text(encoding="utf-8"))
         _write(con, builder, releases, obs)
         _create_series_view(con, builder)
+        from ..territories import link_series_db
+
+        n_links = link_series_db(con)
+        if n_links:
+            builder.count("territory_links", n_links)
         from ..db.registry import apply_comments, table_counts
 
         apply_comments(con, "series")

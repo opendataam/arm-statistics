@@ -2,7 +2,8 @@
 
 * ``docs/<lang>/dictionary.md`` - tables, views and columns of the registry and of the
   series databases, from ``sql/dictionary.json`` and the schema files.
-* ``docs/<lang>/series.md`` - all report series with coverage (from the registry).
+* ``docs/<lang>/series.md`` - all report series with coverage (from the registry) and the
+  territorial reference (``series/territories.notes.<lang>.md``, ``data/territories.duckdb``).
 * ``docs/<lang>/statistics.md`` - registry row counts and distributions.
 * ``series/<code>/README.<lang>.md`` - description of every built series database.
 
@@ -37,6 +38,16 @@ L10N = {
     "series_db": {"en": "Series databases `data/series/<code>.duckdb`",
                   "ru": "Базы серий `data/series/<code>.duckdb`",
                   "hy": "Շարքերի բազաներ `data/series/<code>.duckdb`"},
+    "territories_db": {"en": "Territory layer `data/territories.duckdb`",
+                       "ru": "Территориальный слой `data/territories.duckdb`",
+                       "hy": "Տարածքային շերտ `data/territories.duckdb`"},
+    "territories_title": {"en": "Territories", "ru": "Территории", "hy": "Տարածքներ"},
+    "territory_type": {"en": "Type", "ru": "Тип", "hy": "Տեսակ"},
+    "territories_n": {"en": "Territories", "ru": "Территорий", "hy": "Տարածքներ"},
+    "source": {"en": "Source", "ru": "Источник", "hy": "Աղբյուր"},
+    "territories_linked": {"en": "Linked territories", "ru": "Связано территорий", "hy": "Կապված տարածքներ"},
+    "territories_values": {"en": "Values in `territory_values`", "ru": "Значений в `territory_values`",
+                           "hy": "Արժեքներ `territory_values`-ում"},
     "tables": {"en": "Tables", "ru": "Таблицы", "hy": "Աղյուսակներ"},
     "views": {"en": "Views", "ru": "Представления", "hy": "Դիտումներ (views)"},
     "column": {"en": "Column", "ru": "Столбец", "hy": "Սյունակ"},
@@ -132,7 +143,8 @@ def render_dictionary(lang: str) -> str:
     d = json.loads((SQL_DIR / "dictionary.json").read_text(encoding="utf-8"))
     parts = [f"# {t('dict_title', lang)}", "", f"_{t('generated', lang)}_", ""]
     for db, schema_file, title_key in (("registry", "registry_schema.sql", "registry_db"),
-                                       ("series", "series_schema.sql", "series_db")):
+                                       ("series", "series_schema.sql", "series_db"),
+                                       ("territories", "territories_schema.sql", "territories_db")):
         types = _schema_types(schema_file)
         meta = d[db]
         parts += [f"## {t(title_key, lang)}", "", f"### {t('tables', lang)}", ""]
@@ -170,8 +182,35 @@ def render_series_list(lang: str, registry: Path, paths: Paths) -> str:
              _md_table([t("code", lang), t("name", lang), t("frequency", lang), t("kind", lang),
                         t("publications", lang), t("years", lang), t("with_excel", lang), t("templates_rec", lang),
                         t("database", lang)],
-                       out_rows), "", t("templates_note", lang)]
+                       out_rows), "", t("templates_note", lang), "", render_territories_section(lang, paths)]
     return "\n".join(parts) + "\n"
+
+
+def render_territories_section(lang: str, paths: Paths) -> str:
+    """Section "Territories" of series.md: notes, the reference by type and the linked sources."""
+    from .territories import TYPE_NAMES, TYPES, reference_stats, territories_db_path
+
+    parts = ['<a id="territories"></a>', "", f"## {t('territories_title', lang)}", ""]
+    notes = SERIES_SPEC_DIR / f"territories.notes.{lang}.md"
+    if notes.exists():
+        parts += [notes.read_text(encoding="utf-8").strip(), ""]
+    counts = reference_stats()
+    col = {"en": 0, "hy": 1, "ru": 2}[lang]
+    rows = [[f"`{typ}`", TYPE_NAMES[typ][col], counts.get(typ, 0)] for typ in TYPES]
+    parts += [_md_table([t("territory_type", lang), t("name", lang), t("territories_n", lang)], rows), ""]
+    db = territories_db_path(paths)
+    if db.exists():
+        con = duckdb.connect(str(db), read_only=True)
+        try:
+            rows = con.execute("""
+                SELECT '`' || l.series_code || '`', count(DISTINCT l.territory_code),
+                       (SELECT count(*) FROM territory_values v WHERE v.series_code = l.series_code)
+                FROM territory_links l WHERE l.territory_code IS NOT NULL GROUP BY l.series_code ORDER BY 1""").fetchall()
+        finally:
+            con.close()
+        parts += [_md_table([t("source", lang), t("territories_linked", lang), t("territories_values", lang)],
+                            [list(r) for r in rows]), ""]
+    return "\n".join(parts).rstrip() + "\n"
 
 
 def render_statistics(lang: str, registry: Path) -> str:
@@ -216,6 +255,12 @@ def _simple_bulletins() -> set[str]:
     return {b.code for b in SIMPLE_BULLETINS}
 
 
+def _territorial_builders() -> set[str]:
+    from .series.territorial import TERRITORIAL_BUILDERS
+
+    return {b.code for b in TERRITORIAL_BUILDERS}
+
+
 def render_series_readme(lang: str, code: str, db: Path, registry: Path) -> str:
     con = duckdb.connect(str(db), read_only=True)
     try:
@@ -229,6 +274,8 @@ def render_series_readme(lang: str, code: str, db: Path, registry: Path) -> str:
         intro = SERIES_SPEC_DIR / code / f"notes.{lang}.md"
         if not intro.exists() and code in _simple_bulletins():
             intro = SERIES_SPEC_DIR / f"bulletin.notes.{lang}.md"  # shared notes of the generic bulletins
+        if not intro.exists() and code in _territorial_builders():
+            intro = SERIES_SPEC_DIR / f"territorial.notes.{lang}.md"  # shared notes of the territorial builders
         if intro.exists():
             parts += [intro.read_text(encoding="utf-8").strip(), ""]
         rows = con.execute(f"""

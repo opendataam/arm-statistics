@@ -7,6 +7,7 @@ month, quarter or year with the same tables. The data is therefore organised in 
 |---|---|---|
 | `data/registry.duckdb` | **registry**: series, publications, files, tables (metadata only), table templates, indicator metadata | `armstat build` |
 | `data/series/<code>.duckdb` | **one database per report series**: long time series (indicator × dimensions × period → value) with the source of every value | `armstat series <code>` |
+| `data/territories.duckdb` | **territory layer**: the territorial reference (`series/territories.toml`) and the values of all series databases linked to it - one code per city, community, region or marz in every source ([series.md#territories](series.md#territories)) | `armstat territories` (also at the end of `armstat series`) |
 
 Raw extraction results (page texts, table grids, heuristic cell normalisation) stay in
 `data/staging/*.parquet`: they are the input of the series builders, not a product.

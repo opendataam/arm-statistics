@@ -161,6 +161,7 @@ name_en = "Marzes of the Republic of Armenia and Yerevan city in figures"
 frequency = "annual"
 kind = "handbook"
 title_regex = 'marzes.*in figures'
+series_db = true
 
 [[series]]
 code = "women_men"
@@ -260,6 +261,7 @@ name_en = "Housing stock and communal economy of the Republic of Armenia"
 frequency = "annual"
 kind = "handbook"
 title_regex = 'housing (resources|stock)'
+series_db = true
 
 [[series]]
 code = "agri_machinery"
@@ -353,6 +355,17 @@ name_en = "Main results of the 2014 agricultural census of the Republic of Armen
 frequency = "irregular"
 kind = "census"
 title_regex = 'agricultural census'
+
+[[series]]
+code = "population_census"
+name_hy = "Հայաստանի Հանրապետության մարդահամարի արդյունքները"
+name_ru = "Итоги переписи населения Республики Армения"
+name_en = "Results of the population census of the Republic of Armenia"
+frequency = "irregular"
+kind = "census"
+title_regex = 'results of (?:the )?(?:\d{4} )?(?:ra |population )+census'
+series_db = true
+note = "Series database: population by sex, communities, cities and Yerevan districts (2022 census tables 1.1.1 and 1.1.2, with 2001 and 2011 in the boundaries of 2022)."
 
 [[series]]
 code = "sbs"

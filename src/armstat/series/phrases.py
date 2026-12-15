@@ -28,8 +28,12 @@ _EN_YEAR = rf"({_YEAR})"
 _M_HY = "|".join(MONTHS_HY)
 _M_RU = "|".join(MONTHS_RU)
 _M_EN = "|".join(MONTHS_EN)
-_HY_MONTH = rf"((?:{_M_HY})[Ա-և]*)"
-_RU_MONTH = rf"((?:{_M_RU})[а-я]*)"
+# a month word with its endings, but not a name that starts like a month: Մարտունի (մարտ),
+# Նոյեմբերյան (նոյեմբեր), Մայիսյան (մայիս), Мартуни (март)
+_NOT_MONTH_HY = r"(?!յան|ուն)"
+_NOT_MONTH_RU = r"(?!уни)"
+_HY_MONTH = rf"((?:{_M_HY}){_NOT_MONTH_HY}[Ա-և]*)"
+_RU_MONTH = rf"((?:{_M_RU}){_NOT_MONTH_RU}[а-я]*)"
 _EN_MONTH = rf"({_M_EN})"
 _ROMAN = r"(IV|I{1,3}|[1-4])"
 

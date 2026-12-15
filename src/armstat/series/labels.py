@@ -16,8 +16,8 @@ ROMAN_MONTHS = ["i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi
 
 _YEAR_RE = re.compile(r"(?<!\d)((?:19|20)\d\d)(?!\d)")
 _MONTH_RES = [
-    (i + 1, re.compile(rf"(?<![\wԱ-և]){MONTHS_HY[i]}[Ա-և]*|\b{MONTHS_EN[i]}\b|"
-                       rf"(?<![а-я]){MONTHS_RU[i]}[а-я]*", re.I))
+    (i + 1, re.compile(rf"(?<![\wԱ-և]){MONTHS_HY[i]}(?!յան|ուն)[Ա-և]*|\b{MONTHS_EN[i]}\b|"
+                       rf"(?<![а-я]){MONTHS_RU[i]}(?!уни)[а-я]*", re.I))
     for i in range(12)
 ]
 _ROMAN_RE = re.compile(r"(?<![\w.])(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)(?![\w.])", re.I)
