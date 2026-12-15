@@ -413,7 +413,7 @@ Values of the time series, one row per (series, period, release). The latest rel
 | `published_date` | DATE | Date of that release. |
 | `is_latest` | BOOLEAN | True for the value of the most recent release of the period. |
 | `source_sha256` | VARCHAR | Source file (registry.files / registry.documents). |
-| `source_table` | VARCHAR | Source table: sheet name or table number. |
+| `source_table` | VARCHAR | Source table: sheet name ("sheet #n" when the sheet holds several tables; row and column numbers count within the table) or table number. |
 | `source_row` | INTEGER | Row of the cell in the source table (0-based). |
 | `source_col` | INTEGER | Column of the cell in the source table (0-based). |
 | `value_text` | VARCHAR | Value as written in the source. |

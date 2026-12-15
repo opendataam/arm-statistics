@@ -61,3 +61,35 @@ def test_known_annual_inflation(con):
     """).fetchall())
     for year, value in known.items():
         assert got[year] == value
+
+
+def test_monthly_changes_of_aggregates_are_plausible(con):
+    # cumulative columns of the 2009-2016 workbooks once landed in January 2009 as "+109.4%"
+    worst = con.execute("""
+        SELECT max(abs(value)) FROM v_series WHERE indicator_code = 'cpi_mom' AND city IS NULL
+          AND product IN ('00', 'goods', 'food', 'food_alc_tob', 'nonfood', 'services')""").fetchone()[0]
+    assert worst < 30
+
+
+def test_food_with_and_without_alcohol_are_separate_series(con):
+    rows = dict(con.execute("""
+        SELECT product, value FROM v_series WHERE indicator_code = 'cpi_index' AND city = 'talin'
+          AND product IN ('food', 'food_alc_tob') AND period_start = '2011-06-01'""").fetchall())
+    assert rows == {"food": 115.5, "food_alc_tob": 114.2}  # tables 1-3 and 1-4 of the July 2011 issue
+
+
+def test_few_values_compete_for_the_same_series_and_period(con):
+    info = dict(con.execute("SELECT key, value FROM build_info").fetchall())
+    conflicts, total = int(info["stats.conflicting_values"]), int(info["rows.observations"])
+    assert conflicts / total < 0.02
+
+
+def test_december_cumulative_change_is_the_annual_average_inflation(con):
+    # average annual inflation published by Armstat; the cumulative "January-December" change
+    known = {2009: 3.4, 2010: 8.2, 2011: 7.7, 2012: 2.6, 2013: 5.8, 2014: 3.0, 2015: 3.7, 2016: -1.4, 2017: 1.0,
+             2018: 2.5, 2019: 1.4, 2020: 1.2, 2021: 7.2}
+    got = dict(con.execute("""
+        SELECT year(period_start), round(value, 1) FROM v_series
+        WHERE indicator_code = 'cpi_ytd_yoy' AND product = '00' AND city IS NULL AND month(period_start) = 12
+    """).fetchall())
+    assert {y: got.get(y) for y in known} == known
