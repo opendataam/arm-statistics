@@ -1,0 +1,243 @@
+# Territorial reference of the Republic of Armenia: one code for a territory in every source.
+#
+# `armstat territories` loads this file into data/territories.duckdb, links the dimension values
+# of the series databases (rows such as "ք. Աշտարակ", "ք.Աշտարակ (մարզկենտրոն)", "Աշտարակի
+# համայնք", "Ashtarak town") to these codes and collects their values in one table.
+# See docs/en/series.md, section "Territories".
+#
+# Types:
+#   country           the Republic of Armenia
+#   marz              the 10 marzes (regions); codes are ISO 3166-2:AM
+#   capital           Yerevan: a city with the status of a marz and of a community
+#   yerevan_district  the 12 administrative districts of Yerevan
+#   city              the 48 other cities (Armstat "քաղաք", town/city)
+#   region            the 37 regions (տարածաշրջան, former raions) used in statistics before the
+#                     community enlargement; replaced by the enlarged communities
+#   community         the 70 enlarged communities (համայնք) outside Yerevan, as of the 2022 census
+#                     and the population bulletins from 1 January 2023
+#
+# Codes: AM, AM-<marz> (ISO 3166-2), then <marz>.<type>.<slug>: AM-AG.city.ashtarak,
+# AM-AG.community.ashtarak, AM-AG.region.ashtarak, AM-ER.district.kentron. The slugs of the
+# cities are those of the `city` dimension of the cpi database.
+#
+# Fields of an entry: code, type, parent (the marz; AM for the marzes), hy / ru / en (names in the
+# nominative, without "ք.", "մարզ", "համայնք", "տարածաշրջան"), and optionally
+#   alt        other spellings in any language, matched like the names
+#   iso        ISO 3166-2 code
+#   center     true for the centre of a marz
+#   region     the pre-reform region of a city (from the population bulletins by regions)
+#   community  the enlarged community a city belongs to (from table 1.1.2 of the 2022 census)
+#
+# Matching (armstat.territories): footnote marks ("[1]", "3", "*"), "(մարզկենտրոն)", "(marz
+# centre)", ", որից՝" are dropped; "ք." / "c." / "t." / "town" mark a city, "մարզ" / "marz" a marz,
+# "համայնք" / "community" a community, "տարածաշրջան" / "district" a region. Genitive forms
+# (Աշտարակի, Ալավերդու, Ամասիայի) are generated from the names.
+#
+# Not included (yet): the ~900 communities before the enlargement (2016-2022) and the mapping
+# "old communities -> new communities"; villages.
+
+territories = [
+  { code = "AM", type = "country", hy = "Հայաստանի Հանրապետություն", ru = "Республика Армения", en = "Republic of Armenia", alt = ["ՀՀ", "ՀՀ-ում", "Հայաստան", "ՀՀ ընդամենը", "Ընդամենը ՀՀ", "РА", "Армения", "Всего по республике", "RA", "Armenia", "The Republic of Armenia", "Total RA", "RA total"] },
+
+  # ---- marzes and Yerevan
+  { code = "AM-ER", type = "capital", parent = "AM", iso = "AM-ER", hy = "Երևան", ru = "Ереван", en = "Yerevan", alt = ["Երևան քաղաք", "Yerevan city", "город Ереван"] },
+  { code = "AM-AG", type = "marz", parent = "AM", iso = "AM-AG", hy = "Արագածոտն", ru = "Арагацотн", en = "Aragatsotn", alt = ["Арагацотнская область"] },
+  { code = "AM-AR", type = "marz", parent = "AM", iso = "AM-AR", hy = "Արարատ", ru = "Арарат", en = "Ararat", alt = ["Араратская область"] },
+  { code = "AM-AV", type = "marz", parent = "AM", iso = "AM-AV", hy = "Արմավիր", ru = "Армавир", en = "Armavir", alt = ["Армавирская область"] },
+  { code = "AM-GR", type = "marz", parent = "AM", iso = "AM-GR", hy = "Գեղարքունիք", ru = "Гегаркуник", en = "Gegharkunik", alt = ["Gegharqunik", "Gegharkunik", "Гегаркуникская область"] },
+  { code = "AM-KT", type = "marz", parent = "AM", iso = "AM-KT", hy = "Կոտայք", ru = "Котайк", en = "Kotayk", alt = ["Kotayq", "Котайкская область"] },
+  { code = "AM-LO", type = "marz", parent = "AM", iso = "AM-LO", hy = "Լոռի", ru = "Лори", en = "Lori", alt = ["Лорийская область"] },
+  { code = "AM-SH", type = "marz", parent = "AM", iso = "AM-SH", hy = "Շիրակ", ru = "Ширак", en = "Shirak", alt = ["Ширакская область"] },
+  { code = "AM-SU", type = "marz", parent = "AM", iso = "AM-SU", hy = "Սյունիք", ru = "Сюник", en = "Syunik", alt = ["Syuniq", "Сюникская область"] },
+  { code = "AM-VD", type = "marz", parent = "AM", iso = "AM-VD", hy = "Վայոց ձոր", ru = "Вайоц Дзор", en = "Vayots Dzor", alt = ["Vayots dzor", "Vayotz Dzor", "Вайоцдзорская область", "Вайоц-Дзор"] },
+  { code = "AM-TV", type = "marz", parent = "AM", iso = "AM-TV", hy = "Տավուշ", ru = "Тавуш", en = "Tavush", alt = ["Тавушская область"] },
+
+  # ---- administrative districts of Yerevan
+  { code = "AM-ER.district.ajapnyak", type = "yerevan_district", parent = "AM-ER", hy = "Աջափնյակ", ru = "Аджапняк", en = "Ajapnyak", alt = ["Achapnyak"] },
+  { code = "AM-ER.district.avan", type = "yerevan_district", parent = "AM-ER", hy = "Ավան", ru = "Аван", en = "Avan" },
+  { code = "AM-ER.district.arabkir", type = "yerevan_district", parent = "AM-ER", hy = "Արաբկիր", ru = "Арабкир", en = "Arabkir" },
+  { code = "AM-ER.district.davtashen", type = "yerevan_district", parent = "AM-ER", hy = "Դավթաշեն", ru = "Давташен", en = "Davtashen", alt = ["Դավիթաշեն"] },
+  { code = "AM-ER.district.erebuni", type = "yerevan_district", parent = "AM-ER", hy = "Էրեբունի", ru = "Эребуни", en = "Erebuni" },
+  { code = "AM-ER.district.kentron", type = "yerevan_district", parent = "AM-ER", hy = "Կենտրոն", ru = "Кентрон", en = "Kentron" },
+  { code = "AM-ER.district.malatia-sebastia", type = "yerevan_district", parent = "AM-ER", hy = "Մալաթիա-Սեբաստիա", ru = "Малатия-Себастия", en = "Malatia-Sebastia", alt = ["Malatia Sebastia"] },
+  { code = "AM-ER.district.nor-nork", type = "yerevan_district", parent = "AM-ER", hy = "Նոր Նորք", ru = "Нор Норк", en = "Nor Nork", alt = ["Nor Norq"] },
+  { code = "AM-ER.district.nork-marash", type = "yerevan_district", parent = "AM-ER", hy = "Նորք-Մարաշ", ru = "Норк-Мараш", en = "Nork-Marash", alt = ["Norq-Marash"] },
+  { code = "AM-ER.district.nubarashen", type = "yerevan_district", parent = "AM-ER", hy = "Նուբարաշեն", ru = "Нубарашен", en = "Nubarashen" },
+  { code = "AM-ER.district.shengavit", type = "yerevan_district", parent = "AM-ER", hy = "Շենգավիթ", ru = "Шенгавит", en = "Shengavit" },
+  { code = "AM-ER.district.kanaker-zeytun", type = "yerevan_district", parent = "AM-ER", hy = "Քանաքեռ-Զեյթուն", ru = "Канакер-Зейтун", en = "Kanaker-Zeytun", alt = ["Qanaqer-Zeytun", "Kanaker Zeytun"] },
+
+  # ---- Aragatsotn
+  { code = "AM-AG.city.ashtarak", type = "city", parent = "AM-AG", hy = "Աշտարակ", ru = "Аштарак", en = "Ashtarak", center = true, region = "AM-AG.region.ashtarak", community = "AM-AG.community.ashtarak" },
+  { code = "AM-AG.city.aparan", type = "city", parent = "AM-AG", hy = "Ապարան", ru = "Апаран", en = "Aparan", region = "AM-AG.region.aparan", community = "AM-AG.community.aparan" },
+  { code = "AM-AG.city.talin", type = "city", parent = "AM-AG", hy = "Թալին", ru = "Талин", en = "Talin", region = "AM-AG.region.talin", community = "AM-AG.community.talin" },
+  { code = "AM-AG.region.aparan", type = "region", parent = "AM-AG", hy = "Ապարան", ru = "Апаран", en = "Aparan" },
+  { code = "AM-AG.region.aragats", type = "region", parent = "AM-AG", hy = "Արագած", ru = "Арагац", en = "Aragats" },
+  { code = "AM-AG.region.ashtarak", type = "region", parent = "AM-AG", hy = "Աշտարակ", ru = "Аштарак", en = "Ashtarak" },
+  { code = "AM-AG.region.talin", type = "region", parent = "AM-AG", hy = "Թալին", ru = "Талин", en = "Talin" },
+  { code = "AM-AG.community.ashtarak", type = "community", parent = "AM-AG", hy = "Աշտարակ", ru = "Аштарак", en = "Ashtarak" },
+  { code = "AM-AG.community.aparan", type = "community", parent = "AM-AG", hy = "Ապարան", ru = "Апаран", en = "Aparan" },
+  { code = "AM-AG.community.talin", type = "community", parent = "AM-AG", hy = "Թալին", ru = "Талин", en = "Talin" },
+  { code = "AM-AG.community.alagyaz", type = "community", parent = "AM-AG", hy = "Ալագյազ", ru = "Алагяз", en = "Alagyaz" },
+  { code = "AM-AG.community.metsadzor", type = "community", parent = "AM-AG", hy = "Մեծաձոր", ru = "Мецадзор", en = "Metsadzor" },
+  { code = "AM-AG.community.arevut", type = "community", parent = "AM-AG", hy = "Արևուտ", ru = "Аревут", en = "Arevut" },
+  { code = "AM-AG.community.tsaghkahovit", type = "community", parent = "AM-AG", hy = "Ծաղկահովիտ", ru = "Цахкаовит", en = "Tsaghkahovit" },
+  { code = "AM-AG.community.shamiram", type = "community", parent = "AM-AG", hy = "Շամիրամ", ru = "Шамирам", en = "Shamiram" },
+
+  # ---- Ararat
+  { code = "AM-AR.city.artashat", type = "city", parent = "AM-AR", hy = "Արտաշատ", ru = "Арташат", en = "Artashat", center = true, region = "AM-AR.region.artashat", community = "AM-AR.community.artashat" },
+  { code = "AM-AR.city.ararat", type = "city", parent = "AM-AR", hy = "Արարատ", ru = "Арарат", en = "Ararat", region = "AM-AR.region.ararat", community = "AM-AR.community.ararat" },
+  { code = "AM-AR.city.masis", type = "city", parent = "AM-AR", hy = "Մասիս", ru = "Масис", en = "Masis", region = "AM-AR.region.masis", community = "AM-AR.community.masis" },
+  { code = "AM-AR.city.vedi", type = "city", parent = "AM-AR", hy = "Վեդի", ru = "Веди", en = "Vedi", region = "AM-AR.region.ararat", community = "AM-AR.community.vedi" },
+  { code = "AM-AR.region.ararat", type = "region", parent = "AM-AR", hy = "Արարատ", ru = "Арарат", en = "Ararat" },
+  { code = "AM-AR.region.artashat", type = "region", parent = "AM-AR", hy = "Արտաշատ", ru = "Арташат", en = "Artashat" },
+  { code = "AM-AR.region.masis", type = "region", parent = "AM-AR", hy = "Մասիս", ru = "Масис", en = "Masis" },
+  { code = "AM-AR.community.artashat", type = "community", parent = "AM-AR", hy = "Արտաշատ", ru = "Арташат", en = "Artashat" },
+  { code = "AM-AR.community.ararat", type = "community", parent = "AM-AR", hy = "Արարատ", ru = "Арарат", en = "Ararat" },
+  { code = "AM-AR.community.masis", type = "community", parent = "AM-AR", hy = "Մասիս", ru = "Масис", en = "Masis" },
+  { code = "AM-AR.community.vedi", type = "community", parent = "AM-AR", hy = "Վեդի", ru = "Веди", en = "Vedi" },
+  { code = "AM-AR.community.verin-dvin", type = "community", parent = "AM-AR", hy = "Վերին Դվին", ru = "Верин Двин", en = "Verin Dvin" },
+
+  # ---- Armavir
+  { code = "AM-AV.city.armavir", type = "city", parent = "AM-AV", hy = "Արմավիր", ru = "Армавир", en = "Armavir", center = true, region = "AM-AV.region.armavir", community = "AM-AV.community.armavir" },
+  { code = "AM-AV.city.vagharshapat", type = "city", parent = "AM-AV", hy = "Վաղարշապատ", ru = "Вагаршапат", en = "Vagharshapat", alt = ["Էջմիածին", "Echmiadzin", "Etchmiadzin", "Ejmiatsin", "Эчмиадзин"], region = "AM-AV.region.ejmiatsin", community = "AM-AV.community.vagharshapat" },
+  { code = "AM-AV.city.metsamor", type = "city", parent = "AM-AV", hy = "Մեծամոր", ru = "Мецамор", en = "Metsamor", alt = ["Methsamor"], region = "AM-AV.region.armavir", community = "AM-AV.community.metsamor" },
+  { code = "AM-AV.region.armavir", type = "region", parent = "AM-AV", hy = "Արմավիր", ru = "Армавир", en = "Armavir" },
+  { code = "AM-AV.region.baghramyan", type = "region", parent = "AM-AV", hy = "Բաղրամյան", ru = "Баграмян", en = "Baghramyan", alt = ["Bagramyan"] },
+  { code = "AM-AV.region.ejmiatsin", type = "region", parent = "AM-AV", hy = "Էջմիածին", ru = "Эчмиадзин", en = "Ejmiatsin", alt = ["Էջմիածնի", "Echmiadzin", "Etchmiadzin"] },
+  { code = "AM-AV.community.armavir", type = "community", parent = "AM-AV", hy = "Արմավիր", ru = "Армавир", en = "Armavir" },
+  { code = "AM-AV.community.vagharshapat", type = "community", parent = "AM-AV", hy = "Վաղարշապատ", ru = "Вагаршапат", en = "Vagharshapat" },
+  { code = "AM-AV.community.metsamor", type = "community", parent = "AM-AV", hy = "Մեծամոր", ru = "Мецамор", en = "Metsamor" },
+  { code = "AM-AV.community.baghramyan", type = "community", parent = "AM-AV", hy = "Բաղրամյան", ru = "Баграмян", en = "Baghramyan", alt = ["Bagramyan"] },
+  { code = "AM-AV.community.araks", type = "community", parent = "AM-AV", hy = "Արաքս", ru = "Аракс", en = "Araks" },
+  { code = "AM-AV.community.khoy", type = "community", parent = "AM-AV", hy = "Խոյ", ru = "Хой", en = "Khoy" },
+  { code = "AM-AV.community.parakar", type = "community", parent = "AM-AV", hy = "Փարաքար", ru = "Паракар", en = "Parakar", alt = ["Paraqar"] },
+  { code = "AM-AV.community.ferik", type = "community", parent = "AM-AV", hy = "Ֆերիկ", ru = "Ферик", en = "Ferik" },
+
+  # ---- Gegharkunik
+  { code = "AM-GR.city.gavar", type = "city", parent = "AM-GR", hy = "Գավառ", ru = "Гавар", en = "Gavar", center = true, region = "AM-GR.region.gavar", community = "AM-GR.community.gavar" },
+  { code = "AM-GR.city.sevan", type = "city", parent = "AM-GR", hy = "Սևան", ru = "Севан", en = "Sevan", region = "AM-GR.region.sevan", community = "AM-GR.community.sevan" },
+  { code = "AM-GR.city.martuni", type = "city", parent = "AM-GR", hy = "Մարտունի", ru = "Мартуни", en = "Martuni", region = "AM-GR.region.martuni", community = "AM-GR.community.martuni" },
+  { code = "AM-GR.city.vardenis", type = "city", parent = "AM-GR", hy = "Վարդենիս", ru = "Варденис", en = "Vardenis", region = "AM-GR.region.vardenis", community = "AM-GR.community.vardenis" },
+  { code = "AM-GR.city.chambarak", type = "city", parent = "AM-GR", hy = "Ճամբարակ", ru = "Чамбарак", en = "Chambarak", alt = ["Jambarak"], region = "AM-GR.region.chambarak", community = "AM-GR.community.chambarak" },
+  { code = "AM-GR.region.gavar", type = "region", parent = "AM-GR", hy = "Գավառ", ru = "Гавар", en = "Gavar" },
+  { code = "AM-GR.region.chambarak", type = "region", parent = "AM-GR", hy = "Ճամբարակ", ru = "Чамбарак", en = "Chambarak", alt = ["Կրասնոսելսկ", "Krasnoselsk", "Красносельск", "Jambarak"] },
+  { code = "AM-GR.region.martuni", type = "region", parent = "AM-GR", hy = "Մարտունի", ru = "Мартуни", en = "Martuni" },
+  { code = "AM-GR.region.sevan", type = "region", parent = "AM-GR", hy = "Սևան", ru = "Севан", en = "Sevan" },
+  { code = "AM-GR.region.vardenis", type = "region", parent = "AM-GR", hy = "Վարդենիս", ru = "Варденис", en = "Vardenis" },
+  { code = "AM-GR.community.gavar", type = "community", parent = "AM-GR", hy = "Գավառ", ru = "Гавар", en = "Gavar" },
+  { code = "AM-GR.community.chambarak", type = "community", parent = "AM-GR", hy = "Ճամբարակ", ru = "Чамбарак", en = "Chambarak", alt = ["Jambarak"] },
+  { code = "AM-GR.community.martuni", type = "community", parent = "AM-GR", hy = "Մարտունի", ru = "Мартуни", en = "Martuni" },
+  { code = "AM-GR.community.sevan", type = "community", parent = "AM-GR", hy = "Սևան", ru = "Севан", en = "Sevan" },
+  { code = "AM-GR.community.vardenis", type = "community", parent = "AM-GR", hy = "Վարդենիս", ru = "Варденис", en = "Vardenis" },
+
+  # ---- Lori
+  { code = "AM-LO.city.vanadzor", type = "city", parent = "AM-LO", hy = "Վանաձոր", ru = "Ванадзор", en = "Vanadzor", center = true, community = "AM-LO.community.vanadzor" },
+  { code = "AM-LO.city.alaverdi", type = "city", parent = "AM-LO", hy = "Ալավերդի", ru = "Алаверди", en = "Alaverdi", region = "AM-LO.region.tumanyan", community = "AM-LO.community.alaverdi" },
+  { code = "AM-LO.city.akhtala", type = "city", parent = "AM-LO", hy = "Ախթալա", ru = "Ахтала", en = "Akhtala", region = "AM-LO.region.tumanyan", community = "AM-LO.community.alaverdi" },
+  { code = "AM-LO.city.shamlugh", type = "city", parent = "AM-LO", hy = "Շամլուղ", ru = "Шамлуг", en = "Shamlugh", region = "AM-LO.region.tumanyan", community = "AM-LO.community.alaverdi" },
+  { code = "AM-LO.city.tumanyan", type = "city", parent = "AM-LO", hy = "Թումանյան", ru = "Туманян", en = "Tumanyan", region = "AM-LO.region.tumanyan", community = "AM-LO.community.tumanyan" },
+  { code = "AM-LO.city.spitak", type = "city", parent = "AM-LO", hy = "Սպիտակ", ru = "Спитак", en = "Spitak", region = "AM-LO.region.spitak", community = "AM-LO.community.spitak" },
+  { code = "AM-LO.city.stepanavan", type = "city", parent = "AM-LO", hy = "Ստեփանավան", ru = "Степанаван", en = "Stepanavan", region = "AM-LO.region.stepanavan", community = "AM-LO.community.stepanavan" },
+  { code = "AM-LO.city.tashir", type = "city", parent = "AM-LO", hy = "Տաշիր", ru = "Ташир", en = "Tashir", region = "AM-LO.region.tashir", community = "AM-LO.community.tashir" },
+  { code = "AM-LO.region.gugark", type = "region", parent = "AM-LO", hy = "Գուգարք", ru = "Гугарк", en = "Gugark", alt = ["Gugarq"] },
+  { code = "AM-LO.region.spitak", type = "region", parent = "AM-LO", hy = "Սպիտակ", ru = "Спитак", en = "Spitak" },
+  { code = "AM-LO.region.stepanavan", type = "region", parent = "AM-LO", hy = "Ստեփանավան", ru = "Степанаван", en = "Stepanavan" },
+  { code = "AM-LO.region.tashir", type = "region", parent = "AM-LO", hy = "Տաշիր", ru = "Ташир", en = "Tashir" },
+  { code = "AM-LO.region.tumanyan", type = "region", parent = "AM-LO", hy = "Թումանյան", ru = "Туманян", en = "Tumanyan" },
+  { code = "AM-LO.community.vanadzor", type = "community", parent = "AM-LO", hy = "Վանաձոր", ru = "Ванадзор", en = "Vanadzor" },
+  { code = "AM-LO.community.alaverdi", type = "community", parent = "AM-LO", hy = "Ալավերդի", ru = "Алаверди", en = "Alaverdi" },
+  { code = "AM-LO.community.tumanyan", type = "community", parent = "AM-LO", hy = "Թումանյան", ru = "Туманян", en = "Tumanyan" },
+  { code = "AM-LO.community.spitak", type = "community", parent = "AM-LO", hy = "Սպիտակ", ru = "Спитак", en = "Spitak" },
+  { code = "AM-LO.community.stepanavan", type = "community", parent = "AM-LO", hy = "Ստեփանավան", ru = "Степанаван", en = "Stepanavan" },
+  { code = "AM-LO.community.tashir", type = "community", parent = "AM-LO", hy = "Տաշիր", ru = "Ташир", en = "Tashir" },
+  { code = "AM-LO.community.gyulagarak", type = "community", parent = "AM-LO", hy = "Գյուլագարակ", ru = "Гюлагарак", en = "Gyulagarak" },
+  { code = "AM-LO.community.lermontovo", type = "community", parent = "AM-LO", hy = "Լերմոնտովո", ru = "Лермонтово", en = "Lermontovo" },
+  { code = "AM-LO.community.lori-berd", type = "community", parent = "AM-LO", hy = "Լոռի Բերդ", ru = "Лори Берд", en = "Lori Berd", alt = ["Լոռի-Բերդ", "Lori-Berd"] },
+  { code = "AM-LO.community.pambak", type = "community", parent = "AM-LO", hy = "Փամբակ", ru = "Памбак", en = "Pambak" },
+  { code = "AM-LO.community.fioletovo", type = "community", parent = "AM-LO", hy = "Ֆիոլետովո", ru = "Фиолетово", en = "Fioletovo" },
+
+  # ---- Kotayk
+  { code = "AM-KT.city.hrazdan", type = "city", parent = "AM-KT", hy = "Հրազդան", ru = "Раздан", en = "Hrazdan", alt = ["Hrazdan town"], center = true, region = "AM-KT.region.hrazdan", community = "AM-KT.community.hrazdan" },
+  { code = "AM-KT.city.abovyan", type = "city", parent = "AM-KT", hy = "Աբովյան", ru = "Абовян", en = "Abovyan", region = "AM-KT.region.kotayk", community = "AM-KT.community.abovyan" },
+  { code = "AM-KT.city.byureghavan", type = "city", parent = "AM-KT", hy = "Բյուրեղավան", ru = "Бюрегаван", en = "Byureghavan", region = "AM-KT.region.kotayk", community = "AM-KT.community.byureghavan" },
+  { code = "AM-KT.city.charentsavan", type = "city", parent = "AM-KT", hy = "Չարենցավան", ru = "Чаренцаван", en = "Charentsavan", region = "AM-KT.region.hrazdan", community = "AM-KT.community.charentsavan" },
+  { code = "AM-KT.city.nor-hachn", type = "city", parent = "AM-KT", hy = "Նոր Հաճն", ru = "Нор Ачн", en = "Nor Hachn", alt = ["Նոր Հաճըն", "Նոր-Հաճն", "Нор-Ачин", "Нор Ачин", "Nor-Hachn"], region = "AM-KT.region.nairi", community = "AM-KT.community.nor-hachn" },
+  { code = "AM-KT.city.tsaghkadzor", type = "city", parent = "AM-KT", hy = "Ծաղկաձոր", ru = "Цахкадзор", en = "Tsaghkadzor", region = "AM-KT.region.hrazdan", community = "AM-KT.community.tsaghkadzor" },
+  { code = "AM-KT.city.yeghvard", type = "city", parent = "AM-KT", hy = "Եղվարդ", ru = "Егвард", en = "Yeghvard", alt = ["Eghvard"], region = "AM-KT.region.nairi", community = "AM-KT.community.nairi" },
+  { code = "AM-KT.region.hrazdan", type = "region", parent = "AM-KT", hy = "Հրազդան", ru = "Раздан", en = "Hrazdan" },
+  { code = "AM-KT.region.kotayk", type = "region", parent = "AM-KT", hy = "Կոտայք", ru = "Котайк", en = "Kotayk", alt = ["Kotayq"] },
+  { code = "AM-KT.region.nairi", type = "region", parent = "AM-KT", hy = "Նաիրի", ru = "Наири", en = "Nairi" },
+  { code = "AM-KT.community.hrazdan", type = "community", parent = "AM-KT", hy = "Հրազդան", ru = "Раздан", en = "Hrazdan" },
+  { code = "AM-KT.community.abovyan", type = "community", parent = "AM-KT", hy = "Աբովյան", ru = "Абовян", en = "Abovyan" },
+  { code = "AM-KT.community.byureghavan", type = "community", parent = "AM-KT", hy = "Բյուրեղավան", ru = "Бюрегаван", en = "Byureghavan" },
+  { code = "AM-KT.community.nairi", type = "community", parent = "AM-KT", hy = "Նաիրի", ru = "Наири", en = "Nairi" },
+  { code = "AM-KT.community.tsaghkadzor", type = "community", parent = "AM-KT", hy = "Ծաղկաձոր", ru = "Цахкадзор", en = "Tsaghkadzor" },
+  { code = "AM-KT.community.nor-hachn", type = "community", parent = "AM-KT", hy = "Նոր Հաճն", ru = "Нор Ачн", en = "Nor Hachn", alt = ["Նոր Հաճըն", "Նոր-Հաճն", "Нор-Ачин", "Нор Ачин", "Nor-Hachn"] },
+  { code = "AM-KT.community.charentsavan", type = "community", parent = "AM-KT", hy = "Չարենցավան", ru = "Чаренцаван", en = "Charentsavan" },
+  { code = "AM-KT.community.akunk", type = "community", parent = "AM-KT", hy = "Ակունք", ru = "Акунк", en = "Akunk", alt = ["Akunq"] },
+  { code = "AM-KT.community.arzni", type = "community", parent = "AM-KT", hy = "Արզնի", ru = "Арзни", en = "Arzni" },
+  { code = "AM-KT.community.garni", type = "community", parent = "AM-KT", hy = "Գառնի", ru = "Гарни", en = "Garni" },
+  { code = "AM-KT.community.jrvezh", type = "community", parent = "AM-KT", hy = "Ջրվեժ", ru = "Джрвеж", en = "Jrvezh", alt = ["Jrvej"] },
+
+  # ---- Shirak
+  { code = "AM-SH.city.gyumri", type = "city", parent = "AM-SH", hy = "Գյումրի", ru = "Гюмри", en = "Gyumri", center = true, community = "AM-SH.community.gyumri" },
+  { code = "AM-SH.city.artik", type = "city", parent = "AM-SH", hy = "Արթիկ", ru = "Артик", en = "Artik", region = "AM-SH.region.artik", community = "AM-SH.community.artik" },
+  { code = "AM-SH.city.maralik", type = "city", parent = "AM-SH", hy = "Մարալիկ", ru = "Маралик", en = "Maralik", region = "AM-SH.region.ani", community = "AM-SH.community.ani" },
+  { code = "AM-SH.region.akhuryan", type = "region", parent = "AM-SH", hy = "Ախուրյան", ru = "Ахурян", en = "Akhuryan" },
+  { code = "AM-SH.region.amasia", type = "region", parent = "AM-SH", hy = "Ամասիա", ru = "Амасия", en = "Amasia" },
+  { code = "AM-SH.region.ani", type = "region", parent = "AM-SH", hy = "Անի", ru = "Ани", en = "Ani" },
+  { code = "AM-SH.region.artik", type = "region", parent = "AM-SH", hy = "Արթիկ", ru = "Артик", en = "Artik" },
+  { code = "AM-SH.region.ashotsk", type = "region", parent = "AM-SH", hy = "Աշոցք", ru = "Ашоцк", en = "Ashotsk", alt = ["Ashotsq"] },
+  { code = "AM-SH.community.gyumri", type = "community", parent = "AM-SH", hy = "Գյումրի", ru = "Гюмри", en = "Gyumri" },
+  { code = "AM-SH.community.artik", type = "community", parent = "AM-SH", hy = "Արթիկ", ru = "Артик", en = "Artik" },
+  { code = "AM-SH.community.ani", type = "community", parent = "AM-SH", hy = "Անի", ru = "Ани", en = "Ani" },
+  { code = "AM-SH.community.akhuryan", type = "community", parent = "AM-SH", hy = "Ախուրյան", ru = "Ахурян", en = "Akhuryan" },
+  { code = "AM-SH.community.amasia", type = "community", parent = "AM-SH", hy = "Ամասիա", ru = "Амасия", en = "Amasia" },
+  { code = "AM-SH.community.ashotsk", type = "community", parent = "AM-SH", hy = "Աշոցք", ru = "Ашоцк", en = "Ashotsk", alt = ["Ashotsq"] },
+
+  # ---- Syunik
+  { code = "AM-SU.city.kapan", type = "city", parent = "AM-SU", hy = "Կապան", ru = "Капан", en = "Kapan", center = true, region = "AM-SU.region.kapan", community = "AM-SU.community.kapan" },
+  { code = "AM-SU.city.goris", type = "city", parent = "AM-SU", hy = "Գորիս", ru = "Горис", en = "Goris", region = "AM-SU.region.goris", community = "AM-SU.community.goris" },
+  { code = "AM-SU.city.sisian", type = "city", parent = "AM-SU", hy = "Սիսիան", ru = "Сисиан", en = "Sisian", region = "AM-SU.region.sisian", community = "AM-SU.community.sisian" },
+  { code = "AM-SU.city.meghri", type = "city", parent = "AM-SU", hy = "Մեղրի", ru = "Мегри", en = "Meghri", region = "AM-SU.region.meghri", community = "AM-SU.community.meghri" },
+  { code = "AM-SU.city.agarak", type = "city", parent = "AM-SU", hy = "Ագարակ", ru = "Агарак", en = "Agarak", region = "AM-SU.region.meghri", community = "AM-SU.community.meghri" },
+  { code = "AM-SU.city.dastakert", type = "city", parent = "AM-SU", hy = "Դաստակերտ", ru = "Дастакерт", en = "Dastakert", region = "AM-SU.region.sisian", community = "AM-SU.community.sisian" },
+  { code = "AM-SU.city.kajaran", type = "city", parent = "AM-SU", hy = "Քաջարան", ru = "Каджаран", en = "Kajaran", alt = ["Qajaran"], region = "AM-SU.region.kapan", community = "AM-SU.community.kajaran" },
+  { code = "AM-SU.region.goris", type = "region", parent = "AM-SU", hy = "Գորիս", ru = "Горис", en = "Goris" },
+  { code = "AM-SU.region.kapan", type = "region", parent = "AM-SU", hy = "Կապան", ru = "Капан", en = "Kapan" },
+  { code = "AM-SU.region.meghri", type = "region", parent = "AM-SU", hy = "Մեղրի", ru = "Мегри", en = "Meghri" },
+  { code = "AM-SU.region.sisian", type = "region", parent = "AM-SU", hy = "Սիսիան", ru = "Сисиан", en = "Sisian" },
+  { code = "AM-SU.community.kapan", type = "community", parent = "AM-SU", hy = "Կապան", ru = "Капан", en = "Kapan" },
+  { code = "AM-SU.community.goris", type = "community", parent = "AM-SU", hy = "Գորիս", ru = "Горис", en = "Goris" },
+  { code = "AM-SU.community.meghri", type = "community", parent = "AM-SU", hy = "Մեղրի", ru = "Мегри", en = "Meghri" },
+  { code = "AM-SU.community.sisian", type = "community", parent = "AM-SU", hy = "Սիսիան", ru = "Сисиан", en = "Sisian" },
+  { code = "AM-SU.community.kajaran", type = "community", parent = "AM-SU", hy = "Քաջարան", ru = "Каджаран", en = "Kajaran", alt = ["Qajaran"] },
+  { code = "AM-SU.community.tatev", type = "community", parent = "AM-SU", hy = "Տաթև", ru = "Татев", en = "Tatev" },
+  { code = "AM-SU.community.tegh", type = "community", parent = "AM-SU", hy = "Տեղ", ru = "Тех", en = "Tegh" },
+
+  # ---- Vayots Dzor
+  { code = "AM-VD.city.yeghegnadzor", type = "city", parent = "AM-VD", hy = "Եղեգնաձոր", ru = "Ехегнадзор", en = "Yeghegnadzor", alt = ["Eghegnadzor"], center = true, region = "AM-VD.region.yeghegnadzor", community = "AM-VD.community.yeghegnadzor" },
+  { code = "AM-VD.city.vayk", type = "city", parent = "AM-VD", hy = "Վայք", ru = "Вайк", en = "Vayk", alt = ["Vayq"], region = "AM-VD.region.vayk", community = "AM-VD.community.vayk" },
+  { code = "AM-VD.city.jermuk", type = "city", parent = "AM-VD", hy = "Ջերմուկ", ru = "Джермук", en = "Jermuk", region = "AM-VD.region.vayk", community = "AM-VD.community.jermuk" },
+  { code = "AM-VD.region.vayk", type = "region", parent = "AM-VD", hy = "Վայք", ru = "Вайк", en = "Vayk", alt = ["Vayq"] },
+  { code = "AM-VD.region.yeghegnadzor", type = "region", parent = "AM-VD", hy = "Եղեգնաձոր", ru = "Ехегнадзор", en = "Yeghegnadzor", alt = ["Eghegnadzor"] },
+  { code = "AM-VD.community.yeghegnadzor", type = "community", parent = "AM-VD", hy = "Եղեգնաձոր", ru = "Ехегнадзор", en = "Yeghegnadzor", alt = ["Eghegnadzor"] },
+  { code = "AM-VD.community.jermuk", type = "community", parent = "AM-VD", hy = "Ջերմուկ", ru = "Джермук", en = "Jermuk" },
+  { code = "AM-VD.community.vayk", type = "community", parent = "AM-VD", hy = "Վայք", ru = "Вайк", en = "Vayk", alt = ["Vayq"] },
+  { code = "AM-VD.community.areni", type = "community", parent = "AM-VD", hy = "Արենի", ru = "Арени", en = "Areni" },
+  { code = "AM-VD.community.yeghegis", type = "community", parent = "AM-VD", hy = "Եղեգիս", ru = "Ехегис", en = "Yeghegis", alt = ["Eghegis"] },
+
+  # ---- Tavush
+  { code = "AM-TV.city.ijevan", type = "city", parent = "AM-TV", hy = "Իջևան", ru = "Иджеван", en = "Ijevan", alt = ["Ւջևան"], center = true, region = "AM-TV.region.ijevan", community = "AM-TV.community.ijevan" },
+  { code = "AM-TV.city.dilijan", type = "city", parent = "AM-TV", hy = "Դիլիջան", ru = "Дилижан", en = "Dilijan", region = "AM-TV.region.ijevan", community = "AM-TV.community.dilijan" },
+  { code = "AM-TV.city.berd", type = "city", parent = "AM-TV", hy = "Բերդ", ru = "Берд", en = "Berd", region = "AM-TV.region.tavush", community = "AM-TV.community.berd" },
+  { code = "AM-TV.city.noyemberyan", type = "city", parent = "AM-TV", hy = "Նոյեմբերյան", ru = "Ноемберян", en = "Noyemberyan", region = "AM-TV.region.noyemberyan", community = "AM-TV.community.noyemberyan" },
+  { code = "AM-TV.city.ayrum", type = "city", parent = "AM-TV", hy = "Այրում", ru = "Айрум", en = "Ayrum", region = "AM-TV.region.noyemberyan", community = "AM-TV.community.noyemberyan" },
+  { code = "AM-TV.region.ijevan", type = "region", parent = "AM-TV", hy = "Իջևան", ru = "Иджеван", en = "Ijevan" },
+  { code = "AM-TV.region.noyemberyan", type = "region", parent = "AM-TV", hy = "Նոյեմբերյան", ru = "Ноемберян", en = "Noyemberyan" },
+  { code = "AM-TV.region.tavush", type = "region", parent = "AM-TV", hy = "Տավուշ", ru = "Тавуш", en = "Tavush", alt = ["Տաուշ", "Taush"] },
+  { code = "AM-TV.community.ijevan", type = "community", parent = "AM-TV", hy = "Իջևան", ru = "Иджеван", en = "Ijevan" },
+  { code = "AM-TV.community.berd", type = "community", parent = "AM-TV", hy = "Բերդ", ru = "Берд", en = "Berd" },
+  { code = "AM-TV.community.dilijan", type = "community", parent = "AM-TV", hy = "Դիլիջան", ru = "Дилижан", en = "Dilijan" },
+  { code = "AM-TV.community.noyemberyan", type = "community", parent = "AM-TV", hy = "Նոյեմբերյան", ru = "Ноемберян", en = "Noyemberyan" },
+]

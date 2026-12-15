@@ -450,3 +450,117 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `key` | VARCHAR | Имя свойства. |
 | `value` | VARCHAR | Значение свойства. |
 
+## Территориальный слой `data/territories.duckdb`
+
+### Таблицы
+
+- [`territory_types`](#territories-territory_types)
+- [`territories`](#territories-territories)
+- [`territory_names`](#territories-territory_names)
+- [`territory_links`](#territories-territory_links)
+- [`territory_values`](#territories-territory_values)
+- [`build_info`](#territories-build_info)
+
+### Представления
+
+- `v_population` — Численность населения (человек) каждой территории по всем источникам - бюллетень населения, перепись 2022, марзы в цифрах - по виду (постоянное / наличное), полу, части и дате: один запрос по коду территории.
+- `v_territory_coverage` — Территории с числом связанных значений и периодами по источникам.
+
+<a id="territories-territory_types"></a>
+
+### territories.territory_types
+
+Типы территорий справочника.
+
+| Столбец | Тип | Описание |
+|---|---|---|
+| `type` | VARCHAR | country \| capital \| marz \| yerevan_district \| city \| community \| region. |
+| `name_en` | VARCHAR | Название типа на английском. |
+| `name_hy` | VARCHAR | Название типа на армянском. |
+| `name_ru` | VARCHAR | Название типа на русском. |
+
+<a id="territories-territories"></a>
+
+### territories.territories
+
+Территориальный справочник (series/territories.toml): страна, Ереван и 10 марзов, 12 районов Еревана, 48 других городов, 37 районов до реформы и 70 укрупнённых общин.
+
+| Столбец | Тип | Описание |
+|---|---|---|
+| `territory_code` | VARCHAR | Код: AM, AM-<марз> (ISO 3166-2:AM), <марз>.<тип>.<имя> (AM-AG.city.ashtarak, AM-AG.community.ashtarak, AM-AG.region.ashtarak, AM-ER.district.kentron). |
+| `type` | VARCHAR | Тип территории (см. territory_types). |
+| `parent_code` | VARCHAR | Родительская территория: марз (AM-ER для районов Еревана, AM для марзов). |
+| `marz_code` | VARCHAR | Марз (или AM-ER), в котором находится территория. |
+| `name_hy` | VARCHAR | Название на армянском (именительный падеж, без 'ք.', 'մարզ', 'համայնք'). |
+| `name_ru` | VARCHAR | Название на русском. |
+| `name_en` | VARCHAR | Название на английском. |
+| `iso_code` | VARCHAR | Код ISO 3166-2 марза. |
+| `is_marz_center` | BOOLEAN | Город - центр марза. |
+| `region_code` | VARCHAR | Город: район (до реформы), к которому он относился. |
+| `community_code` | VARCHAR | Город: укрупнённая община, в которую он входит (перепись 2022). |
+
+<a id="territories-territory_names"></a>
+
+### territories.territory_names
+
+Все имена, сопоставляемые с территорией: названия, варианты написания, армянский родительный падеж.
+
+| Столбец | Тип | Описание |
+|---|---|---|
+| `territory_code` | VARCHAR | Код территории. |
+| `name` | VARCHAR | Имя в исходном написании. |
+| `lang` | VARCHAR | Язык: hy, ru, en. |
+| `name_key` | VARCHAR | Ключ сравнения (нижний регистр, без дефисов и точек). |
+| `form` | VARCHAR | name \| alt (вариант) \| genitive (сгенерированный родительный падеж). |
+
+<a id="territories-territory_links"></a>
+
+### territories.territory_links
+
+Значения измерений баз серий, связанные с территориями (строки, города, коды) или с частями территории (столбцы 'городское', 'сельское').
+
+| Столбец | Тип | Описание |
+|---|---|---|
+| `series_code` | VARCHAR | База серии. |
+| `dimension_code` | VARCHAR | Измерение: territory, city, item (территории); area, variable (части). |
+| `value_code` | VARCHAR | Код значения в базе серии. |
+| `label` | VARCHAR | Подпись в публикации. |
+| `territory_code` | VARCHAR | Код территории (NULL для части). |
+| `area` | VARCHAR | total \| urban \| rural для частей. |
+| `method` | VARCHAR | Способ связи: code, slug, name_hy, name_en, name. |
+
+<a id="territories-territory_values"></a>
+
+### territories.territory_values
+
+Последние значения всех связанных рядов: территория x часть x показатель x период.
+
+| Столбец | Тип | Описание |
+|---|---|---|
+| `territory_code` | VARCHAR | Код территории. |
+| `area` | VARCHAR | total \| urban \| rural; NULL, если у ряда нет части. |
+| `series_code` | VARCHAR | База серии-источника. |
+| `indicator_code` | VARCHAR | Показатель в базе-источнике. |
+| `indicator_name` | VARCHAR | Название показателя (англ.). |
+| `ts_id` | INTEGER | Идентификатор ряда в базе-источнике. |
+| `dim_key` | VARCHAR | Ключ измерений ряда в базе-источнике. |
+| `dims` | MAP(VARCHAR, VARCHAR) | Измерения ряда (map). |
+| `unit` | VARCHAR | Измерение 'единица' ряда (общие бюллетени), иначе NULL: см. показатель. |
+| `period_type` | VARCHAR | Тип периода: month, quarter, year, date, ... |
+| `period_start` | DATE | Первый день периода. |
+| `period_end` | DATE | Последний день периода (дата для запасов). |
+| `value` | DOUBLE | Значение, как в базе-источнике. |
+| `pub_id` | INTEGER | Публикация, из которой взято значение. |
+| `published_date` | DATE | Дата публикации. |
+
+<a id="territories-build_info"></a>
+
+### territories.build_info
+
+Метаданные сборки: время, число строк, значения по источникам.
+
+| Столбец | Тип | Описание |
+|---|---|---|
+| `key` | VARCHAR | Ключ. |
+| `value` | VARCHAR | Значение. |
+

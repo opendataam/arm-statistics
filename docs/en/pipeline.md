@@ -21,6 +21,7 @@ armstat unpack    →  data/work/unpacked/…, data/work/files.jsonl
 armstat extract   →  data/work/converted/…, data/staging/<dataset>/part-*.parquet
 armstat build     →  data/registry.duckdb                (registry of series, files, tables)
 armstat series    →  data/series/<code>.duckdb           (one time-series database per series)
+armstat territories → data/territories.duckdb            (one territory code in all series databases)
 armstat docs      →  docs/<lang>/{dictionary,series,statistics}.md, series/<code>/README.<lang>.md
 ```
 
@@ -33,7 +34,8 @@ armstat docs      →  docs/<lang>/{dictionary,series,statistics}.md, series/<co
 | unpack | archives already unpacked (by SHA-256) are skipped | delete `data/work/unpacked` |
 | extract | files whose SHA-256 is in staging are skipped | `--force` |
 | build | always rebuilds the registry into a temp file and swaps it | — |
-| series | always rebuilds the selected series databases (default: all with `series_db = true`) | — |
+| series | always rebuilds the selected series databases (default: all with `series_db = true`) and then `data/territories.duckdb` | — |
+| territories | links every series database to `series/territories.toml` (`territory_map`, `v_territory_values`) and rebuilds `data/territories.duckdb` | — |
 
 Useful options:
 

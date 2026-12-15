@@ -1,7 +1,7 @@
 # Armstat publications pipeline. Run `make all` for a full rebuild.
 ARMSTAT = uv run armstat
 
-.PHONY: install catalog download unpack extract build series stats docs all test lint export
+.PHONY: install catalog download unpack extract build series territories stats docs all test lint export
 
 install:
 	uv sync --extra dev
@@ -21,8 +21,11 @@ extract:      ## extract text/tables to data/staging (incremental)
 build:        ## build the registry data/registry.duckdb
 	$(ARMSTAT) build
 
-series:       ## build series databases data/series/<code>.duckdb
+series:       ## build series databases data/series/<code>.duckdb (and data/territories.duckdb)
 	$(ARMSTAT) series
+
+territories:  ## link the series databases to series/territories.toml: data/territories.duckdb
+	$(ARMSTAT) territories
 
 docs:         ## regenerate generated documentation (en/ru/hy)
 	$(ARMSTAT) docs

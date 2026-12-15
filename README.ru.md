@@ -53,6 +53,7 @@ WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
 uv sync --extra dev                 # установка (Python ≥ 3.11, uv; рекомендуются 7-Zip и LibreOffice)
 make all                            # catalog → download → unpack → extract → build → series → docs
 duckdb data/series/cpi.duckdb       # работа с базой серии
+duckdb data/territories.duckdb      # один код территории во всех сериях: SELECT * FROM v_population
 ```
 
 ```sql

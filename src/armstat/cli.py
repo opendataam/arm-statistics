@@ -8,6 +8,7 @@ Stages are independent and idempotent; run them in order (or ``armstat all``):
     extract   extract text and tables into Parquet staging files
     build     (re)build the registry database data/registry.duckdb
     series    build per-series time-series databases data/series/<code>.duckdb
+    territories  link the series databases to series/territories.toml: data/territories.duckdb
     stats     print registry summary
     docs      regenerate generated docs (dictionary, statistics, series) in en/ru/hy
 """
@@ -80,6 +81,12 @@ def cmd_series(args) -> dict:
     return build_series(get_paths(), codes=args.codes or None)
 
 
+def cmd_territories(args) -> dict:
+    from .territories import build_territories
+
+    return build_territories(get_paths())
+
+
 def cmd_stats(args) -> dict:
     from .db.registry import registry_stats
 
@@ -141,6 +148,9 @@ def main(argv: list[str] | None = None) -> int:
     sp = sub.add_parser("series", help="build per-series time-series databases")
     sp.add_argument("codes", nargs="*", help="series codes (default: all with series_db = true)")
     sp.set_defaults(fn=cmd_series)
+
+    sp = sub.add_parser("territories", help="territory codes for all series databases (data/territories.duckdb)")
+    sp.set_defaults(fn=cmd_territories)
 
     sp = sub.add_parser("stats", help="print registry statistics")
     sp.set_defaults(fn=cmd_stats)

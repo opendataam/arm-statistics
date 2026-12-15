@@ -15,12 +15,12 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `population` | Number of permanent population of the Republic of Armenia | quarterly | bulletin | 88 | 2005–2026 | 43 | 36 | [`population`](../../series/population/README.en.md) |
 | `ind_size` | Main indicators of industrial organizations by size (number of employees) | annual | bulletin | 80 | 2002–2026 | 5 | 38 | [`ind_size`](../../series/ind_size/README.en.md) |
 | `construction` | Construction in the Republic of Armenia | monthly | bulletin | 79 | 2001–2026 | 37 | 31 | [`construction`](../../series/construction/README.en.md) |
-| `other` | Other publications | irregular | other | 75 | 1999–2023 | 1 | 13 |  |
+| `other` | Other publications | irregular | other | 73 | 1999–2022 | 0 | 12 |  |
 | `ind_nace5` | Main indicators of industrial organizations by economic activity (5-digit) | quarterly | bulletin | 64 | 2002–2026 | 17 | 16 | [`ind_nace5`](../../series/ind_nace5/README.en.md) |
 | `foreign_trade` | Foreign trade of the Republic of Armenia | monthly | bulletin | 55 | 2001–2018 | 10 | 109 |  |
 | `external_sector` | Balance of payments and foreign accounts of the Republic of Armenia | annual | handbook | 29 | 2001–2017 | 0 | 35 |  |
 | `national_accounts` | National accounts of Armenia | annual | handbook | 28 | 1997–2025 | 10 | 271 |  |
-| `housing` | Housing stock and communal economy of the Republic of Armenia | annual | handbook | 27 | 1999–2026 | 7 | 497 |  |
+| `housing` | Housing stock and communal economy of the Republic of Armenia | annual | handbook | 27 | 1999–2026 | 7 | 497 | [`housing`](../../series/housing/README.en.md) |
 | `social_situation` | Social situation of the Republic of Armenia | annual | handbook | 27 | 2001–2026 | 6 | 2,484 |  |
 | `environment` | Environment and natural resources in the Republic of Armenia | annual | handbook | 26 | 2001–2026 | 10 | 744 |  |
 | `finance_statistics` | Finance statistics of Armenia | annual | handbook | 26 | 2000–2025 | 10 | 37 |  |
@@ -28,7 +28,7 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `social_snapshot_poverty` | Social snapshot and poverty in Armenia | annual | handbook | 26 | 1999–2025 | 0 | 507 |  |
 | `catalogue` | Catalogue of statistical publications | annual | catalogue | 25 | 2002–2026 | 0 | 19 |  |
 | `armenia_in_figures` | Armenia in figures | annual | handbook | 24 | 2002–2025 | 10 | 398 |  |
-| `marzes_in_figures` | Marzes of the Republic of Armenia and Yerevan city in figures | annual | handbook | 24 | 2000–2025 | 10 | 597 |  |
+| `marzes_in_figures` | Marzes of the Republic of Armenia and Yerevan city in figures | annual | handbook | 24 | 2000–2025 | 10 | 597 | [`marzes_in_figures`](../../series/marzes_in_figures/README.en.md) |
 | `labour_market` | Labour market in Armenia | annual | handbook | 23 | 2004–2025 | 2 | 443 |  |
 | `women_men` | Women and men in Armenia | annual | handbook | 23 | 2000–2025 | 8 | 360 |  |
 | `demographic_handbook` | The demographic handbook of Armenia | annual | handbook | 22 | 2005–2025 | 1 | 257 |  |
@@ -47,6 +47,96 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `agriculture` | Agriculture in the Republic of Armenia | irregular | handbook | 4 | 2001–2016 | 1 | 0 |  |
 | `industry_handbook` | Industry of the Republic of Armenia | irregular | handbook | 4 | 1999–2014 | 1 | 0 |  |
 | `trade_services` | Trade and services of the Republic of Armenia | irregular | handbook | 3 | 2007–2017 | 1 | 0 |  |
+| `population_census` | Results of the population census of the Republic of Armenia | irregular | census | 2 | 2013–2023 | 1 | 0 | [`population_census`](../../series/population_census/README.en.md) |
 | `sbs` | Structural business statistics in the Republic of Armenia | annual | handbook | 2 | 2025–2025 | 0 | 0 |  |
 
 ¹ Table templates found in at least 3 issues (primary format only).
+
+<a id="territories"></a>
+
+## Territories
+
+Data on cities, communities and regions are spread over many series, each with its own spelling
+of the names (`ք. Արտաշատ`, `ք.Արտաշատ (մարզկենտրոն)`, `Ալավերդի համայնք[1]`, `Արագածոտնի մարզ3`,
+`t.Ashtarak`). The territorial reference [`series/territories.toml`](../../series/territories.toml)
+gives every territory one code; `armstat territories` (also run at the end of `armstat series`)
+links the series databases to it and collects their values in `data/territories.duckdb`.
+
+Codes: `AM` (the country), `AM-<marz>` ([ISO 3166-2:AM](https://en.wikipedia.org/wiki/ISO_3166-2:AM):
+`AM-ER` Yerevan, `AM-AG` Aragatsotn, ...), then `<marz>.<type>.<name>`: `AM-AG.city.ashtarak`
+(the city), `AM-AG.community.ashtarak` (the enlarged community), `AM-AG.region.ashtarak` (the
+pre-reform region), `AM-ER.district.kentron` (a district of Yerevan). The city slugs are those of
+the `city` dimension of `cpi`. A city has its `community_code` and `region_code`.
+
+How names are matched (`armstat.territories`): footnote marks (`[1]`, `3`, `*`), notes in
+parentheses (`(մարզկենտրոն)`, `(marz centre)`) and `որից՝` / `including:` are dropped; `ք.`,
+`c.`, `t.`, `town` mark a city, `մարզ` a marz, `համայնք` / `community` a community,
+`տարածաշրջան` / `district` a region; Armenian genitive forms (`Աշտարակի`, `Ալավերդու`,
+`Ամասիայի`) are generated; upper-case `ԵՎ` = `և`. A bare name is a marz first (`Արարատ`), a city
+in tables of cities. Rows "rural settlements" / "գյուղեր" under a marz or a community are its
+rural part (`area = 'rural'`); columns "urban" / "rural" give `area` too.
+
+What is linked:
+
+| Database | Territory dimension | Linked |
+|---|---|---|
+| `population` | `item` (row labels) | country, marzes, Yerevan districts, 46 cities, 37 regions, 70 communities (from 1 January 2023); `variable` gives the area |
+| `population_census` | `territory` (codes) | census 2022 tables 1.1.1 / 1.1.2: present and permanent population by sex, communities with their cities and rural settlements, as of 10.10.2001, 12.10.2011 and 13.10.2022 (2022 boundaries) |
+| `marzes_in_figures` | `territory` (codes) | cities: permanent population as of 1 January, average market price of 1 m² of apartments, street gas network and gasified dwellings; districts of Yerevan (prices) |
+| `housing` | `territory` (codes) | marzes with their urban and rural parts and cities: housing stock, apartments of multi-apartment buildings, detached houses, gas network and gasified dwellings, apartment prices |
+| `cpi` | `city` | the observed cities |
+| `sv` and other generic bulletins | `item` | rows that are territories |
+
+Every linked series database has a table `territory_map` (dimension value -> territory code or
+area) and a view `v_territory_values` (territory_code x area x period x value).
+`data/territories.duckdb` has the reference (`territories`, `territory_names`), all links
+(`territory_links`), all linked values (`territory_values`) and the view `v_population`: the
+population of every territory from every source, in persons. The population of a community in all
+sources is one query:
+
+```sql
+-- duckdb data/territories.duckdb
+SELECT date, source, population, sex, area, value
+FROM v_population
+WHERE territory_code = 'AM-LO.community.alaverdi'
+ORDER BY date, source;
+```
+
+Limitations:
+
+* Communities before the enlargement (about 900, 2016-2022) are not in the reference, and there is
+  no mapping "old communities -> new communities"; a row "X համայնք" is always the enlarged
+  community, so in tables published before the reform it may be the smaller old community. Villages
+  are not in the reference.
+* A bare name in a generic bulletin (`Արմավիր` in a table of cities of `sv`) is taken as the marz:
+  the generic `item` dimension is shared by all tables.
+* The generic period parser of the bulletins reads `Մարտունի` as March and `Նոյեմբերյան` as
+  November, so the cities Martuni and Noyemberyan are missing from `population`.
+* `marzes_in_figures` and `housing` are read by rules (`armstat.series.territorial`): selected
+  tables only, from Excel and Word files (PDF tables are skipped); values published in thousands
+  are converted (persons, m²), the published text stays in `value_text`.
+
+| Type | Name | Territories |
+|---|---|---|
+| `country` | Country | 1 |
+| `capital` | Capital (marz-level city and community) | 1 |
+| `marz` | Marz | 10 |
+| `yerevan_district` | Administrative district of Yerevan | 12 |
+| `city` | City / town | 48 |
+| `community` | Community (enlarged, after the reform) | 70 |
+| `region` | Region (pre-reform տարածաշրջան) | 37 |
+
+| Source | Linked territories | Values in `territory_values` |
+|---|---|---|
+| `agri_machinery` | 11 | 4,467 |
+| `agri_realization` | 10 | 16,835 |
+| `construction` | 49 | 5,337 |
+| `cpi` | 18 | 649,616 |
+| `crop_harvest` | 12 | 47,336 |
+| `fsp` | 12 | 69,358 |
+| `housing` | 71 | 10,259 |
+| `marzes_in_figures` | 71 | 4,621 |
+| `population_census` | 142 | 4,194 |
+| `population` | 177 | 23,662 |
+| `sv` | 128 | 1,023,088 |
+

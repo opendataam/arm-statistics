@@ -450,3 +450,117 @@ Build metadata: build time, code versions, row counts.
 | `key` | VARCHAR | Property name. |
 | `value` | VARCHAR | Property value. |
 
+## Territory layer `data/territories.duckdb`
+
+### Tables
+
+- [`territory_types`](#territories-territory_types)
+- [`territories`](#territories-territories)
+- [`territory_names`](#territories-territory_names)
+- [`territory_links`](#territories-territory_links)
+- [`territory_values`](#territories-territory_values)
+- [`build_info`](#territories-build_info)
+
+### Views
+
+- `v_population` — Population (persons) of every territory from every source - population bulletin, census 2022, marzes in figures - by kind (permanent / present), sex, area and date: one query per territory code.
+- `v_territory_coverage` — Territories with the number of linked values and periods by source.
+
+<a id="territories-territory_types"></a>
+
+### territories.territory_types
+
+Types of territories of the reference.
+
+| Column | Type | Description |
+|---|---|---|
+| `type` | VARCHAR | country \| capital \| marz \| yerevan_district \| city \| community \| region. |
+| `name_en` | VARCHAR | Name of the type in English. |
+| `name_hy` | VARCHAR | Name of the type in Armenian. |
+| `name_ru` | VARCHAR | Name of the type in Russian. |
+
+<a id="territories-territories"></a>
+
+### territories.territories
+
+The territorial reference (series/territories.toml): the country, Yerevan and the 10 marzes, the 12 districts of Yerevan, 48 other cities, 37 pre-reform regions and 70 enlarged communities.
+
+| Column | Type | Description |
+|---|---|---|
+| `territory_code` | VARCHAR | Code: AM, AM-<marz> (ISO 3166-2:AM), <marz>.<type>.<slug> (AM-AG.city.ashtarak, AM-AG.community.ashtarak, AM-AG.region.ashtarak, AM-ER.district.kentron). |
+| `type` | VARCHAR | Type of territory (see territory_types). |
+| `parent_code` | VARCHAR | Parent territory: the marz (AM-ER for the districts of Yerevan, AM for the marzes). |
+| `marz_code` | VARCHAR | The marz (or AM-ER) the territory lies in. |
+| `name_hy` | VARCHAR | Name in Armenian (nominative, without 'ք.', 'մարզ', 'համայնք'). |
+| `name_ru` | VARCHAR | Name in Russian. |
+| `name_en` | VARCHAR | Name in English. |
+| `iso_code` | VARCHAR | ISO 3166-2 code of a marz. |
+| `is_marz_center` | BOOLEAN | The city is the centre of its marz. |
+| `region_code` | VARCHAR | City: the pre-reform region (տարածաշրջան) it belonged to. |
+| `community_code` | VARCHAR | City: the enlarged community it belongs to (2022 census). |
+
+<a id="territories-territory_names"></a>
+
+### territories.territory_names
+
+All names matched to a territory: names, other spellings, Armenian genitive forms.
+
+| Column | Type | Description |
+|---|---|---|
+| `territory_code` | VARCHAR | Territory code. |
+| `name` | VARCHAR | The name as written. |
+| `lang` | VARCHAR | Language: hy, ru, en. |
+| `name_key` | VARCHAR | Comparison key (lower case, no hyphens or dots). |
+| `form` | VARCHAR | name \| alt (other spelling) \| genitive (generated). |
+
+<a id="territories-territory_links"></a>
+
+### territories.territory_links
+
+Dimension values of the series databases linked to territories (row labels, cities, codes) or to areas (columns 'urban', 'rural').
+
+| Column | Type | Description |
+|---|---|---|
+| `series_code` | VARCHAR | Series database. |
+| `dimension_code` | VARCHAR | Dimension: territory, city, item (territories); area, variable (areas). |
+| `value_code` | VARCHAR | Value code in the series database. |
+| `label` | VARCHAR | The label as published. |
+| `territory_code` | VARCHAR | Territory code (NULL for an area). |
+| `area` | VARCHAR | total \| urban \| rural for area values. |
+| `method` | VARCHAR | How the link was made: code, slug, name_hy, name_en, name. |
+
+<a id="territories-territory_values"></a>
+
+### territories.territory_values
+
+Latest values of all linked series: territory x area x indicator x period.
+
+| Column | Type | Description |
+|---|---|---|
+| `territory_code` | VARCHAR | Territory code. |
+| `area` | VARCHAR | total \| urban \| rural; NULL when the series has no area. |
+| `series_code` | VARCHAR | Source series database. |
+| `indicator_code` | VARCHAR | Indicator in the source database. |
+| `indicator_name` | VARCHAR | Indicator name (English). |
+| `ts_id` | INTEGER | Time series id in the source database. |
+| `dim_key` | VARCHAR | Dimension key of the series in the source database. |
+| `dims` | MAP(VARCHAR, VARCHAR) | Dimensions of the series (map). |
+| `unit` | VARCHAR | Unit dimension of the series (generic bulletins), else NULL: see the indicator. |
+| `period_type` | VARCHAR | Period type: month, quarter, year, date, ... |
+| `period_start` | DATE | First day of the period. |
+| `period_end` | DATE | Last day of the period (the date of a stock). |
+| `value` | DOUBLE | Value as stored in the source database. |
+| `pub_id` | INTEGER | Publication the value was taken from. |
+| `published_date` | DATE | Publication date. |
+
+<a id="territories-build_info"></a>
+
+### territories.build_info
+
+Build metadata: time, row counts, values by source.
+
+| Column | Type | Description |
+|---|---|---|
+| `key` | VARCHAR | Key. |
+| `value` | VARCHAR | Value. |
+
