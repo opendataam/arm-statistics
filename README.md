@@ -18,7 +18,11 @@ price index, industry, population, annual handbooks, …). The repository theref
   (indicator × dimensions × period → value), all releases (revisions) and the source cell of
   every value. Built so far: the consumer price index (`cpi`, monthly series from January 2009
   for ≈350 COICOP products and the observed cities) and the monthly *Socio-economic situation*
-  bulletin (`sv`, all sections, 2000–2026, generic bulletin builder).
+  bulletin (`sv`, all sections, 2000–2026, generic bulletin builder); the generic bulletin builder
+  also builds 11 other bulletins: industry (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`,
+  `ind_nace5`, `ind_size`), construction, population, food security and poverty (`fsp`) and
+  agriculture (`agri_realization`, `crop_harvest`, `agri_machinery`) — see
+  [series.md](docs/en/series.md).
 
 The pipeline collects the catalog and all files, unpacks archives, extracts text and tables from
 PDF, Word (`.doc`/`.docx`) and Excel (`.xls`/`.xlsx`) — repairing legacy Armenian (ArmSCII-8) and

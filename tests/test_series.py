@@ -136,3 +136,16 @@ def test_tables_with_months_in_rows_are_told_apart_by_title():
     assert not total.rows  # months are not row signatures
     idf = Idf([total, cars, total_2022])
     assert similarity(total, total_2022, idf) > similarity(total, cars, idf)
+
+
+def test_month_ranges_without_the_hyphen():
+    from armstat.series.phrases import find_periods
+
+    def spans(text):
+        return [(p.year, p.m1, p.m2) for p in find_periods(text)]
+
+    # PDF extraction sometimes loses the hyphen of "հունվար-սեպտեմբեր"
+    assert spans("Փաստացի հունվար սեպտեմբեր | 2019թ.")[0] == (None, 1, 9)
+    # a month with a case ending is not the start of a range: "November to October", "January to December"
+    assert spans("2021թ. | նոյեմբերը | հոկտեմբերի | նկատմամբ, | %") == [(2021, 11, 11), (None, 10, 10)]
+    assert spans("2026թ. հունվարը դեկտեմբերի նկատմամբ") == [(2026, 1, 1), (None, 12, 12)]

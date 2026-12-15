@@ -210,6 +210,12 @@ def render_statistics(lang: str, registry: Path) -> str:
         con.close()
 
 
+def _simple_bulletins() -> set[str]:
+    from .series.bulletin import SIMPLE_BULLETINS
+
+    return {b.code for b in SIMPLE_BULLETINS}
+
+
 def render_series_readme(lang: str, code: str, db: Path, registry: Path) -> str:
     con = duckdb.connect(str(db), read_only=True)
     try:
@@ -221,6 +227,8 @@ def render_series_readme(lang: str, code: str, db: Path, registry: Path) -> str:
         parts = [f"# {name} (`{code}`)", "", f"_{t('generated', lang)}_ {t('build', lang)}: {built.get('built_at')}",
                  "", t("see_spec", lang).format(code=code), ""]
         intro = SERIES_SPEC_DIR / code / f"notes.{lang}.md"
+        if not intro.exists() and code in _simple_bulletins():
+            intro = SERIES_SPEC_DIR / f"bulletin.notes.{lang}.md"  # shared notes of the generic bulletins
         if intro.exists():
             parts += [intro.read_text(encoding="utf-8").strip(), ""]
         rows = con.execute(f"""

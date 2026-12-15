@@ -28,6 +28,13 @@ def test_units():
     assert find_unit("Գրանցված դեպքերի քանակը, միավոր")[0] == "units"
     assert find_unit("ՀՀ վարչատարածքային միավորների և սեռի")[0] is None  # administrative units
     assert find_units("մլն դրամ") == ["mln_amd"]  # the compound unit hides "դրամ"
+    assert find_unit("(հազար մարդ)")[0] == "th_persons"  # "thousand" written in full
+    assert find_unit("(1 000 մարդ/person)")[0] == "th_persons"
+    assert find_unit("100 000 բնակչի հաշվով")[0] == "per_100k"
+    assert find_unit("միլիոն դրամ")[0] == "mln_amd"
+    assert find_unit("Կենցաղային ժամացույցներ հատ")[0] == "pcs"
+    assert find_unit("Ձու, մլն. հատ")[0] == "mln_pcs"
+    assert find_unit("Աղյուսակի հատված")[0] is None  # "section", not pieces
     assert title_unit("ՀՀ արտաքին առևտուրն ըստ առանձին երկրների հազ. դոլար") == "th_usd"
     assert title_unit("Աշխատողների թվաքանակը (հազ. մարդ) և միջին աշխատավարձը (դրամ)") is None  # two units
     assert title_unit("Հիվանդությունների բացարձակ և հարաբերական ցուցանիշները, միավոր") is None  # mixed
@@ -114,3 +121,100 @@ def test_parts_of_a_series_with_and_without_unit_are_joined():
     assert units[("b", 1)] == "-"
     assert ("c", 3) in units and {o.dims["unit"] for o in obs if o.dims["item"] == "c"} == {"th_t"}
     assert {o.dims["unit"] for o in obs if o.dims["item"] == "d"} == {"-", "th_t"}
+
+
+def test_bilingual_labels_are_split_into_armenian_and_english():
+    from armstat.series.bulletin import split_bilingual
+
+    assert split_bilingual("Աղքատության մակարդակը, % Poverty incidence, %") == (
+        "Աղքատության մակարդակը, %", "Poverty incidence, %")
+    assert split_bilingual("Կոտայք Kotayk") == ("Կոտայք", "Kotayk")
+    # header levels one by one; a level of numbers belongs to both languages
+    assert split_bilingual("Բերքատվությունը (ց/հա)** Yield (centner/hectare)** | 2016") == (
+        "Բերքատվությունը (ց/հա)** | 2016", "Yield (centner/hectare)** | 2016")
+    assert split_bilingual("նախորդ տարին=100.0 | previous year=100.0 | 2021") == (
+        "նախորդ տարին=100.0 | 2021", "previous year=100.0 | 2021")
+    # footnote numbers stay with their word, Roman numerals are not English words
+    assert split_bilingual("Արտահա-նում 1 Export 1") == ("Արտահա-նում 1", "Export 1")
+    assert split_bilingual("2026 I եռ./qrtr 1") == ("2026 I եռ.", "qrtr 1")
+    assert split_bilingual("Սպառումը | կկալ/օրkcal/day") == ("Սպառումը | կկալ/օր", "kcal/day")
+    # an English label keeps its text as the Armenian part (it still needs a key)
+    assert split_bilingual("Structure of expenditures %-ով in %")[0] == "Structure of expenditures %-ով in %"
+    assert split_bilingual("Արարատ") == ("Արարատ", None)
+
+
+def _table(**kw):
+    return {"table_id": 1, "pub_id": 1, "text_script": "hy", **kw}
+
+
+def test_every_issue_gives_its_values_in_one_script():
+    from armstat.series.bulletin import FspBuilder
+
+    b = FspBuilder()
+    tables = [_table(table_id=1, pub_id=1, text_script="hy"), _table(table_id=2, pub_id=1, text_script="mixed"),
+              _table(table_id=3, pub_id=2, text_script="mixed")]
+    assert [t["table_id"] for t in b._one_script_per_issue(tables)] == [1, 3]
+    assert b.stats["tables_other_script_skipped"] == 1
+    assert {i.frequency for i in b.indicators} == {"quarterly"}  # from series.toml
+
+
+def test_bilingual_tables_give_english_names():
+    from armstat.series.bulletin import CropHarvestBuilder
+
+    b = CropHarvestBuilder()
+    b.section_names = {}
+    t = {"table_id": 1, "title": "Համախառն բերքը, տոննա Gross harvest, tonnes", "caption": None, "unit": None,
+         "header_text": None, "row_labels": None, "period_end": date(2025, 12, 31), "period_start": date(2025, 1, 1),
+         "period_type": "year", "section": "-", "pub_id": 1, "sha256": "x", "sheet_name": "Sheet1", "table_no": 1}
+    b._split_table_labels(t)
+    obs = _obs([(1200.0,), (800.0,)], ["Արագածոտն Aragatsotn", "Արարատ"], 5, ["Ցորեն Wheat | 2025"])
+    obs[1]["row_label_alt"] = "Ararat"
+    for o in obs:
+        o.setdefault("row_label_alt", None)
+        b._split_cell_labels(o)
+    out = list(b._table(t, Group(uid=1, section="-", code="-.test"), obs, None, None))
+    assert {o.dims["unit"] for o in out} == {"t"}
+    items = {v.name_hy: v.name_en for v in b.dim_values["item"].values()}
+    assert items == {"Արագածոտն": "Aragatsotn", "Արարատ": "Ararat"}
+    assert [v.name_en for v in b.dim_values["variable"].values()] == ["wheat"]  # names of variables are lower case
+    assert b.dim_values["table"]["-.test"].name_en == "Gross harvest, tonnes"
+
+
+def test_snapshot_issues_give_values_as_of_their_date():
+    from armstat.series.bulletin import PopulationBuilder
+
+    b = PopulationBuilder()
+    b.section_names = {}
+    t = {"table_id": 1, "title": "ՀՀ մշտական բնակչության թվաքանակը 2026թ. հունվարի 1-ի դրությամբ (մարդ)",
+         "caption": None, "unit": None, "period_end": date(2026, 1, 1), "period_start": date(2026, 1, 1),
+         "period_type": "date", "section": "-", "pub_id": 1, "sha256": "x", "sheet_name": None, "table_no": 1}
+    # a word hyphenated over two header rows is one variable ("Ընդա- | մենը" = "Ընդամենը" = total)
+    obs = list(b._table(t, Group(uid=1, section="-", code="-.test"),
+                        _obs([(2990500.0, 1909300.0)], ["Հայաստանի Հանրապետություն"], 5,
+                             ["Ընդա- | մենը", "Քաղաք"]), None, None))
+    assert {(o.period_type, o.period_start, o.period_end) for o in obs} == {("date", date(2026, 1, 1),
+                                                                            date(2026, 1, 1))}
+    assert {o.indicator for o in obs} == {"value"}
+    assert {b.dim_values["variable"].get(o.dims["variable"], None) is None for o in obs} == {True, False}
+    assert any(o.dims["variable"] == "-" for o in obs)  # "total" has no variable of its own
+
+
+def test_tables_without_a_title_are_named_after_the_sheet_or_the_publication():
+    from armstat.series.bulletin import IndNace2Builder
+
+    pub = {"pub_title_hy": "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշները, 2026թ. հունվար-օգոստոս",
+           "pub_title_en": "Main Indicators of Industrial Organizations, January-August 2026 (in Armenian)"}
+    assert IndNace2Builder._fallback_table_names({"sheet_name": "Sheet1", **pub}) == (
+        "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշները", "Main Indicators of Industrial Organizations")
+    assert IndNace2Builder._fallback_table_names({"sheet_name": "Աղյուսակ 3", "text_script": "hy", **pub}) == (
+        "Աղյուսակ 3", None)
+
+
+def test_labels_left_in_legacy_armenian_fonts_are_decoded():
+    from armstat.series.bulletin import repair_armscii
+
+    assert repair_armscii("10. ÎáõÉïÇí³ïáñÝ»ñ") == "10. Կուլտիվատորներ"
+    assert repair_armscii("Ð³Û³ëï³ÝÇ Ð³Ýñ³å»ïáõÃÛáõÝ | 2007") == "Հայաստանի Հանրապետություն | 2007"
+    assert repair_armscii("Ընդամենը | ÁÝ¹³Ù»ÝÁ") == "Ընդամենը | ընդամենը"  # level by level
+    for text in ("100 m²", "Café crème", "Արագածոտն", "Total in RA"):
+        assert repair_armscii(text) == text

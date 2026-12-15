@@ -134,8 +134,11 @@ versioned, `git diff data/catalog` shows exactly which publications and links ch
    (`ctx.tables()`, `ctx.staging_observations()`) and yields `Obs` records (indicator, dimension
    values, period, value, release, source cell). `cpi.py` is the reference implementation.
    For a periodic bulletin start with the generic builder: `class XBuilder(BulletinBuilder):
-   code = "x"` gives a working database at once (as for `sv`); write a specific builder only
-   when the domain semantics (classifications, measures) should be modelled explicitly.
+   code = "x"` gives a working database at once (as for `sv`); for a bulletin whose file names
+   carry no section codes, or that is published as bilingual Armenian-English workbooks, subclass
+   `SimpleBulletinBuilder` instead (as for `ind_nace2`, `fsp`, `population`; the shared notes are
+   `series/bulletin.notes.<lang>.md`). Write a specific builder only when the domain semantics
+   (classifications, measures) should be modelled explicitly.
 3. Register the builder in `_builders()` (`series/build.py`), set `series_db = true` in
    `series/series.toml`, put crosswalks and `notes.<lang>.md` into `series/<code>/`.
 4. Run `armstat series <code>` and `armstat docs`; check `v_revisions` and consistency

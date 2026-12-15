@@ -7,16 +7,16 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | Code | Name | Frequency | Kind | Publications | Years | With Excel | Recurring tables¹ | Database |
 |---|---|---|---|---|---|---|---|---|
 | `sv` | Socio-economic situation of the Republic of Armenia | monthly | bulletin | 323 | 2000–2026 | 137 | 9,762 | [`sv`](../../series/sv/README.en.md) |
-| `ind_commodities` | Output of main commodities in industrial organizations (in kind) | monthly | bulletin | 281 | 2002–2026 | 121 | 34 |  |
+| `ind_commodities` | Output of main commodities in industrial organizations (in kind) | monthly | bulletin | 281 | 2002–2026 | 121 | 34 | [`ind_commodities`](../../series/ind_commodities/README.en.md) |
 | `cpi` | Consumer price index in the Republic of Armenia | monthly | bulletin | 266 | 2000–2026 | 129 | 232 | [`cpi`](../../series/cpi/README.en.md) |
-| `ind_nace2` | Main indicators of industrial organizations by economic activity (2-digit) | monthly | bulletin | 210 | 2002–2026 | 36 | 44 |  |
-| `ind_nace2_marz` | Main indicators of industrial organizations by economic activity (2-digit), by marzes | semiannual | bulletin | 95 | 2002–2026 | 9 | 132 |  |
-| `fsp` | Food security and poverty | quarterly | bulletin | 94 | 2002–2026 | 18 | 479 |  |
-| `population` | Number of permanent population of the Republic of Armenia | quarterly | bulletin | 88 | 2005–2026 | 43 | 36 |  |
-| `ind_size` | Main indicators of industrial organizations by size (number of employees) | annual | bulletin | 80 | 2002–2026 | 5 | 38 |  |
-| `construction` | Construction in the Republic of Armenia | monthly | bulletin | 79 | 2001–2026 | 37 | 31 |  |
+| `ind_nace2` | Main indicators of industrial organizations by economic activity (2-digit) | monthly | bulletin | 210 | 2002–2026 | 36 | 44 | [`ind_nace2`](../../series/ind_nace2/README.en.md) |
+| `ind_nace2_marz` | Main indicators of industrial organizations by economic activity (2-digit), by marzes | semiannual | bulletin | 95 | 2002–2026 | 9 | 132 | [`ind_nace2_marz`](../../series/ind_nace2_marz/README.en.md) |
+| `fsp` | Food security and poverty | quarterly | bulletin | 94 | 2002–2026 | 18 | 479 | [`fsp`](../../series/fsp/README.en.md) |
+| `population` | Number of permanent population of the Republic of Armenia | quarterly | bulletin | 88 | 2005–2026 | 43 | 36 | [`population`](../../series/population/README.en.md) |
+| `ind_size` | Main indicators of industrial organizations by size (number of employees) | annual | bulletin | 80 | 2002–2026 | 5 | 38 | [`ind_size`](../../series/ind_size/README.en.md) |
+| `construction` | Construction in the Republic of Armenia | monthly | bulletin | 79 | 2001–2026 | 37 | 31 | [`construction`](../../series/construction/README.en.md) |
 | `other` | Other publications | irregular | other | 75 | 1999–2023 | 1 | 13 |  |
-| `ind_nace5` | Main indicators of industrial organizations by economic activity (5-digit) | quarterly | bulletin | 64 | 2002–2026 | 17 | 16 |  |
+| `ind_nace5` | Main indicators of industrial organizations by economic activity (5-digit) | quarterly | bulletin | 64 | 2002–2026 | 17 | 16 | [`ind_nace5`](../../series/ind_nace5/README.en.md) |
 | `foreign_trade` | Foreign trade of the Republic of Armenia | monthly | bulletin | 55 | 2001–2018 | 10 | 109 |  |
 | `external_sector` | Balance of payments and foreign accounts of the Republic of Armenia | annual | handbook | 29 | 2001–2017 | 0 | 35 |  |
 | `national_accounts` | National accounts of Armenia | annual | handbook | 28 | 1997–2025 | 10 | 271 |  |
@@ -33,10 +33,10 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `women_men` | Women and men in Armenia | annual | handbook | 23 | 2000–2025 | 8 | 360 |  |
 | `demographic_handbook` | The demographic handbook of Armenia | annual | handbook | 22 | 2005–2025 | 1 | 257 |  |
 | `livestock_census` | Sum totals of exhaustive livestock census | annual | census | 22 | 2006–2026 | 12 | 8 |  |
-| `agri_realization` | Realization (use) of agricultural product by individual (peasant) farms | annual | bulletin | 21 | 2006–2026 | 11 | 25 |  |
-| `crop_harvest` | Sown areas, gross harvest and average yield of agricultural crops | annual | bulletin | 21 | 2006–2026 | 10 | 104 |  |
+| `agri_realization` | Realization (use) of agricultural product by individual (peasant) farms | annual | bulletin | 21 | 2006–2026 | 11 | 25 | [`agri_realization`](../../series/agri_realization/README.en.md) |
+| `crop_harvest` | Sown areas, gross harvest and average yield of agricultural crops | annual | bulletin | 21 | 2006–2026 | 10 | 104 | [`crop_harvest`](../../series/crop_harvest/README.en.md) |
 | `sown_area_census` | Sum totals of census of sown area under agricultural crops | annual | census | 21 | 2006–2026 | 12 | 8 |  |
-| `agri_machinery` | Availability and working order of agricultural machinery | annual | bulletin | 13 | 2006–2018 | 3 | 15 |  |
+| `agri_machinery` | Availability and working order of agricultural machinery | annual | bulletin | 13 | 2006–2018 | 3 | 15 | [`agri_machinery`](../../series/agri_machinery/README.en.md) |
 | `agri_census_2014` | Main results of the 2014 agricultural census of the Republic of Armenia | irregular | census | 12 | 2016–2016 | 12 | 11 |  |
 | `dhs` | Armenia demographic and health survey | irregular | survey | 11 | 2000–2017 | 0 | 2 |  |
 | `environmental_statistics` | Environmental statistics of Armenia | annual | handbook | 9 | 2013–2021 | 6 | 47 |  |

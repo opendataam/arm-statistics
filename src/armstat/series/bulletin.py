@@ -22,22 +22,25 @@ published (``pct_*`` indicators are "percent of the reference period", i.e. 105.
 
 from __future__ import annotations
 
+import calendar
 import hashlib
 import logging
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import date
 from functools import lru_cache
 from statistics import median
 
+from ..extract.textfix import decode_armscii
 from .align import Candidates, TableCells, align_table
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
 from .labels import normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
-from .registry import file_section
+from .registry import file_section, load_series, sheet_key
 
 log = logging.getLogger(__name__)
 
@@ -61,38 +64,48 @@ _MEASURE_WORDS_RE = re.compile(r"%-?ով|նկատմամբ|համեմատ(?:ու�
                                r"նախորդ\s*տարվա\s*համապատասխան\s*\w*|նախորդ\s*\w+|ընդամենի|"
                                r"соответствующ\w*\s*\w*|предыдущ\w*\s*\w*", re.I)
 
+_EN_MEASURE_WORDS_RE = re.compile(r"\bin\s*%(?:\s*(?:to|of|over))?|\bas\s*%\s*of\b|%|"
+                                  r"\b(?:the\s+)?(?:same|corresponding)\s+period\s+of\s+(?:the\s+)?previous\s+year\b|"
+                                  r"\b(?:the\s+)?previous\s+(?:year|month|period|quarter)\b", re.I)
+
+_HEADER_HYPHEN_RE = re.compile(r"(?<=[\u0531-\u0587а-яё])[-\u00ad]\s*\|\s*(?=[\u0531-\u0587а-яё])")
+
 _HY_END = r"(?![Ա-և])"  # end of an Armenian word: "դրամ" but not "դրամական" (monetary)
 
 UNITS = [  # (regex, code, hy, ru, en); compound units before the simple ones they contain
-    (r"մլրդ\.?\s*(?:ՀՀ\s*)?դրամ|млрд\.?\s*драм", "bln_amd", "մլրդ դրամ", "млрд драмов", "billion drams"),
-    (r"մլն\.?\s*(?:ՀՀ\s*)?դրամ|млн\.?\s*драм", "mln_amd", "մլն դրամ", "млн драмов", "million drams"),
-    (r"հազ\.?\s*(?:ՀՀ\s*)?դրամ|тыс\.?\s*драм", "th_amd", "հազ. դրամ", "тыс. драмов", "thousand drams"),
+    (r"(?:մլրդ|միլիարդ)\.?\s*(?:ՀՀ\s*)?դրամ|(?:млрд|миллиард\w*)\.?\s*драм", "bln_amd", "մլրդ դրամ", "млрд драмов", "billion drams"),
+    (r"(?:մլն|միլիոն)\.?\s*(?:ՀՀ\s*)?դրամ|(?:млн|миллион\w*)\.?\s*драм", "mln_amd", "մլն դրամ", "млн драмов", "million drams"),
+    (r"(?:հազ(?:ար)?\.?|(?<!\d)1\s?000)\s*(?:ՀՀ\s*)?դրամ|тыс(?:яч\w*)?\.?\s*драм", "th_amd", "հազ. դրամ", "тыс. драмов", "thousand drams"),
     (rf"(?<![\w.])դրամ(?:ով|ի|ը|ից)?{_HY_END}|(?<![\w.])драм", "amd", "դրամ", "драмов", "drams"),
-    (r"մլրդ\.?\s*(?:ԱՄՆ\s*)?դոլար|млрд\.?\s*(?:долл|\$)", "bln_usd", "մլրդ ԱՄՆ դոլար", "млрд долл. США",
+    (r"(?:մլրդ|միլիարդ)\.?\s*(?:ԱՄՆ\s*)?դոլար|(?:млрд|миллиард\w*)\.?\s*(?:долл|\$)", "bln_usd", "մլրդ ԱՄՆ դոլար", "млрд долл. США",
      "billion US dollars"),
-    (r"մլն\.?\s*(?:ԱՄՆ\s*)?դոլար|млн\.?\s*(?:долл|\$)", "mln_usd", "մլն ԱՄՆ դոլար", "млн долл. США",
+    (r"(?:մլն|միլիոն)\.?\s*(?:ԱՄՆ\s*)?դոլար|(?:млн|миллион\w*)\.?\s*(?:долл|\$)", "mln_usd", "մլն ԱՄՆ դոլար", "млн долл. США",
      "million US dollars"),
-    (r"հազ\.?\s*(?:ԱՄՆ\s*)?դոլար|тыс\.?\s*долл", "th_usd", "հազ. ԱՄՆ դոլար", "тыс. долл. США",
+    (r"հազ(?:ար)?\.?\s*(?:ԱՄՆ\s*)?դոլար|тыс(?:яч\w*)?\.?\s*долл", "th_usd", "հազ. ԱՄՆ դոլար", "тыс. долл. США",
      "thousand US dollars"),
-    (r"մլն\.?\s*(?:տոննա|տ)\.?\s*[-.]?\s*կմ|млн\.?\s*т(?:онно)?\.?\s*[-.]?\s*км", "mln_tkm", "մլն տոննա-կմ",
+    (r"(?:մլն|միլիոն)\.?\s*(?:տոննա|տ)\.?\s*[-.]?\s*կմ|(?:млн|миллион\w*)\.?\s*т(?:онно)?\.?\s*[-.]?\s*км", "mln_tkm", "մլն տոննա-կմ",
      "млн тонно-км", "million tonne-km"),
-    (r"մլն\.?\s*ուղևոր\w*\.?\s*[-.]?\s*կմ|млн\.?\s*пасс\w*\.?\s*[-.]?\s*км", "mln_pkm", "մլն ուղևոր-կմ",
+    (r"(?:մլն|միլիոն)\.?\s*ուղևոր\w*\.?\s*[-.]?\s*կմ|(?:млн|миллион\w*)\.?\s*пасс\w*\.?\s*[-.]?\s*км", "mln_pkm", "մլն ուղևոր-կմ",
      "млн пассажиро-км", "million passenger-km"),
-    (r"հազ\.?\s*ուղևոր|тыс\.?\s*пассаж", "th_passengers", "հազ. ուղևոր", "тыс. пассажиров",
+    (r"հազ(?:ար)?\.?\s*ուղևոր|тыс(?:яч\w*)?\.?\s*пассаж", "th_passengers", "հազ. ուղևոր", "тыс. пассажиров",
      "thousand passengers"),
-    (r"հազ\.?\s*տոննա|тыс\.?\s*тонн", "th_t", "հազ. տոննա", "тыс. тонн", "thousand tonnes"),
+    (r"(?:հազ(?:ար)?\.?|(?<!\d)1\s?000)\s*տոննա|тыс(?:яч\w*)?\.?\s*тонн", "th_t", "հազ. տոննա", "тыс. тонн", "thousand tonnes"),
     (rf"(?<![\w.])տոննա(?:ով|յի|ն)?{_HY_END}(?!\s*-)|(?<![\w.])тонн(?![\w-])", "t", "տոննա", "тонн", "tonnes"),
-    (r"հազ\.?\s*մարդ|тыс\.?\s*человек", "th_persons", "հազ. մարդ", "тыс. человек", "thousand persons"),
+    (r"(?:հազ(?:ար)?\.?|(?<!\d)1\s?000)\s*մարդ|тыс(?:яч\w*)?\.?\s*человек", "th_persons", "հազ. մարդ", "тыс. человек", "thousand persons"),
     (rf"(?<![\w.])մարդ(?:ու|իկ|կանց|ը)?{_HY_END}|(?<![\w.])человек", "persons", "մարդ", "человек", "persons"),
-    (r"մլն\.?\s*կվտ|млн\.?\s*квт", "mln_kwh", "մլն կՎտ·ժ", "млн кВт·ч", "million kWh"),
-    (r"հազ\.?\s*քառ\.?\s*մ|тыс\.?\s*кв\.?\s*м", "th_m2", "հազ. քառ. մ", "тыс. кв. м", "thousand square metres"),
-    (r"մլն\.?\s*(?:խոր\.?\s*մ|մ3|մ³)|млн\.?\s*(?:куб\.?\s*м|м3|м³)", "mln_m3", "մլն խոր. մ", "млн куб. м",
+    (r"(?:մլն|միլիոն)\.?\s*կվտ|(?:млн|миллион\w*)\.?\s*квт", "mln_kwh", "մլն կՎտ·ժ", "млн кВт·ч", "million kWh"),
+    (r"հազ(?:ար)?\.?\s*քառ\.?\s*մ|тыс(?:яч\w*)?\.?\s*кв\.?\s*м", "th_m2", "հազ. քառ. մ", "тыс. кв. м", "thousand square metres"),
+    (r"(?:մլն|միլիոն)\.?\s*(?:խոր\.?\s*մ|մ3|մ³)|(?:млн|миллион\w*)\.?\s*(?:куб\.?\s*м|м3|м³)", "mln_m3", "մլն խոր. մ", "млн куб. м",
      "million cubic metres"),
-    (r"հազ\.?\s*(?:խոր\.?\s*մ|մ3|մ³)|тыс\.?\s*(?:куб\.?\s*м|м3|м³)", "th_m3", "հազ. խոր. մ", "тыс. куб. м",
+    (r"հազ(?:ար)?\.?\s*(?:խոր\.?\s*մ|մ3|մ³)|тыс(?:яч\w*)?\.?\s*(?:куб\.?\s*м|м3|м³)", "th_m3", "հազ. խոր. մ", "тыс. куб. м",
      "thousand cubic metres"),
-    (rf"հազ\.?\s*հա{_HY_END}|тыс\.?\s*га(?![а-я])", "th_ha", "հազ. հա", "тыс. га", "thousand hectares"),
+    (rf"հազ(?:ար)?\.?\s*հա{_HY_END}|тыс(?:яч\w*)?\.?\s*га(?![а-я])", "th_ha", "հազ. հա", "тыс. га", "thousand hectares"),
     (rf"(?<![\w.])հա{_HY_END}(?!\.)|(?<![\w.])га(?![а-я.])", "ha", "հա", "га", "hectares"),
-    (r"հազ\.?\s*գլուխ|тыс\.?\s*голов", "th_heads", "հազ. գլուխ", "тыс. голов", "thousand heads"),
+    (r"հազ(?:ար)?\.?\s*գլուխ|тыс(?:яч\w*)?\.?\s*голов", "th_heads", "հազ. գլուխ", "тыс. голов", "thousand heads"),
+    (rf"(?:մլն|միլիոն)\.?\s*հատ{_HY_END}|(?:млн|миллион\w*)\.?\s*шт", "mln_pcs", "մլն հատ", "млн штук",
+     "million pieces"),
+    (rf"հազ(?:ար)?\.?\s*հատ{_HY_END}|тыс(?:яч\w*)?\.?\s*шт", "th_pcs", "հազ. հատ", "тыс. штук", "thousand pieces"),
+    (rf"(?<![\w.])հատ{_HY_END}|(?<![\w.])шт(?:ук)?(?![а-я])", "pcs", "հատ", "штук", "pieces"),
     (r"100\s*000\s*բնակչ|на\s*100\s*000\s*(?:человек|населения|жителей)", "per_100k", "100 000 բնակչի հաշվով",
      "на 100 000 человек населения", "per 100,000 population"),
     (r"(?<!\d)1\s?000\s*բնակչ|на\s*1\s?000\s*(?:человек|населения|жителей)", "per_1000",
@@ -182,6 +195,111 @@ def loose_key(text: str | None, drop_code: bool = False, stopwords: bool = False
     return "".join(out)
 
 
+_HY_LETTER_RE = re.compile(r"[Ա-Ֆա-և]")
+_LATIN_LETTER_RE = re.compile(r"[A-Za-z]")
+_CYRILLIC_LETTER_RE = re.compile(r"[А-Яа-яЁё]")
+_ROMAN_TOKEN_RE = re.compile(r"^[(\[]?(?:XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)[.)\],;:]*$")
+# a token with letters of both scripts ("եռ./qrtr", "կկալ/օրkcal/day") is cut into runs
+_SCRIPT_RUN_RE = re.compile(r"[Ա-և՚-՟]+[^\sA-Za-zԱ-և]*|"
+                            r"[A-Za-z]+[^\sA-Za-zԱ-և]*|[^\sA-Za-zԱ-և]+")
+
+
+def _token_lang(token: str) -> str | None:
+    if _HY_LETTER_RE.search(token):
+        return "hy"
+    if _CYRILLIC_LETTER_RE.search(token):
+        return "ru"
+    if _LATIN_LETTER_RE.search(token) and not _ROMAN_TOKEN_RE.match(token):
+        return "en"
+    return None  # numbers, punctuation, Roman numerals
+
+
+def _split_level(text: str) -> tuple[str, str]:
+    tokens: list[str] = []
+    for tok in text.split():
+        if _HY_LETTER_RE.search(tok) and _LATIN_LETTER_RE.search(tok):
+            # "կկալ/օրkcal/day" -> "կկալ/օր", "kcal/day": runs of one script stay together
+            runs: list[list] = []
+            for run in _SCRIPT_RUN_RE.findall(tok):
+                lang = _token_lang(run)
+                if runs and (lang is None or lang == runs[-1][0]):
+                    runs[-1][1] += run
+                else:
+                    runs.append([lang, run])
+            tokens += [run.rstrip("/") or run for _lang, run in runs]
+        else:
+            tokens.append(tok)
+    langs = [_token_lang(tok) for tok in tokens]
+    if not any(langs):
+        return text, text  # "2021", "I", "100.0": both languages
+    # numbers and punctuation go with the preceding word ("Export 1", "մակարդակը, %"); leading ones
+    # with the first word
+    current = next(lang for lang in langs if lang)
+    out: dict[str, list[str]] = {"hy": [], "en": [], "ru": []}
+    for tok, lang in zip(tokens, langs, strict=True):
+        current = lang or current
+        if tok != "/":
+            out[current].append(tok)
+    return " ".join(out["hy"]), " ".join(out["en"])
+
+
+@lru_cache(maxsize=500_000)
+def split_bilingual(text: str | None) -> tuple[str | None, str | None]:
+    """Armenian and English parts of a label of a bilingual (Armenian-English) table.
+
+    ``"Աղքատության մակարդակը, % Poverty incidence, %"`` -> ``("Աղքատության մակարդակը, %",
+    "Poverty incidence, %")``. Levels of a heading (``"a | b"``) are split one by one: a level
+    without Armenian words is left out of the Armenian part, a level of numbers belongs to both.
+    A label without Armenian words keeps its text as the Armenian part, so that it still has a key.
+    """
+    if not text or not _LATIN_LETTER_RE.search(text):
+        return text, None
+    hy_parts, en_parts = [], []
+    for level in text.split("|"):
+        level = level.strip()
+        if not level:
+            continue
+        hy, en = _split_level(level)
+        if hy:
+            hy_parts.append(hy)
+        if en:
+            en_parts.append(en)
+    hy_text = " | ".join(hy_parts)
+    en_text = " | ".join(en_parts)
+    n_hy, n_en = len(_HY_LETTER_RE.findall(hy_text)), len(_LATIN_LETTER_RE.findall(en_text))
+    if n_hy == 0 or (n_hy < 3 and n_en > 3 * n_hy):  # an English label ("Structure ... %-ով in %")
+        hy_text = text
+    return hy_text, (en_text if _LATIN_LETTER_RE.search(en_text) else None)
+
+
+_LATIN1_HIGH_RE = re.compile(r"[\u00b2-\u00fd]")
+
+
+@lru_cache(maxsize=500_000)
+def repair_armscii(text: str | None) -> str | None:
+    """Decode words of old PDF and Word files in legacy Armenian fonts that extraction left as
+    Latin-1 ("10. ÎáõÉïÇí³ïáñÝ»ñ" -> "10. Կուլտիվատորներ", also spaced letters "ñ Ï ñ ÛÇ").
+
+    A level of a heading is repaired when it has no Armenian or Cyrillic letters and at least two
+    characters of the ArmSCII range; within it, a word is decoded when at least half of its letters
+    are in that range ("m²" alone is left alone).
+    """
+    if not text or not _LATIN1_HIGH_RE.search(text):
+        return text
+    levels = []
+    for level in text.split(" | "):
+        if (len(_LATIN1_HIGH_RE.findall(level)) >= 2 and not _HY_LETTER_RE.search(level)
+                and not _CYRILLIC_LETTER_RE.search(level)):
+            words = []
+            for w in level.split(" "):
+                high = len(_LATIN1_HIGH_RE.findall(w))
+                letters = sum(1 for c in w if c.isalpha() and not _LATIN1_HIGH_RE.match(c))
+                words.append(decode_armscii(w) if high and high >= letters else w)
+            level = " ".join(words)
+        levels.append(level)
+    return " | ".join(levels)
+
+
 def _roman_of(label: str) -> int | None:
     """A header level that is only a Roman numeral ("2024 | IV")."""
     for part in (label or "").split("|"):
@@ -198,9 +316,14 @@ def _code(*parts: str, n: int = 8) -> str:
 # --------------------------------------------------------------------------- builder
 
 class BulletinBuilder(SeriesBuilder):
-    """Generic builder; subclasses set ``code`` (and may override ``skip_sections``)."""
+    """Generic builder; subclasses set ``code`` (and may override the class settings below)."""
 
     skip_sections = {"00", "01", "02"}  # cover page, contents, foreword
+    # scripts of the documents whose tables give the values, by preference: every issue uses the
+    # first of them it has ("mixed" = bilingual Armenian-English tables, split by split_bilingual)
+    scripts: tuple[str, ...] = ("hy",)
+    # section code from the file name ("sv_09_26a_121.xlsx" -> "121"); otherwise one section "-"
+    sections_from_files = True
     min_similarity = 0.40  # sequential matching of consecutive issues
     stitch_similarity = 0.35  # linking groups across format changes
     batch_size = 12  # issues loaded from staging at once
@@ -283,6 +406,12 @@ class BulletinBuilder(SeriesBuilder):
         gets a note.
         """
         self.section_names: dict[str, dict] = {}
+        if not self.sections_from_files:  # one section: the whole publication
+            row = ctx.registry.execute("SELECT name_hy, name_ru, name_en FROM series WHERE series_code = ?",
+                                       [self.code]).fetchone()
+            if row:
+                self.section_names["-"] = {"name_hy": row[0], "name_ru": row[1], "name_en": row[2]}
+            return
         strip = re.compile(r"^\s*\d+(\.\d+)*\.?\s*")
         rows = ctx.registry.execute("""
                 SELECT replace(i.section_code, '.', ''), p.published_date, i.label_hy, i.label_ru, i.label_en
@@ -354,7 +483,8 @@ class BulletinBuilder(SeriesBuilder):
 
     def _collect(self, ctx: Context) -> Iterator[Obs]:
         self._load_section_names(ctx)
-        hy = [t for t in ctx.tables("t.is_primary AND d.text_script = 'hy'")]
+        scripts = ", ".join(f"'{s}'" for s in self.scripts)
+        hy = [t for t in ctx.tables(f"t.is_primary AND d.text_script IN ({scripts})")]
         ru = [t for t in ctx.tables("t.is_primary AND d.text_script = 'ru'")]
         item_sections = dict(ctx.registry.execute("""
             SELECT f.sha256, any_value(replace(i.section_code, '.', ''))
@@ -364,8 +494,15 @@ class BulletinBuilder(SeriesBuilder):
             WHERE p.series_code = ? AND i.section_code IS NOT NULL AND f.member_path = ''
             GROUP BY f.sha256""", [self.code]).fetchall())
         for t in hy + ru:
-            t["section"] = file_section(t["file_name"]) or item_sections.get(t["sha256"]) or "-"
+            t["section"] = ((file_section(t["file_name"]) or item_sections.get(t["sha256"]) or "-")
+                            if self.sections_from_files else "-")
         hy = [t for t in hy if t["section"] not in self.skip_sections and (t["n_numbers"] or 0) > 0]
+        hy = self._one_script_per_issue(hy)
+        for t in hy:
+            for f in ("title", "caption", "unit", "header_text", "row_labels"):
+                t[f] = repair_armscii(t[f])
+            if t["text_script"] == "mixed":
+                self._split_table_labels(t)
         log.info("%s: %d Armenian tables, %d Russian tables", self.code, len(hy), len(ru))
         clusters = self._cluster(hy)
         # Russian tables of the same issue and section; the matching one is found by its values
@@ -382,6 +519,12 @@ class BulletinBuilder(SeriesBuilder):
         for i in range(0, len(pubs), self.batch_size):
             batch = [t for p in pubs[i:i + self.batch_size] for t in by_pub[p]]
             rows = ctx.staging_observations(batch)
+            mixed = {t["table_id"] for t in batch if t["text_script"] == "mixed"}
+            for r in rows:
+                for f in ("row_label", "row_group", "col_label"):
+                    r[f] = repair_armscii(r[f])
+                if r["table_id"] in mixed:
+                    self._split_cell_labels(r)
             ru_batch = [rt for key in {(t["pub_id"], t["section"]) for t in batch} for rt in ru_by_section.get(key, [])]
             ru_cells: dict[int, TableCells] = {}
             if ru_batch:
@@ -408,6 +551,49 @@ class BulletinBuilder(SeriesBuilder):
         for k, v in align_stats.items():
             self.count(k, v)
         self._finalize_names()
+
+    # ------------------------------------------------------------------ scripts
+    def _one_script_per_issue(self, tables: list[dict]) -> list[dict]:
+        """Tables of the preferred script of every issue: an issue published both in Armenian and
+        in English gives its values once."""
+        rank = {s: i for i, s in enumerate(self.scripts)}
+        best: dict[int, int] = {}
+        for t in tables:
+            best[t["pub_id"]] = min(best.get(t["pub_id"], len(rank)), rank[t["text_script"]])
+        keep = [t for t in tables if rank[t["text_script"]] == best[t["pub_id"]]]
+        if len(keep) < len(tables):
+            self.count("tables_other_script_skipped", len(tables) - len(keep))
+        self.count("tables_mixed_script", sum(1 for t in keep if t["text_script"] == "mixed"))
+        return keep
+
+    @staticmethod
+    def _split_table_labels(t: dict) -> None:
+        """Bilingual table: Armenian texts for matching and parsing, the English title for names."""
+        t["title_en"] = split_bilingual(t["title"] or t["caption"])[1]
+        for f in ("title", "caption", "unit", "header_text", "row_labels"):
+            t[f] = split_bilingual(t[f])[0]
+
+    @staticmethod
+    def _split_cell_labels(r: dict) -> None:
+        r["row_label"], en = split_bilingual(r["row_label"])
+        alt = r.get("row_label_alt")
+        # an English stub on the right of the table ("Արարատ ... Ararat")
+        if alt and _LATIN_LETTER_RE.search(alt) and not _HY_LETTER_RE.search(alt):
+            en = alt
+        r["row_label_en"] = en
+        r["row_group"], r["row_group_en"] = split_bilingual(r["row_group"])
+        r["col_label"], r["col_label_en"] = split_bilingual(r["col_label"])
+
+    @staticmethod
+    def _fallback_table_names(t: dict) -> tuple[str, str | None]:
+        if sheet_key(t.get("sheet_name")):  # a meaningful sheet name ("Աղյուսակ 3", not "Sheet1")
+            return split_bilingual(t["sheet_name"]) if t.get("text_script") == "mixed" else (t["sheet_name"], None)
+
+        def no_period(x: str | None) -> str | None:
+            x = re.sub(r"\((?:in )?(?:armenian|english|russian)[^)]*\)", " ", x or "", flags=re.I)
+            return " ".join(strip_periods(x).split()).strip(" ,.-–") or None
+
+        return no_period(t.get("pub_title_hy")) or "", no_period(t.get("pub_title_en"))
 
     # ------------------------------------------------------------------ names
     def _vote(self, dim: str, code: str, name_ru: str | None) -> None:
@@ -437,11 +623,19 @@ class BulletinBuilder(SeriesBuilder):
         if pub_end is None:
             self.count("skipped_no_publication_period", len(obs))
             return
+        # a snapshot issue ("as of 1 January 2026") may name its date as a month ("2026թ. հունվար")
+        issue_end = (pub_end.replace(day=calendar.monthrange(pub_end.year, pub_end.month)[1])
+                     if t.get("period_type") == "date" else pub_end)
         title_ps = [p for p in find_periods(title) if p.year]
         table_year = title_ps[-1].year if title_ps else pub_end.year
         # names
         self.add_dim_value("section", t["section"], **self.section_names.get(t["section"], {}))
-        self.add_dim_value("table", cluster.code, name_hy=" ".join(title.split())[:300] or None,
+        name_hy, name_en = title, t.get("title_en")
+        if not name_hy and not self.sections_from_files:
+            # a sheet without a title above the table: its name, else the publication title
+            name_hy, name_en = self._fallback_table_names(t)
+        self.add_dim_value("table", cluster.code, name_hy=" ".join(name_hy.split())[:300] or None,
+                           name_en=" ".join((name_en or "").split())[:300] or None,
                            parent_code=t["section"])
         if rt:
             self._vote("table", cluster.code, " ".join((rt["title"] or rt["caption"] or "").split())[:300] or None)
@@ -502,7 +696,10 @@ class BulletinBuilder(SeriesBuilder):
                 gkey = loose_key(group, drop_code=True) if group and not find_periods(group) else ""
                 info["item"] = _code(gkey) if gkey else "-"
                 if gkey:
-                    self.add_dim_value("item", info["item"], name_hy=" ".join(group.split()))
+                    group_en = next((o.get("row_group_en") for o in obs if o["row"] == r and o.get("row_group_en")),
+                                    None)
+                    self.add_dim_value("item", info["item"], name_hy=" ".join(group.split()),
+                                       name_en=" ".join(group_en.split()) if group_en else None)
             elif measure != "level" and len(loose_key(rest, stopwords=True)) <= 3:
                 info["kind"] = "measure"
                 info["item"] = "-"
@@ -514,13 +711,17 @@ class BulletinBuilder(SeriesBuilder):
                     key += f" #{dup[key]}"
                 info["item"] = _code(key)
                 ru_name = (ru or {}).get("rows", {}).get(r) if ru else None
-                self.add_dim_value("item", info["item"], name_hy=" ".join(label.split()) or None)
+                en_name = next((o.get("row_label_en") for o in obs if o["row"] == r), None)
+                self.add_dim_value("item", info["item"], name_hy=" ".join(label.split()) or None,
+                                   name_en=" ".join(en_name.split()) if en_name else None)
                 self._vote("item", info["item"], " ".join(ru_name.split()) if ru_name else None)
             row_info[r] = info
         # per column: measure, the measure named by the unit line, unit and variable
         col_cache: dict[int, dict] = {}
         for col, (label, cps) in col_info.items():
             c_unit, rest = find_unit(label)
+            # a word hyphenated over two header rows: "Ընդա- | մենը"
+            rest = _HEADER_HYPHEN_RE.sub("", rest)
             variable = _clean(_MEASURE_WORDS_RE.sub(" ", re.sub(r"-\s+", "", strip_periods(rest))))
             col_cache[col] = {
                 "measure": self._measure(label, cps, title), "unit": c_unit, "variable": variable,
@@ -575,8 +776,11 @@ class BulletinBuilder(SeriesBuilder):
             if target.year < pub_end.year - self.max_lookback_years:
                 self.count("skipped_implausible_year")
                 continue
-            start, end = target.dates()
-            if end > pub_end:
+            if target.form == "date":  # the stock "as of" the date of a snapshot issue
+                start = end = t["period_end"]
+            else:
+                start, end = target.dates()
+            if end > issue_end:
                 self.count("skipped_after_issue_period")
                 continue
             unit = col_unit
@@ -604,7 +808,8 @@ class BulletinBuilder(SeriesBuilder):
                 rs, re_ = ref.dates()
                 ref_code = f"{rs:%Y-%m}..{re_:%Y-%m}" if rs != re_.replace(day=1) else f"{rs:%Y-%m}"
             recs.append({"o": o, "indicator": indicator, "item": item_code, "unit": unit or "-", "ref": ref_code,
-                         "kind": target.kind, "start": start, "end": end, "variable": cc["variable"],
+                         "kind": "date" if target.form == "date" else target.kind, "start": start, "end": end,
+                         "variable": cc["variable"],
                          "vkey": cc["vkey"], "vkey_full": cc["vkey_full"]})
         yield from self._emit(t, cluster, recs, ru)
 
@@ -657,7 +862,11 @@ class BulletinBuilder(SeriesBuilder):
                 ru_var = _clean(_MEASURE_WORDS_RE.sub(" ", strip_periods(find_unit(ru_col)[1]))) if ru_col else None
                 if ru_var and "#" in r["vkey"]:
                     ru_var += " #" + r["vkey"].rsplit("#", 1)[1]
-                self.add_dim_value("variable", var_code, name_hy=r["variable"] or None)
+                en_col = o.get("col_label_en")
+                en_var = _clean(_EN_MEASURE_WORDS_RE.sub(" ", strip_periods(en_col))) if en_col else None
+                if en_var and "#" in r["vkey"]:
+                    en_var += " #" + r["vkey"].rsplit("#", 1)[1]
+                self.add_dim_value("variable", var_code, name_hy=r["variable"] or None, name_en=en_var or None)
                 self._vote("variable", var_code, ru_var or None)
             if "#" in r["item"]:
                 self.add_dim_value("item", r["item"], note="repeated row label")
@@ -752,6 +961,8 @@ class BulletinBuilder(SeriesBuilder):
     @staticmethod
     def _default_target(ref: PeriodRef | None, title_ps: list[PeriodRef], pub_end: date, t: dict) -> PeriodRef:
         """Target period when the column does not name it."""
+        if t.get("period_type") == "date" and ref is None:  # a snapshot issue: the stock as of its date
+            return PeriodRef(pub_end.year, pub_end.month, pub_end.month, (0, 0), "date")
         if ref is not None and ref.year:
             length = ref.m2 - ref.m1
             m1 = max(1, pub_end.month - length)
@@ -767,3 +978,69 @@ class BulletinBuilder(SeriesBuilder):
 
 class SVBuilder(BulletinBuilder):
     code = "sv"
+
+
+class SimpleBulletinBuilder(BulletinBuilder):
+    """Bulletins without section codes in their file names ("2nish_1_06.pdf" is a 2006 issue, not
+    section 06): the whole issue is one section. Since the mid-2010s several of them are published as
+    bilingual Armenian-English workbooks, used for the issues without an Armenian version."""
+
+    scripts = ("hy", "mixed")
+    sections_from_files = False
+    skip_sections: set[str] = set()
+
+    def __init__(self) -> None:
+        super().__init__()
+        # the frequency of the indicators is the one of the series (series.toml), not monthly as in sv
+        freq = next((s["frequency"] for s in load_series() if s["code"] == self.code), None)
+        if freq:
+            self.indicators = tuple(replace(i, frequency=freq) for i in type(self).indicators)
+
+
+class IndCommoditiesBuilder(SimpleBulletinBuilder):
+    code = "ind_commodities"
+
+
+class IndNace2Builder(SimpleBulletinBuilder):
+    code = "ind_nace2"
+
+
+class IndNace2MarzBuilder(SimpleBulletinBuilder):
+    code = "ind_nace2_marz"
+
+
+class IndNace5Builder(SimpleBulletinBuilder):
+    code = "ind_nace5"
+
+
+class IndSizeBuilder(SimpleBulletinBuilder):
+    code = "ind_size"
+
+
+class FspBuilder(SimpleBulletinBuilder):
+    code = "fsp"
+
+
+class ConstructionBuilder(SimpleBulletinBuilder):
+    code = "construction"
+
+
+class PopulationBuilder(SimpleBulletinBuilder):
+    code = "population"
+
+
+class AgriRealizationBuilder(SimpleBulletinBuilder):
+    code = "agri_realization"
+
+
+class CropHarvestBuilder(SimpleBulletinBuilder):
+    code = "crop_harvest"
+
+
+class AgriMachineryBuilder(SimpleBulletinBuilder):
+    code = "agri_machinery"
+
+
+SIMPLE_BULLETINS = (IndCommoditiesBuilder, IndNace2Builder, IndNace2MarzBuilder, IndNace5Builder, IndSizeBuilder,
+                    FspBuilder, ConstructionBuilder, PopulationBuilder, AgriRealizationBuilder, CropHarvestBuilder,
+                    AgriMachineryBuilder)
