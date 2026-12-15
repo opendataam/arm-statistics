@@ -311,6 +311,7 @@ def _create_series_view(con: duckdb.DuckDBPyConnection, b: SeriesBuilder) -> Non
         dim_cols.append(f"t.dims['{d.code}'] AS {d.code}")
         dim_cols.append(f"{a}.name_en AS {d.code}_name_en")
         dim_cols.append(f"{a}.name_hy AS {d.code}_name_hy")
+        dim_cols.append(f"{a}.name_ru AS {d.code}_name_ru")
         joins.append(f"LEFT JOIN dimension_values {a} ON {a}.dimension_code = '{d.code}' "
                      f"AND {a}.value_code = t.dims['{d.code}']")
     cols = ",\n        ".join(dim_cols)

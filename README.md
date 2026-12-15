@@ -24,6 +24,24 @@ The pipeline collects the catalog and all files, unpacks archives, extracts text
 PDF, Word (`.doc`/`.docx`) and Excel (`.xls`/`.xlsx`) — repairing legacy Armenian (ArmSCII-8) and
 Cyrillic encodings — builds the registry and then the series databases.
 
+## Download the data
+
+The built databases are attached to the [releases](https://github.com/opendataam/arm-statistics/releases/latest) of this repository (they are
+too large for git):
+
+- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — DuckDB databases compressed with
+  [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, then `duckdb sv.duckdb`;
+- `<db>__<table>.parquet` — every table and view as Parquet, e.g. `sv__v_series.parquet` (latest
+  values with dimension names in Armenian, Russian and English) or `registry__publications.parquet`;
+- `SHA256SUMS` — checksums.
+
+Parquet files can be queried in place, without downloading:
+
+```sql
+SELECT period_start, value FROM 'https://github.com/opendataam/arm-statistics/releases/download/data-2026-12-15/cpi__v_series.parquet'
+WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
+```
+
 ## Quick start
 
 ```bash

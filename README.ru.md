@@ -26,6 +26,24 @@
 Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаревшие армянские (ArmSCII-8) и
 кириллические кодировки, строит реестр, а затем базы серий.
 
+## Скачать данные
+
+Собранные базы приложены к [релизам](https://github.com/opendataam/arm-statistics/releases/latest) репозитория (в git они не помещаются):
+
+- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — базы DuckDB, сжатые
+  [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, затем `duckdb sv.duckdb`;
+- `<база>__<таблица>.parquet` — каждая таблица и представление в Parquet, напр.
+  `sv__v_series.parquet` (последние значения с названиями измерений на армянском, русском и
+  английском) или `registry__publications.parquet`;
+- `SHA256SUMS` — контрольные суммы.
+
+Файлы Parquet можно читать по ссылке, не скачивая:
+
+```sql
+SELECT period_start, value FROM 'https://github.com/opendataam/arm-statistics/releases/download/data-2026-12-15/cpi__v_series.parquet'
+WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
+```
+
 ## Быстрый старт
 
 ```bash

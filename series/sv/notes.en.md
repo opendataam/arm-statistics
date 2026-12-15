@@ -14,7 +14,7 @@ identified by:
 | `table` | the same table across issues — tables of a section are matched by the similarity of titles and row labels (they differ slightly between issues and between Word and Excel versions) |
 | `item` | row of the table (economic activity, region, product, …); `-` for tables with periods in rows |
 | `variable` | what the column measures without periods and "in % to" phrases (e.g. "current prices") |
-| `unit` | unit of measure (`mln_amd`, `th_t`, `mln_usd`, …); `-` for percentages |
+| `unit` | unit of measure (`mln_amd`, `th_usd`, `units`, …); `pct` for percentages published as levels; `-` for the `pct_*` and `share` indicators and when the table states no unit |
 
 Indicators are the kind of value: `value` (level), `pct_yoy` (% of the same period of the
 previous year), `pct_prev` (% of the previous period), `pct_dec` (% of December of the previous
@@ -22,6 +22,30 @@ year), `pct_ref` (% of another reference period, dimension `reference`), `share`
 Percentages are stored as published: 105.8 means +5.8%. The period type (`month`, `ytd` =
 January to month, `quarter`, `half`, `year`) is in `observations.period_type`; a series can
 contain monthly and year-to-date values — filter by `period_type`.
+
+**Units and shares.** The unit of a level is taken from the column header, then from the unit
+line above the table ("մլն դրամ"), the row label, a group row and the table title when the title
+names exactly one unit (not for tables of "absolute and relative indicators"). When the unit line
+names a measure ("in % to the previous month", "in % to total"), the values get that indicator
+instead of `value`. In "structure" and "distribution" tables a column without a unit of its own is
+a `share` when the table is in percent or its total row equals 100; "growth rate, %" columns are
+never shares. A series whose unit is stated in some issues only is joined with its part without
+unit when the values of common periods agree (or, without common periods, their magnitudes are
+close). Shares are stored as published: the structure of deficit financing has values above 100
+and below 0.
+
+**Russian names.** The Russian file of a section does not line up with the Armenian one by
+position: about one matching table in five has another number, rows are often shifted by a title
+row. The Russian table is the one of the same issue and section that shares most values with
+the Armenian table; rows and columns are matched by their values (`src/armstat/series/align.py`),
+and the Russian name of a row, column or table is the most frequent one over all issues. Tables
+without a Russian counterpart keep `name_ru` empty. English names are not available: the bulletin
+is published in Armenian and Russian. `v_series` has `*_name_hy` and `*_name_ru` columns.
+
+**Section names.** Many sections change their subject from issue to issue (`112` is quarterly GDP
+in one issue and value added by activity in another; the social block rotates topics). The name
+of a section is its most frequent title without periods, in the three languages from the same
+issue; `dimension_values.note` marks the sections whose subject varies.
 
 **Table matching** (`src/armstat/series/matching.py`). Each table gets a signature: title words,
 row labels and column headings (as loose keys), and the sheet name when it is meaningful. Words
@@ -36,7 +60,7 @@ column text, then by column/row position, so no value is silently dropped. Quali
 `uv run python scripts/series_metrics.py sv`.
 
 **Checks.** For flow indicators with both monthly and year-to-date values, the sum of the months
-equals the year-to-date value (±0.5%) in ≈85% of ≈12,000 checks; the differences are revisions
+equals the year-to-date value (±0.5%) in ≈86% of ≈16,600 checks; the differences are revisions
 (year-to-date values of later issues include revised earlier months).
 
 **Limitations.** Matching is automatic: when a table or a row label changes substantially, a

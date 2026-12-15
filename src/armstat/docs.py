@@ -158,7 +158,7 @@ def render_series_list(lang: str, registry: Path, paths: Paths) -> str:
                       AND tt.n_primary_tables > 0 AND tt.n_publications >= 3),
                    s.series_db
             FROM series s LEFT JOIN publications p USING (series_code)
-            GROUP BY ALL ORDER BY count(p.pub_id) DESC""").fetchall()
+            GROUP BY ALL ORDER BY count(p.pub_id) DESC, s.series_code""").fetchall()
     finally:
         con.close()
     out_rows = []

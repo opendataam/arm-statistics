@@ -22,10 +22,10 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `national_accounts` | National accounts of Armenia | annual | handbook | 28 | 1997–2025 | 10 | 271 |  |
 | `housing` | Housing stock and communal economy of the Republic of Armenia | annual | handbook | 27 | 1999–2026 | 7 | 497 |  |
 | `social_situation` | Social situation of the Republic of Armenia | annual | handbook | 27 | 2001–2026 | 6 | 2,484 |  |
+| `environment` | Environment and natural resources in the Republic of Armenia | annual | handbook | 26 | 2001–2026 | 10 | 744 |  |
 | `finance_statistics` | Finance statistics of Armenia | annual | handbook | 26 | 2000–2025 | 10 | 37 |  |
 | `prices_handbook` | Prices and price indices in the Republic of Armenia | annual | handbook | 26 | 2003–2026 | 11 | 175 |  |
 | `social_snapshot_poverty` | Social snapshot and poverty in Armenia | annual | handbook | 26 | 1999–2025 | 0 | 507 |  |
-| `environment` | Environment and natural resources in the Republic of Armenia | annual | handbook | 26 | 2001–2026 | 10 | 744 |  |
 | `catalogue` | Catalogue of statistical publications | annual | catalogue | 25 | 2002–2026 | 0 | 19 |  |
 | `armenia_in_figures` | Armenia in figures | annual | handbook | 24 | 2002–2025 | 10 | 398 |  |
 | `marzes_in_figures` | Marzes of the Republic of Armenia and Yerevan city in figures | annual | handbook | 24 | 2000–2025 | 10 | 597 |  |
@@ -33,15 +33,15 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `women_men` | Women and men in Armenia | annual | handbook | 23 | 2000–2025 | 8 | 360 |  |
 | `demographic_handbook` | The demographic handbook of Armenia | annual | handbook | 22 | 2005–2025 | 1 | 257 |  |
 | `livestock_census` | Sum totals of exhaustive livestock census | annual | census | 22 | 2006–2026 | 12 | 8 |  |
-| `sown_area_census` | Sum totals of census of sown area under agricultural crops | annual | census | 21 | 2006–2026 | 12 | 8 |  |
-| `crop_harvest` | Sown areas, gross harvest and average yield of agricultural crops | annual | bulletin | 21 | 2006–2026 | 10 | 104 |  |
 | `agri_realization` | Realization (use) of agricultural product by individual (peasant) farms | annual | bulletin | 21 | 2006–2026 | 11 | 25 |  |
+| `crop_harvest` | Sown areas, gross harvest and average yield of agricultural crops | annual | bulletin | 21 | 2006–2026 | 10 | 104 |  |
+| `sown_area_census` | Sum totals of census of sown area under agricultural crops | annual | census | 21 | 2006–2026 | 12 | 8 |  |
 | `agri_machinery` | Availability and working order of agricultural machinery | annual | bulletin | 13 | 2006–2018 | 3 | 15 |  |
 | `agri_census_2014` | Main results of the 2014 agricultural census of the Republic of Armenia | irregular | census | 12 | 2016–2016 | 12 | 11 |  |
 | `dhs` | Armenia demographic and health survey | irregular | survey | 11 | 2000–2017 | 0 | 2 |  |
 | `environmental_statistics` | Environmental statistics of Armenia | annual | handbook | 9 | 2013–2021 | 6 | 47 |  |
-| `statistics_for_schools` | Statistics for schools | annual | handbook | 9 | 2017–2025 | 0 | 43 |  |
 | `migration` | Migration snapshot of the Republic of Armenia | annual | handbook | 9 | 2019–2026 | 0 | 43 |  |
+| `statistics_for_schools` | Statistics for schools | annual | handbook | 9 | 2017–2025 | 0 | 43 |  |
 | `sme` | Small and medium entrepreneurship in the Republic of Armenia | annual | handbook | 8 | 2018–2025 | 2 | 88 |  |
 | `transport` | Transport and communication of the Republic of Armenia | irregular | handbook | 5 | 2000–2014 | 1 | 0 |  |
 | `agriculture` | Agriculture in the Republic of Armenia | irregular | handbook | 4 | 2001–2016 | 1 | 0 |  |

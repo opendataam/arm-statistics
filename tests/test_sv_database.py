@@ -41,3 +41,31 @@ def test_month_sums_match_year_to_date(con):
             HAVING count(m.value) = month(y.period_end) AND month(y.period_end) >= 2)
         SELECT avg((abs(msum - ytd) <= greatest(0.005 * abs(ytd), 1.0))::INT) FROM chk""").fetchone()[0]
     assert pct_ok >= 0.8
+
+
+def test_russian_names_of_regions_match_the_armenian_ones(con):
+    # Russian labels are matched by the values of the rows, not by their position
+    ok, n = con.execute("""
+        WITH m(hy, ru) AS (VALUES ('Երևան', 'ереван'), ('Շիրակ', 'ширак'), ('Սյունիք', 'сюник'), ('Լոռի', 'лори'),
+                                  ('Տավուշ', 'тавуш'), ('Կոտայք', 'котайк'), ('Արարատ', 'арарат'),
+                                  ('Արմավիր', 'армавир'), ('Արագածոտն', 'арагацотн'), ('Գեղարքունիք', 'гегаркуник'),
+                                  ('Վայոց ձոր', 'вайоц'))
+        SELECT count(*) FILTER (WHERE lower(d.name_ru) LIKE '%' || m.ru || '%'), count(*)
+        FROM dimension_values d JOIN m ON trim(d.name_hy) IN (m.hy, 'ք. ' || m.hy, m.hy || 'ի մարզ')
+        WHERE d.dimension_code = 'item' AND d.name_ru IS NOT NULL""").fetchone()
+    assert n >= 100 and ok / n >= 0.95
+
+
+def test_most_levels_have_a_unit(con):
+    no_unit = con.execute("""
+        SELECT avg((t.dims['unit'] = '-')::INT) FROM observations o JOIN timeseries t USING (ts_id)
+        WHERE t.indicator_code = 'value' AND o.is_latest""").fetchone()[0]
+    assert no_unit <= 0.45
+
+
+def test_structure_tables_are_shares(con):
+    share = con.execute("""
+        SELECT avg((t.indicator_code = 'share')::INT) FROM observations o JOIN timeseries t USING (ts_id)
+        JOIN dimension_values d ON d.dimension_code = 'table' AND d.value_code = t.dims['table']
+        WHERE o.is_latest AND t.indicator_code IN ('share', 'value') AND d.name_hy ILIKE '%կառուցվածք%'""").fetchone()[0]
+    assert share >= 0.5
