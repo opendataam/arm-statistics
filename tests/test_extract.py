@@ -212,3 +212,80 @@ def test_a_span_over_two_cells_repairs_both():
     assert fix_cell_text("Î³Õ³Ùµ", _spans_in(legacy, left)) == "Կաղամբ"
     assert fix_cell_text("ÊÝÓáñ", _spans_in(legacy, right)) == "Խնձոր"
     assert _spans_in(legacy, below) == []
+
+
+def test_a_span_is_glued_only_to_letters_of_its_encoding():
+    from armstat.extract.textfix import fix_cell_text
+
+    # the ArmSCII-8 quotes "§" and "¦" around a cp1251 span are no cp1251 letters (staging pdf=5 had
+    # "водка §Þðèé Долгорукий¦")
+    words = [("Þðèé Äîëãîðóêèé", "Юрий Долгорукий"), ("Þðèé", "Юрий"), ("Äîëãîðóêèé", "Долгорукий"), ("¦", "»")]
+    pairs = [("âîäêà", "водка"), ("§", "«"), *words]
+    assert fix_cell_text("âîäêà §Þðèé Äîëãîðóêèé¦", pairs) == "водка «Юрий Долгорукий»"
+    pairs = [("ûÕÇ §", "օղի «"), ("ûÕÇ", "օղի"), ("§", "«"), *words]
+    assert fix_cell_text("ûÕÇ §Þðèé Äîëãîðóêèé¦", pairs) == "օղի «Юрий Долгорукий»"
+    # the micro sign of another font is no cp1251 letter either (it is the ArmSCII-8 "բ")
+    pairs = [("Óäåëüíàÿ ýëåêòðî-", "Удельная электро-"), ("Óäåëüíàÿ", "Удельная"), ("ýëåêòðî-", "электро-"),
+             ("ïðîâîäèìîñòü,", "проводимость,"), ("Ñèì/ñì", "Сим/см")]
+    assert fix_cell_text("Óäåëüíàÿ ýëåêòðî-\nïðîâîäèìîñòü,\nμÑèì/ñì", pairs) \
+        == "Удельная электро-\nпроводимость,\nμСим/см"
+    # letters of the same encoding still glue: "â" ("в") inside "ïðîèçâîäñòâî", "¨" ("և") inside "ºñ¨³Ý"
+    assert fix_cell_text("ïðîèçâîäñòâî â ÿíâàðå", [("â", "в")]) == "производство в январе"
+    assert fix_cell_text("ºñ¨³Ý ¨ Þ÷ñ³Ï", [("¨", "և"), ("Þ÷ñ³Ï", "Շփրակ")]) == "Երևան և Շփրակ"
+    # a kerned span of one letter or mark: the words are decoded whole, the "»" ("ե") at the start
+    # of a word is no quote
+    pairs = [("ÀÝ", "Ըն"), ("¹", "դ"), ("³Ù»Ý", "ամեն"), ("Á", "ը"), ("ù", "ք"), ("³Ý", "ան"), ("Ç", "ի"),
+             ("±", "՞"), ("Ï", "կ"), ("Ýá", "նո"), ("çÇó", "ջից"), ("»", "ե"), ("ñ", "ր"), ("Ë", "խ"),
+             ("³ áõÝ»", "ա ունե"), ("³", "ա"), ("áõÝ»", "ունե"), ("ó", "ց"), ("É", "լ")]
+    assert fix_cell_text("ÀÝ¹³Ù»ÝÁ ù³ÝÇ± ÏÝáçÇó »ù »ñ»Ë³ áõÝ»ó»É:", pairs) == "Ընդամենը քանի՞ կնոջից եք երեխա ունեցել:"
+    # Armenian punctuation that the cell text moves to the start of the next word
+    pairs = [("¹ñ³ÝóÇóª Áëï  å³ï×³éÝ»ñÇ.", "դրանցից՝ ըստ  պատճառների."), ("¹ñ³ÝóÇóª", "դրանցից՝"), ("Áëï", "ըստ"),
+             ("å³ï×³éÝ»ñÇ.", "պատճառների.")]
+    assert fix_cell_text("¹ñ³ÝóÇó ªÁëï å³ï×³éÝ»ñÇ.", pairs) == "դրանցից ՝ըստ պատճառների."
+
+
+def test_mac_cyrillic():
+    from armstat.extract.textfix import (
+        decode_mac_cyrillic,
+        fix_mac_cyrillic,
+        is_legacy_cyrillic_font,
+        is_mac_cyrillic_font,
+        mac_cyrillic_evidence,
+    )
+
+    # the Baltica fonts of Mac documents; the Windows ones are cp1251
+    assert all(map(is_mac_cyrillic_font, ["BalticaPlain", "BalticaBold", "BalticaItalic", "ABCDEF+BalticaBold"]))
+    assert not any(map(is_mac_cyrillic_font, ["Baltica", "Baltica-Italic", "BalticaCyrillic", "RussianBaltica"]))
+    assert is_legacy_cyrillic_font("Baltica-Italic")
+    # spans keep the ligature "ﬂ" ("я"), table cells expand it to "fl"; "р" (0xF0) comes as "ð"
+    assert fix_mac_cyrillic("Ì‡·Î˛‰ÂÌËﬂ") == ("наблюдения", "maccyr")
+    assert decode_mac_cyrillic("flÌ‚‡ð¸") == "январь"
+    assert decode_mac_cyrillic("ÇÂÎËÍÓ·ðËÚ‡ÌËﬂ") == "Великобритания"
+    assert decode_mac_cyrillic("“ëéñàÄãúçé-ùäéçéåàóÖëäéÖ") == "“СОЦИАЛЬНО-ЭКОНОМИЧЕСКОЕ"
+    assert fix_mac_cyrillic("2002") == ("2002", None)
+    assert fix_mac_cyrillic("Всего") == ("Всего", None)
+    # letters that only Mac-Cyrillic has decide; capitals read better as Mac-Cyrillic, and the
+    # cp1251 text of a Windows "BalticaBold" reads better as cp1251
+    assert mac_cyrillic_evidence("ÔÎÓ˘‡‰¸") > 0
+    assert mac_cyrillic_evidence("ëéñàÄãúçé") > 0
+    assert mac_cyrillic_evidence("Îáúåìû ïàññàæèðîïåðåâîçîê") < 0
+
+
+def test_mac_cyrillic_table_cells():
+    from armstat.extract.textfix import fix_cell_text
+
+    # real cells of sv PDFs, with the Mac-Cyrillic spans of the page in the form of the cell text
+    pairs = [("Ó·˘‡fl", "общая"), ("(ÔÓÎÂÁÌ‡fl)", "(полезная)"), ("ÔÎÓ˘‡‰¸,", "площадь,"), ("Í‚.Ï", "кв.м")]
+    assert fix_cell_text("Ó·˘‡fl\n(ÔÓÎÂÁÌ‡fl)\nÔÎÓ˘‡‰¸,\nÍ‚.Ï", pairs) == "общая\n(полезная)\nплощадь,\nкв.м"
+    pairs = [("ŸüÌ‚‡ð¸-", "ўЯнварь-"), ("ÙÂ‚ð‡Î¸", "февраль"), ("2002„.", "2002г.")]
+    assert fix_cell_text("ŸüÌ‚‡ð¸-\nÙÂ‚ð‡Î¸\n2002„.", pairs) == "ўЯнварь-\nфевраль\n2002г."
+    # words left over: by the letters that only Mac-Cyrillic has, or by the majority of the spans
+    pairs = [("ëéñàÄãúçé", "СОЦИАЛЬНО"), ("ÍÇÚ", "кВт")]
+    assert fix_cell_text("flÌ‚‡ð¸ 2002„.\nÍÇÚ.\nëéñàÄã", pairs) == "январь 2002г.\nкВт.\nСОЦИАЛ"
+    # a word cut by the cell edge, and a cp1251 word next to Mac-Cyrillic spans of another cell
+    pairs = [("5. ëéñàÄãúçO-ÑÖåéÉêÄîàóÖëäàâ ëÖäíéê", "5. СОЦИАЛЬНO-ДЕМОГРАФИЧЕСКИЙ СЕКТОР"),
+             ("ëÖäíéê", "СЕКТОР"), ("Áðîì", "Бром")]
+    assert fix_cell_text("éê Áðîì", pairs) == "ОР Бром"
+    # a bilingual cell: the Armenian part stays ArmSCII-8
+    pairs = [("ÀÝ¹³Ù»ÝÁ", "Ընդամենը"), ("ÇÒÂ„Ó", "Всего")]
+    assert fix_cell_text("ÀÝ¹³Ù»ÝÁ / ÇÒÂ„Ó", pairs) == "Ընդամենը / Всего"
