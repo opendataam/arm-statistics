@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по видам деятельности (2 знака) (`ind_nace2`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T21:59:29+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:45:16+00:00
 
 Спецификация и примечания: [`series/ind_nace2/`](.). База: `data/series/ind_nace2.duckdb`.
 
@@ -42,18 +42,18 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 108 | 2,150 | 2002-01 – 2026-08 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 5 | 5 | 2002-01 – 2002-11 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 14,980 | 115,439 | 2002-01 – 2026-08 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 12,066 | 96,117 | 2002-01 – 2026-08 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 3,349 |
+| `item` | Строка таблицы | 1,779 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 79 |
+| `table` | Таблица | 77 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 41 |
+| `variable` | Показатель столбца | 37 |
 
 Использовано выпусков: 210 (2002-02-28 – 2026-10-05)
 
@@ -61,17 +61,17 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 249 |
-| clusters_stitched | 12 |
-| collisions_column_position | 1384 |
-| collisions_full_text | 1384 |
+| clusters_pass1 | 243 |
+| clusters_stitched | 8 |
+| collisions_column_position | 1018 |
+| collisions_full_text | 1018 |
 | obs_pct_yoy | 2150 |
 | obs_share | 5 |
-| obs_value | 120055 |
+| obs_value | 100733 |
 | ru_table_none | 853 |
-| table_clusters | 237 |
+| table_clusters | 235 |
 | tables | 1019 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 50 |
-| unit_not_merged | 42 |
+| unit_merged_scale | 13 |
+| unit_not_merged | 43 |
 

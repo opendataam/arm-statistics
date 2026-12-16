@@ -1,6 +1,6 @@
 # Реализация (использование) сельскохозяйственной продукции крестьянскими хозяйствами (`agri_realization`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:06:15+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:51:05+00:00
 
 Спецификация и примечания: [`series/agri_realization/`](.). База: `data/series/agri_realization.duckdb`.
 
@@ -42,18 +42,18 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Удельный вес в итоге, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 3,744 | 20,475 | 2005-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 3,682 | 20,475 | 2005-01 – 2025-12 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 211 |
+| `item` | Строка таблицы | 210 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 14 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 86 |
+| `variable` | Показатель столбца | 82 |
 
 Использовано выпусков: 21 (2006-05-04 – 2026-04-28)
 
@@ -70,6 +70,6 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | tables | 154 |
 | tables_mixed_script | 20 |
 | territory_links | 126 |
-| unit_merged_scale | 144 |
+| unit_merged_scale | 188 |
 | unit_not_merged | 1 |
 

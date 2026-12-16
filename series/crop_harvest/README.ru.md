@@ -1,6 +1,6 @@
 # Посевные площади, валовой сбор и средняя урожайность сельскохозяйственных культур (`crop_harvest`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:06:04+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:50:56+00:00
 
 Спецификация и примечания: [`series/crop_harvest/`](.). База: `data/series/crop_harvest.duckdb`.
 
@@ -42,13 +42,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Удельный вес в итоге, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 10,114 | 63,581 | 2004-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 10,080 | 63,581 | 2004-01 – 2025-12 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 497 |
+| `item` | Строка таблицы | 495 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 84 |

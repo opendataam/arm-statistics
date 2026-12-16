@@ -1,6 +1,6 @@
 # Գյուղացիական տնտեսությունների կողմից գյուղատնտեսական արտադրանքի իրացումը (օգտագործումը) (`agri_realization`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T22:06:15+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T05:51:05+00:00
 
 Մասնագրում և նշումներ՝ [`series/agri_realization/`](.)։ Բազա՝ `data/series/agri_realization.duckdb`։
 
@@ -44,18 +44,18 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | annual | section, table, item, variable, unit | 3,744 | 20,475 | 2005-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | annual | section, table, item, variable, unit | 3,682 | 20,475 | 2005-01 – 2025-12 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 211 |
+| `item` | Աղյուսակի տող | 210 |
 | `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
 | `table` | Աղյուսակ | 14 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 86 |
+| `variable` | Սյունակի փոփոխական | 82 |
 
 Օգտագործված թողարկումներ: 21 (2006-05-04 – 2026-04-28)
 
@@ -72,6 +72,6 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | tables | 154 |
 | tables_mixed_script | 20 |
 | territory_links | 126 |
-| unit_merged_scale | 144 |
+| unit_merged_scale | 188 |
 | unit_not_merged | 1 |
 

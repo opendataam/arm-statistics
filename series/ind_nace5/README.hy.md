@@ -1,6 +1,6 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (5-նիշ) (`ind_nace5`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T21:58:13+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T05:44:15+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_nace5/`](.)։ Բազա՝ `data/series/ind_nace5.duckdb`։
 
@@ -41,21 +41,21 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|---|---|---|---|---|---|
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,363 | 2,264 | 2011-06 – 2026-09 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,259 | 1,961 | 2011-06 – 2026-09 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 1,174 | 13,545 | 2022-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 161,828 | 592,173 | 2002-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 143,618 | 489,739 | 2002-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 39,423 |
+| `item` | Աղյուսակի տող | 32,697 |
 | `reference` | Համեմատության ժամանակաշրջան | 16 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 558 |
+| `table` | Աղյուսակ | 552 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 47 |
+| `variable` | Սյունակի փոփոխական | 41 |
 
 Օգտագործված թողարկումներ: 64 (2002-07-31 – 2026-11-05)
 
@@ -63,16 +63,17 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 1004 |
-| clusters_stitched | 199 |
-| collisions_column_position | 1853 |
-| collisions_full_text | 1853 |
-| obs_pct_ref | 2393 |
+| clusters_pass1 | 928 |
+| clusters_stitched | 129 |
+| collisions_column_position | 1775 |
+| collisions_full_text | 1775 |
+| obs_pct_ref | 2060 |
 | obs_pct_yoy | 13545 |
-| obs_value | 655829 |
+| obs_value | 553356 |
 | ru_table_none | 3642 |
-| skipped_after_issue_period | 79 |
-| table_clusters | 805 |
+| skipped_after_issue_period | 121 |
+| skipped_implausible_year | 12 |
+| table_clusters | 799 |
 | tables | 3894 |
 | tables_mixed_script | 112 |
 

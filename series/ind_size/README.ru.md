@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по размерам (численности работников) (`ind_size`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T21:48:10+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:38:17+00:00
 
 Спецификация и примечания: [`series/ind_size/`](.). База: `data/series/ind_size.duckdb`.
 
@@ -42,18 +42,18 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 146 | 442 | 2022-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 53,142 | 250,040 | 2002-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 47,513 | 192,210 | 2002-01 – 2025-12 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 6,054 |
+| `item` | Строка таблицы | 5,557 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 180 |
+| `table` | Таблица | 150 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 45 |
+| `variable` | Показатель столбца | 36 |
 
 Использовано выпусков: 80 (2002-04-30 – 2026-08-31)
 
@@ -61,17 +61,17 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 366 |
-| clusters_stitched | 33 |
-| collisions_column_position | 1691 |
-| collisions_full_text | 1691 |
+| clusters_pass1 | 324 |
+| clusters_stitched | 21 |
+| collisions_column_position | 1710 |
+| collisions_full_text | 1710 |
 | obs_pct_yoy | 442 |
-| obs_value | 254525 |
+| obs_value | 196263 |
 | ru_table_none | 1578 |
 | skipped_after_issue_period | 243 |
-| table_clusters | 333 |
+| table_clusters | 303 |
 | tables | 1744 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 12 |
-| unit_not_merged | 16 |
+| unit_merged_scale | 757 |
+| unit_not_merged | 121 |
 
