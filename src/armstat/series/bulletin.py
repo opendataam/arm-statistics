@@ -328,6 +328,8 @@ class BulletinBuilder(SeriesBuilder):
     stitch_similarity = 0.35  # linking groups across format changes
     batch_size = 12  # issues loaded from staging at once
     max_lookback_years = 15  # periods older than this relative to the issue are parsing errors
+    # tables of a PDF or Word issue fall under territory headings ("Կոտայք") named once per block
+    territory_headings = False
 
     dimensions = (
         Dimension("section", "Section of the bulletin", "Տեղեկագրի բաժին", "Раздел бюллетеня"),
@@ -503,6 +505,8 @@ class BulletinBuilder(SeriesBuilder):
                 t[f] = repair_armscii(t[f])
             if t["text_script"] == "mixed":
                 self._split_table_labels(t)
+        if self.territory_headings:
+            self._carry_territories(hy)
         log.info("%s: %d Armenian tables, %d Russian tables", self.code, len(hy), len(ru))
         clusters = self._cluster(hy)
         # Russian tables of the same issue and section; the matching one is found by its values
@@ -565,6 +569,49 @@ class BulletinBuilder(SeriesBuilder):
             self.count("tables_other_script_skipped", len(tables) - len(keep))
         self.count("tables_mixed_script", sum(1 for t in keep if t["text_script"] == "mixed"))
         return keep
+
+    _HEADING_TYPES = ("country", "capital", "marz")
+
+    @classmethod
+    def heading_territory(cls, idx, text: str | None) -> str | None:
+        """Code of the country, Yerevan or a marz named by a table heading: the whole heading
+        ("Կոտայք", "ՀՀ ՎԱՅՈՑ ՁՈՐԻ ՄԱՐԶ") or its last one to three words, where a page heading
+        follows a footnote ("… նախորդ տարվա … ծավալին Հայաստանի Հանրապետություն")."""
+        # some PDF fonts give the ligature "և" as a dash: "Եր—ան"
+        words = re.sub(r"(?<=[Ա-և])[—–](?=[Ա-և])", "և", text or "").split()
+        if words[:1] == ["ՀՀ"]:
+            words = words[1:]
+        if not words:
+            return None
+        for cand in (" ".join(words), " ".join(words[-3:]), " ".join(words[-2:]), words[-1]):
+            code = idx.resolve(cand)
+            if code and idx.get(code).type in cls._HEADING_TYPES:
+                return code
+        return None
+
+    def _carry_territories(self, tables: list[dict]) -> None:
+        """Bulletins by marz printed as PDF name the marz once, above the first table of its block;
+        the tables of the following pages have only the row of column numbers ("Ա 1 3 4 2") as
+        their title. Every table of a PDF or Word file takes the territory of the last heading
+        before it as its title (what stands there is the row of column numbers, a cell of the
+        table or a footnote), so that "the same table" is matched within one territory."""
+        from ..territories import TerritoryIndex
+
+        idx = TerritoryIndex()
+        by_file: dict[str, list[dict]] = defaultdict(list)
+        for t in tables:
+            if t["source"] != "sheet":  # workbooks have a sheet per territory
+                by_file[t["sha256"]].append(t)
+        for file_tables in by_file.values():
+            current = None
+            for t in sorted(file_tables, key=lambda x: x["table_no"]):
+                # the heading is the title ("Կոտայք") or the caption above a title of periods
+                # ("2009թ. / 2008թ." under "ՀՀ ԱՐԱԳԱԾՈՏՆԻ ՄԱՐԶ")
+                current = (self.heading_territory(idx, t["title"]) or self.heading_territory(idx, t.get("caption"))
+                           or current)
+                if current is not None:
+                    t["title"] = idx.get(current).name_hy
+                    self.count("tables_under_territory_heading")
 
     @staticmethod
     def _split_table_labels(t: dict) -> None:
@@ -1007,6 +1054,7 @@ class IndNace2Builder(SimpleBulletinBuilder):
 
 class IndNace2MarzBuilder(SimpleBulletinBuilder):
     code = "ind_nace2_marz"
+    territory_headings = True
 
 
 class IndNace5Builder(SimpleBulletinBuilder):
