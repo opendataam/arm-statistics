@@ -225,7 +225,7 @@ Tables found in documents (spreadsheet sheets, Word tables, ruled PDF tables): m
 | `pub_id` | INTEGER | Publication the file belongs to (the earliest one if the file is linked from several). |
 | `series_code` | VARCHAR | Report series of the publication. |
 | `template_id` | VARCHAR | Table template: the same table across issues of a series, see table_templates. |
-| `is_primary` | BOOLEAN | True if the table comes from the best format available for its publication and script (Excel > Word > PDF); the same content in other formats is marked false. |
+| `is_primary` | BOOLEAN | True if the table comes from the best format available for its publication and script (Excel > Word > PDF) among the formats holding at least a third of the numbers of the richest one; the same content in other formats is marked false. |
 | `source` | VARCHAR | sheet, docx or pdf. |
 | `sheet_name` | VARCHAR | Spreadsheet sheet name. |
 | `page_no` | INTEGER | PDF page of the table. |
