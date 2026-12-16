@@ -21,7 +21,11 @@
   (վերանայումներով) և յուրաքանչյուր արժեքի աղբյուր բջջով։ Կառուցված են՝ սպառողական գների
   ինդեքսը (`cpi`, ամսական շարքեր 2009 թվականի հունվարից ≈350 ԱՍԸՆԴ (COICOP) ապրանքային խմբերի և
   դիտարկվող քաղաքների համար) և «Սոցիալ-տնտեսական վիճակ» ամսական տեղեկագիրը (`sv`, բոլոր
-  բաժինները, 2000–2026, տեղեկագրերի ունիվերսալ կառուցիչ)։
+  բաժինները, 2000–2026, տեղեկագրերի ունիվերսալ կառուցիչ). նույն կառուցիչով կառուցված են ևս 11
+  տեղեկագիր՝ արդյունաբերություն (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`, `ind_nace5`,
+  `ind_size`), շինարարություն, բնակչություն, պարենային անվտանգություն և աղքատություն (`fsp`) և
+  գյուղատնտեսություն (`agri_realization`, `crop_harvest`, `agri_machinery`)՝ տե՛ս
+  [series.md](docs/hy/series.md)։
 
 Մշակման շղթան հավաքում է կատալոգը և բոլոր ֆայլերը, բացում արխիվները, դուրս է բերում տեքստը և
 աղյուսակները PDF, Word (`.doc`/`.docx`) և Excel (`.xls`/`.xlsx`) ֆայլերից՝ ուղղելով հին
@@ -32,8 +36,11 @@
 Կառուցված բազաները կցված են ռեպոզիտորիայի [թողարկումներին](https://github.com/opendataam/arm-statistics/releases/latest) (git-ում դրանք չեն
 տեղավորվում).
 
-- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — [zstd](https://facebook.github.io/zstd/)-ով
-  սեղմված DuckDB բազաներ. `zstd -d sv.duckdb.zst`, ապա `duckdb sv.duckdb`.
+- `registry.duckdb.zst`, յուրաքանչյուր շարքի բազայի համար մեկ `<code>.duckdb.zst` (`sv.duckdb.zst`,
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — ընդամենը 16, տե՛ս [series.md](docs/hy/series.md)) և
+  `territories.duckdb.zst` (տարածքի մեկ կոդ բոլոր շարքերում) —
+  [zstd](https://facebook.github.io/zstd/)-ով սեղմված DuckDB բազաներ. `zstd -d sv.duckdb.zst`, ապա
+  `duckdb sv.duckdb`.
 - `<բազա>__<աղյուսակ>.parquet` — յուրաքանչյուր աղյուսակ և դիտում Parquet ձևաչափով, օր.՝
   `sv__v_series.parquet` (վերջին արժեքները՝ չափումների հայերեն, ռուսերեն և անգլերեն
   անվանումներով) կամ `registry__publications.parquet`.
@@ -52,6 +59,7 @@ WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
 uv sync --extra dev                 # տեղադրում (Python ≥ 3.11, uv; խորհուրդ է տրվում 7-Zip և LibreOffice)
 make all                            # catalog → download → unpack → extract → build → series → docs
 duckdb data/series/cpi.duckdb       # աշխատանք շարքի բազայի հետ
+duckdb data/territories.duckdb      # տարածքի մեկ կոդ բոլոր շարքերում՝ SELECT * FROM v_population
 ```
 
 ```sql

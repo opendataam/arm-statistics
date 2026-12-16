@@ -18,7 +18,11 @@ price index, industry, population, annual handbooks, …). The repository theref
   (indicator × dimensions × period → value), all releases (revisions) and the source cell of
   every value. Built so far: the consumer price index (`cpi`, monthly series from January 2009
   for ≈350 COICOP products and the observed cities) and the monthly *Socio-economic situation*
-  bulletin (`sv`, all sections, 2000–2026, generic bulletin builder).
+  bulletin (`sv`, all sections, 2000–2026, generic bulletin builder); the generic bulletin builder
+  also builds 11 other bulletins: industry (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`,
+  `ind_nace5`, `ind_size`), construction, population, food security and poverty (`fsp`) and
+  agriculture (`agri_realization`, `crop_harvest`, `agri_machinery`) — see
+  [series.md](docs/en/series.md).
 
 The pipeline collects the catalog and all files, unpacks archives, extracts text and tables from
 PDF, Word (`.doc`/`.docx`) and Excel (`.xls`/`.xlsx`) — repairing legacy Armenian (ArmSCII-8) and
@@ -29,7 +33,9 @@ Cyrillic encodings — builds the registry and then the series databases.
 The built databases are attached to the [releases](https://github.com/opendataam/arm-statistics/releases/latest) of this repository (they are
 too large for git):
 
-- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — DuckDB databases compressed with
+- `registry.duckdb.zst`, one `<code>.duckdb.zst` per series database (`sv.duckdb.zst`,
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16 in all, see [series.md](docs/en/series.md)) and
+  `territories.duckdb.zst` (one territory code in all series) — DuckDB databases compressed with
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, then `duckdb sv.duckdb`;
 - `<db>__<table>.parquet` — every table and view as Parquet, e.g. `sv__v_series.parquet` (latest
   values with dimension names in Armenian, Russian and English) or `registry__publications.parquet`;
@@ -48,6 +54,7 @@ WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
 uv sync --extra dev                 # install (needs Python ≥ 3.11, uv; 7-Zip and LibreOffice recommended)
 make all                            # catalog → download → unpack → extract → build → series → docs
 duckdb data/series/cpi.duckdb       # explore a series database
+duckdb data/territories.duckdb      # one territory code for all series: SELECT * FROM v_population
 ```
 
 ```sql

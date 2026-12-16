@@ -47,6 +47,12 @@ in one issue and value added by activity in another; the social block rotates to
 of a section is its most frequent title without periods, in the three languages from the same
 issue; `dimension_values.note` marks the sections whose subject varies.
 
+**Legacy fonts.** About two thirds of the tables of the PDF issues before 2010 are set in
+8-bit Armenian fonts that extraction did not decode (`ÎáõÉïÇí³ïáñÝ»ñ`). The builder decodes
+such labels from ArmSCII-8 (`Կուլտիվատորներ`) before matching, so these tables join their
+continuations in later issues. Labels in `data/registry.duckdb` and in the staging layer keep the
+undecoded text.
+
 **Table matching** (`src/armstat/series/matching.py`). Each table gets a signature: title words,
 row labels and column headings (as loose keys), and the sheet name when it is meaningful. Words
 frequent in a section (section headings, "total", units) get low IDF weight; rows that are only

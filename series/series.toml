@@ -44,6 +44,7 @@ name_en = "Output of main commodities in industrial organizations (in kind)"
 frequency = "monthly"
 kind = "bulletin"
 title_regex = 'output of (the )?main commodities'
+series_db = true
 
 [[series]]
 code = "ind_size"
@@ -53,6 +54,7 @@ name_en = "Main indicators of industrial organizations by size (number of employ
 frequency = "annual"
 kind = "bulletin"
 title_regex = 'industrial organi[sz]ations by sizes'
+series_db = true
 
 [[series]]
 code = "ind_nace2_marz"
@@ -62,6 +64,7 @@ name_en = "Main indicators of industrial organizations by economic activity (2-d
 frequency = "semiannual"
 kind = "bulletin"
 title_regex = 'industrial organi[sz]ations.*marz'
+series_db = true
 
 [[series]]
 code = "ind_nace5"
@@ -71,6 +74,7 @@ name_en = "Main indicators of industrial organizations by economic activity (5-d
 frequency = "quarterly"
 kind = "bulletin"
 title_regex = 'industrial organi[sz]ations.*(five|5).digit'
+series_db = true
 
 [[series]]
 code = "ind_nace2"
@@ -80,6 +84,7 @@ name_en = "Main indicators of industrial organizations by economic activity (2-d
 frequency = "monthly"
 kind = "bulletin"
 title_regex = 'industrial organi[sz]ations.*(two|2).digit'
+series_db = true
 
 [[series]]
 code = "fsp"
@@ -89,6 +94,7 @@ name_en = "Food security and poverty"
 frequency = "quarterly"
 kind = "bulletin"
 title_regex = 'food\s*security'
+series_db = true
 
 [[series]]
 code = "construction"
@@ -98,6 +104,7 @@ name_en = "Construction in the Republic of Armenia"
 frequency = "monthly"
 kind = "bulletin"
 title_regex = '^\W*construction in'
+series_db = true
 
 [[series]]
 code = "population"
@@ -107,6 +114,7 @@ name_en = "Number of permanent population of the Republic of Armenia"
 frequency = "quarterly"
 kind = "bulletin"
 title_regex = '(de jure|permanent|constant) population'
+series_db = true
 
 [[series]]
 code = "foreign_trade"
@@ -153,6 +161,7 @@ name_en = "Marzes of the Republic of Armenia and Yerevan city in figures"
 frequency = "annual"
 kind = "handbook"
 title_regex = 'marzes.*in figures'
+series_db = true
 
 [[series]]
 code = "women_men"
@@ -252,6 +261,7 @@ name_en = "Housing stock and communal economy of the Republic of Armenia"
 frequency = "annual"
 kind = "handbook"
 title_regex = 'housing (resources|stock)'
+series_db = true
 
 [[series]]
 code = "agri_machinery"
@@ -261,6 +271,7 @@ name_en = "Availability and working order of agricultural machinery"
 frequency = "annual"
 kind = "bulletin"
 title_regex = 'agricultural machinery'
+series_db = true
 
 [[series]]
 code = "livestock_census"
@@ -288,6 +299,7 @@ name_en = "Sown areas, gross harvest and average yield of agricultural crops"
 frequency = "annual"
 kind = "bulletin"
 title_regex = '(area under agricultural crops|sown areas (of|under) agricultural crops).*harvest'
+series_db = true
 
 [[series]]
 code = "agri_realization"
@@ -297,6 +309,7 @@ name_en = "Realization (use) of agricultural product by individual (peasant) far
 frequency = "annual"
 kind = "bulletin"
 title_regex = 'reali[sz]ation.*agricultural product'
+series_db = true
 
 [[series]]
 code = "agriculture"
@@ -342,6 +355,17 @@ name_en = "Main results of the 2014 agricultural census of the Republic of Armen
 frequency = "irregular"
 kind = "census"
 title_regex = 'agricultural census'
+
+[[series]]
+code = "population_census"
+name_hy = "Հայաստանի Հանրապետության մարդահամարի արդյունքները"
+name_ru = "Итоги переписи населения Республики Армения"
+name_en = "Results of the population census of the Republic of Armenia"
+frequency = "irregular"
+kind = "census"
+title_regex = 'results of (?:the )?(?:\d{4} )?(?:ra |population )+census'
+series_db = true
+note = "Series database: population by sex, communities, cities and Yerevan districts (2022 census tables 1.1.1 and 1.1.2, with 2001 and 2011 in the boundaries of 2022)."
 
 [[series]]
 code = "sbs"

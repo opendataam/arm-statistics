@@ -96,6 +96,7 @@ class Context:
         cur = self.registry.execute(f"""
             SELECT t.table_id, t.sha256, t.table_no, t.sheet_name, t.title, t.caption, t.unit, t.template_id,
                    t.source, t.pub_id, t.header_text, t.row_labels, t.n_numbers, t.is_primary, p.published_date, p.period_type, p.period_start, p.period_end,
+                   p.title_hy AS pub_title_hy, p.title_en AS pub_title_en,
                    d.run_id, d.text_script, d.format,
                    (SELECT arg_min(f.file_name, f.file_id) FROM files f WHERE f.sha256 = t.sha256) AS file_name
             FROM data_tables t
@@ -178,10 +179,11 @@ class SeriesBuilder:
 # ------------------------------------------------------------------------------- writer
 
 def _builders() -> dict[str, type[SeriesBuilder]]:
-    from .bulletin import SVBuilder
+    from .bulletin import SIMPLE_BULLETINS, SVBuilder
     from .cpi import CPIBuilder
+    from .territorial import TERRITORIAL_BUILDERS
 
-    return {b.code: b for b in (CPIBuilder, SVBuilder)}
+    return {b.code: b for b in (CPIBuilder, SVBuilder, *SIMPLE_BULLETINS, *TERRITORIAL_BUILDERS)}
 
 
 def build_series(paths: Paths, codes: list[str] | None = None) -> dict:
@@ -199,8 +201,15 @@ def build_series(paths: Paths, codes: list[str] | None = None) -> dict:
     con = duckdb.connect(str(paths.registry))
     try:
         load_indicators(con, paths)
+        # series.toml may have gained series_db flags since the registry was built
+        con.executemany("UPDATE series SET series_db = ? WHERE series_code = ?",
+                        [(bool(s.get("series_db")), s["code"]) for s in load_series()])
     finally:
         con.close()
+    # one territory code for all databases: data/territories.duckdb
+    from ..territories import build_territories
+
+    out["territories"] = build_territories(paths, link=False)
     return out
 
 
@@ -220,6 +229,11 @@ def build_one(paths: Paths, builder: SeriesBuilder) -> dict:
         con.execute((SQL_DIR / "series_schema.sql").read_text(encoding="utf-8"))
         _write(con, builder, releases, obs)
         _create_series_view(con, builder)
+        from ..territories import link_series_db
+
+        n_links = link_series_db(con)
+        if n_links:
+            builder.count("territory_links", n_links)
         from ..db.registry import apply_comments, table_counts
 
         apply_comments(con, "series")

@@ -28,8 +28,12 @@ _EN_YEAR = rf"({_YEAR})"
 _M_HY = "|".join(MONTHS_HY)
 _M_RU = "|".join(MONTHS_RU)
 _M_EN = "|".join(MONTHS_EN)
-_HY_MONTH = rf"((?:{_M_HY})[Ա-և]*)"
-_RU_MONTH = rf"((?:{_M_RU})[а-я]*)"
+# a month word with its endings, but not a name that starts like a month: Մարտունի (մարտ),
+# Նոյեմբերյան (նոյեմբեր), Մայիսյան (մայիս), Мартуни (март)
+_NOT_MONTH_HY = r"(?!յան|ուն)"
+_NOT_MONTH_RU = r"(?!уни)"
+_HY_MONTH = rf"((?:{_M_HY}){_NOT_MONTH_HY}[Ա-և]*)"
+_RU_MONTH = rf"((?:{_M_RU}){_NOT_MONTH_RU}[а-я]*)"
 _EN_MONTH = rf"({_M_EN})"
 _ROMAN = r"(IV|I{1,3}|[1-4])"
 
@@ -133,7 +137,7 @@ def find_periods(text: str | None) -> list[PeriodRef]:
                                      "half"))
             elif g[9]:
                 out.append(PeriodRef(int(g[9]), 1, 12, m.span(), "year"))
-        return _merge_years(out, t)
+        return _merge_bare_month_ranges(_merge_years(out, t), t)
     rx = _RU if lang == "ru" else _EN
     for m in rx.finditer(t):
         g = m.groups()
@@ -168,6 +172,32 @@ def _merge_years(out: list[PeriodRef], text: str) -> list[PeriodRef]:
             merged.append(PeriodRef(p.year, nxt.m1, nxt.m2, (p.span[0], nxt.span[1]), nxt.form))
             i += 2
             continue
+        merged.append(p)
+        i += 1
+    return merged
+
+
+_BARE_MONTH_HY_RE = re.compile(rf"^(?:{_M_HY})$", re.I)
+
+
+def _merge_bare_month_ranges(out: list[PeriodRef], text: str) -> list[PeriodRef]:
+    """Two months without the hyphen of a range, as PDF extraction sometimes leaves them:
+    "Փաստացի հունվար սեպտեմբեր" -> January-September. Only when the first month has no case
+    ending and comes earlier in the year: "նոյեմբերը հոկտեմբերի նկատմամբ" (November to October)
+    and "հունվարը դեկտեմբերի նկատմամբ" (January to December) are two periods."""
+    merged: list[PeriodRef] = []
+    i = 0
+    while i < len(out):
+        p = out[i]
+        nxt = out[i + 1] if i + 1 < len(out) else None
+        if (nxt is not None and p.form == "month" and nxt.form == "month" and nxt.m1 > p.m2
+                and (nxt.year is None or nxt.year == p.year)
+                and re.fullmatch(r"[\s|]+", text[p.span[1]:nxt.span[0]])):
+            words = re.findall(r"[Ա-և]+", text[p.span[0]:p.span[1]])
+            if words and _BARE_MONTH_HY_RE.match(words[-1]):
+                merged.append(PeriodRef(p.year, p.m1, nxt.m2, (p.span[0], nxt.span[1]), "range"))
+                i += 2
+                continue
         merged.append(p)
         i += 1
     return merged

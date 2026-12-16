@@ -21,6 +21,7 @@ armstat unpack    →  data/work/unpacked/…, data/work/files.jsonl
 armstat extract   →  data/work/converted/…, data/staging/<dataset>/part-*.parquet
 armstat build     →  data/registry.duckdb                (registry of series, files, tables)
 armstat series    →  data/series/<code>.duckdb           (one time-series database per series)
+armstat territories → data/territories.duckdb            (one territory code in all series databases)
 armstat docs      →  docs/<lang>/{dictionary,series,statistics}.md, series/<code>/README.<lang>.md
 ```
 
@@ -33,7 +34,8 @@ armstat docs      →  docs/<lang>/{dictionary,series,statistics}.md, series/<co
 | unpack | archives already unpacked (by SHA-256) are skipped | delete `data/work/unpacked` |
 | extract | files whose SHA-256 is in staging are skipped | `--force` |
 | build | always rebuilds the registry into a temp file and swaps it | — |
-| series | always rebuilds the selected series databases (default: all with `series_db = true`) | — |
+| series | always rebuilds the selected series databases (default: all with `series_db = true`) and then `data/territories.duckdb` | — |
+| territories | links every series database to `series/territories.toml` (`territory_map`, `v_territory_values`) and rebuilds `data/territories.duckdb` | — |
 
 Useful options:
 
@@ -134,8 +136,11 @@ versioned, `git diff data/catalog` shows exactly which publications and links ch
    (`ctx.tables()`, `ctx.staging_observations()`) and yields `Obs` records (indicator, dimension
    values, period, value, release, source cell). `cpi.py` is the reference implementation.
    For a periodic bulletin start with the generic builder: `class XBuilder(BulletinBuilder):
-   code = "x"` gives a working database at once (as for `sv`); write a specific builder only
-   when the domain semantics (classifications, measures) should be modelled explicitly.
+   code = "x"` gives a working database at once (as for `sv`); for a bulletin whose file names
+   carry no section codes, or that is published as bilingual Armenian-English workbooks, subclass
+   `SimpleBulletinBuilder` instead (as for `ind_nace2`, `fsp`, `population`; the shared notes are
+   `series/bulletin.notes.<lang>.md`). Write a specific builder only when the domain semantics
+   (classifications, measures) should be modelled explicitly.
 3. Register the builder in `_builders()` (`series/build.py`), set `series_db = true` in
    `series/series.toml`, put crosswalks and `notes.<lang>.md` into `series/<code>/`.
 4. Run `armstat series <code>` and `armstat docs`; check `v_revisions` and consistency

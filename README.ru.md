@@ -20,7 +20,10 @@
   ячейкой-источником каждого значения. Построены: индекс потребительских цен (`cpi`, месячные
   ряды с января 2009 года по ≈350 товарным группам COICOP и наблюдаемым городам) и ежемесячный
   бюллетень «Социально-экономическое положение» (`sv`, все разделы, 2000–2026,
-  универсальный сборщик бюллетеней).
+  универсальный сборщик бюллетеней); тем же сборщиком построены ещё 11 бюллетеней: промышленность
+  (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`, `ind_nace5`, `ind_size`), строительство,
+  население, продовольственная безопасность и бедность (`fsp`) и сельское хозяйство
+  (`agri_realization`, `crop_harvest`, `agri_machinery`) — см. [series.md](docs/ru/series.md).
 
 Конвейер собирает каталог и все файлы, распаковывает архивы, извлекает текст и таблицы из PDF,
 Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаревшие армянские (ArmSCII-8) и
@@ -30,7 +33,9 @@ Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаре
 
 Собранные базы приложены к [релизам](https://github.com/opendataam/arm-statistics/releases/latest) репозитория (в git они не помещаются):
 
-- `registry.duckdb.zst`, `sv.duckdb.zst`, `cpi.duckdb.zst` — базы DuckDB, сжатые
+- `registry.duckdb.zst`, по одному `<code>.duckdb.zst` на каждую базу серии (`sv.duckdb.zst`,
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — всего 16, см. [series.md](docs/ru/series.md)) и
+  `territories.duckdb.zst` (единый код территории во всех сериях) — базы DuckDB, сжатые
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, затем `duckdb sv.duckdb`;
 - `<база>__<таблица>.parquet` — каждая таблица и представление в Parquet, напр.
   `sv__v_series.parquet` (последние значения с названиями измерений на армянском, русском и
@@ -50,6 +55,7 @@ WHERE indicator_code = 'cpi_yoy' AND product = '00' AND city IS NULL ORDER BY 1;
 uv sync --extra dev                 # установка (Python ≥ 3.11, uv; рекомендуются 7-Zip и LibreOffice)
 make all                            # catalog → download → unpack → extract → build → series → docs
 duckdb data/series/cpi.duckdb       # работа с базой серии
+duckdb data/territories.duckdb      # один код территории во всех сериях: SELECT * FROM v_population
 ```
 
 ```sql

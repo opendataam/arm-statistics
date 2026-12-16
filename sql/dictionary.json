@@ -1224,5 +1224,283 @@
         "hy": "Ժամանակաշրջաններ, որոնց արժեքը տարբերվում է թողարկումների միջև (վերանայումներ)։"
       }
     }
+  },
+  "territories": {
+    "tables": {
+      "territory_types": {
+        "en": "Types of territories of the reference.",
+        "ru": "Типы территорий справочника.",
+        "hy": "Տեղեկատուի տարածքների տեսակները։",
+        "columns": {
+          "type": {
+            "en": "country | capital | marz | yerevan_district | city | community | region.",
+            "ru": "country | capital | marz | yerevan_district | city | community | region.",
+            "hy": "country | capital | marz | yerevan_district | city | community | region։"
+          },
+          "name_en": {
+            "en": "Name of the type in English.",
+            "ru": "Название типа на английском.",
+            "hy": "Տեսակի անվանումը անգլերեն։"
+          },
+          "name_hy": {
+            "en": "Name of the type in Armenian.",
+            "ru": "Название типа на армянском.",
+            "hy": "Տեսակի անվանումը հայերեն։"
+          },
+          "name_ru": {
+            "en": "Name of the type in Russian.",
+            "ru": "Название типа на русском.",
+            "hy": "Տեսակի անվանումը ռուսերեն։"
+          }
+        }
+      },
+      "territories": {
+        "en": "The territorial reference (series/territories.toml): the country, Yerevan and the 10 marzes, the 12 districts of Yerevan, 48 other cities, 37 pre-reform regions and 70 enlarged communities.",
+        "ru": "Территориальный справочник (series/territories.toml): страна, Ереван и 10 марзов, 12 районов Еревана, 48 других городов, 37 районов до реформы и 70 укрупнённых общин.",
+        "hy": "Տարածքային տեղեկատու (series/territories.toml)՝ երկիրը, Երևանը և 10 մարզերը, Երևանի 12 վարչական շրջանները, 48 այլ քաղաքներ, 37 նախկին տարածաշրջաններ և 70 խոշորացված համայնքներ։",
+        "columns": {
+          "territory_code": {
+            "en": "Code: AM, AM-<marz> (ISO 3166-2:AM), <marz>.<type>.<slug> (AM-AG.city.ashtarak, AM-AG.community.ashtarak, AM-AG.region.ashtarak, AM-ER.district.kentron).",
+            "ru": "Код: AM, AM-<марз> (ISO 3166-2:AM), <марз>.<тип>.<имя> (AM-AG.city.ashtarak, AM-AG.community.ashtarak, AM-AG.region.ashtarak, AM-ER.district.kentron).",
+            "hy": "Կոդ՝ AM, AM-<մարզ> (ISO 3166-2:AM), <մարզ>.<տեսակ>.<անուն> (AM-AG.city.ashtarak, AM-AG.community.ashtarak, AM-AG.region.ashtarak, AM-ER.district.kentron)։"
+          },
+          "type": {
+            "en": "Type of territory (see territory_types).",
+            "ru": "Тип территории (см. territory_types).",
+            "hy": "Տարածքի տեսակը (տե՛ս territory_types)։"
+          },
+          "parent_code": {
+            "en": "Parent territory: the marz (AM-ER for the districts of Yerevan, AM for the marzes).",
+            "ru": "Родительская территория: марз (AM-ER для районов Еревана, AM для марзов).",
+            "hy": "Վերադաս տարածքը՝ մարզը (Երևանի շրջանների համար՝ AM-ER, մարզերի համար՝ AM)։"
+          },
+          "marz_code": {
+            "en": "The marz (or AM-ER) the territory lies in.",
+            "ru": "Марз (или AM-ER), в котором находится территория.",
+            "hy": "Մարզը (կամ AM-ER), որում գտնվում է տարածքը։"
+          },
+          "name_hy": {
+            "en": "Name in Armenian (nominative, without 'ք.', 'մարզ', 'համայնք').",
+            "ru": "Название на армянском (именительный падеж, без 'ք.', 'մարզ', 'համայնք').",
+            "hy": "Անվանումը հայերեն (ուղղական հոլով, առանց «ք.», «մարզ», «համայնք»)։"
+          },
+          "name_ru": {
+            "en": "Name in Russian.",
+            "ru": "Название на русском.",
+            "hy": "Անվանումը ռուսերեն։"
+          },
+          "name_en": {
+            "en": "Name in English.",
+            "ru": "Название на английском.",
+            "hy": "Անվանումը անգլերեն։"
+          },
+          "iso_code": {
+            "en": "ISO 3166-2 code of a marz.",
+            "ru": "Код ISO 3166-2 марза.",
+            "hy": "Մարզի ISO 3166-2 կոդը։"
+          },
+          "is_marz_center": {
+            "en": "The city is the centre of its marz.",
+            "ru": "Город - центр марза.",
+            "hy": "Քաղաքը մարզկենտրոն է։"
+          },
+          "region_code": {
+            "en": "City: the pre-reform region (տարածաշրջան) it belonged to.",
+            "ru": "Город: район (до реформы), к которому он относился.",
+            "hy": "Քաղաք՝ նախկին տարածաշրջանը, որին պատկանել է։"
+          },
+          "community_code": {
+            "en": "City: the enlarged community it belongs to (2022 census).",
+            "ru": "Город: укрупнённая община, в которую он входит (перепись 2022).",
+            "hy": "Քաղաք՝ խոշորացված համայնքը, որի կազմում է (2022թ. մարդահամար)։"
+          }
+        }
+      },
+      "territory_names": {
+        "en": "All names matched to a territory: names, other spellings, Armenian genitive forms.",
+        "ru": "Все имена, сопоставляемые с территорией: названия, варианты написания, армянский родительный падеж.",
+        "hy": "Տարածքին համապատասխանեցվող բոլոր անունները՝ անվանումներ, այլ գրելաձևեր, սեռական հոլովի ձևեր։",
+        "columns": {
+          "territory_code": {
+            "en": "Territory code.",
+            "ru": "Код территории.",
+            "hy": "Տարածքի կոդը։"
+          },
+          "name": {
+            "en": "The name as written.",
+            "ru": "Имя в исходном написании.",
+            "hy": "Անունը՝ ինչպես գրված է։"
+          },
+          "lang": {
+            "en": "Language: hy, ru, en.",
+            "ru": "Язык: hy, ru, en.",
+            "hy": "Լեզուն՝ hy, ru, en։"
+          },
+          "name_key": {
+            "en": "Comparison key (lower case, no hyphens or dots).",
+            "ru": "Ключ сравнения (нижний регистр, без дефисов и точек).",
+            "hy": "Համեմատման բանալի (փոքրատառ, առանց գծիկների և կետերի)։"
+          },
+          "form": {
+            "en": "name | alt (other spelling) | genitive (generated).",
+            "ru": "name | alt (вариант) | genitive (сгенерированный родительный падеж).",
+            "hy": "name | alt (այլ գրելաձև) | genitive (ստեղծված սեռական հոլով)։"
+          }
+        }
+      },
+      "territory_links": {
+        "en": "Dimension values of the series databases linked to territories (row labels, cities, codes) or to areas (columns 'urban', 'rural').",
+        "ru": "Значения измерений баз серий, связанные с территориями (строки, города, коды) или с частями территории (столбцы 'городское', 'сельское').",
+        "hy": "Շարքերի բազաների չափումների արժեքները՝ կապված տարածքներին (տողեր, քաղաքներ, կոդեր) կամ մասերին (քաղաքային, գյուղական սյունակներ)։",
+        "columns": {
+          "series_code": {
+            "en": "Series database.",
+            "ru": "База серии.",
+            "hy": "Շարքի բազան։"
+          },
+          "dimension_code": {
+            "en": "Dimension: territory, city, item (territories); area, variable (areas).",
+            "ru": "Измерение: territory, city, item (территории); area, variable (части).",
+            "hy": "Չափումը՝ territory, city, item (տարածքներ), area, variable (մասեր)։"
+          },
+          "value_code": {
+            "en": "Value code in the series database.",
+            "ru": "Код значения в базе серии.",
+            "hy": "Արժեքի կոդը շարքի բազայում։"
+          },
+          "label": {
+            "en": "The label as published.",
+            "ru": "Подпись в публикации.",
+            "hy": "Պիտակը՝ ինչպես հրապարակված է։"
+          },
+          "territory_code": {
+            "en": "Territory code (NULL for an area).",
+            "ru": "Код территории (NULL для части).",
+            "hy": "Տարածքի կոդը (NULL՝ մասի համար)։"
+          },
+          "area": {
+            "en": "total | urban | rural for area values.",
+            "ru": "total | urban | rural для частей.",
+            "hy": "total | urban | rural՝ մասերի համար։"
+          },
+          "method": {
+            "en": "How the link was made: code, slug, name_hy, name_en, name.",
+            "ru": "Способ связи: code, slug, name_hy, name_en, name.",
+            "hy": "Կապի եղանակը՝ code, slug, name_hy, name_en, name։"
+          }
+        }
+      },
+      "territory_values": {
+        "en": "Latest values of all linked series: territory x area x indicator x period.",
+        "ru": "Последние значения всех связанных рядов: территория x часть x показатель x период.",
+        "hy": "Բոլոր կապված շարքերի վերջին արժեքները՝ տարածք x մաս x ցուցանիշ x ժամանակաշրջան։",
+        "columns": {
+          "territory_code": {
+            "en": "Territory code.",
+            "ru": "Код территории.",
+            "hy": "Տարածքի կոդը։"
+          },
+          "area": {
+            "en": "total | urban | rural; NULL when the series has no area.",
+            "ru": "total | urban | rural; NULL, если у ряда нет части.",
+            "hy": "total | urban | rural, NULL՝ եթե շարքը մաս չունի։"
+          },
+          "series_code": {
+            "en": "Source series database.",
+            "ru": "База серии-источника.",
+            "hy": "Աղբյուր շարքի բազան։"
+          },
+          "indicator_code": {
+            "en": "Indicator in the source database.",
+            "ru": "Показатель в базе-источнике.",
+            "hy": "Ցուցանիշը աղբյուր բազայում։"
+          },
+          "indicator_name": {
+            "en": "Indicator name (English).",
+            "ru": "Название показателя (англ.).",
+            "hy": "Ցուցանիշի անվանումը (անգլ.)։"
+          },
+          "ts_id": {
+            "en": "Time series id in the source database.",
+            "ru": "Идентификатор ряда в базе-источнике.",
+            "hy": "Շարքի նույնացուցիչը աղբյուր բազայում։"
+          },
+          "dim_key": {
+            "en": "Dimension key of the series in the source database.",
+            "ru": "Ключ измерений ряда в базе-источнике.",
+            "hy": "Շարքի չափումների բանալին աղբյուր բազայում։"
+          },
+          "dims": {
+            "en": "Dimensions of the series (map).",
+            "ru": "Измерения ряда (map).",
+            "hy": "Շարքի չափումները (map)։"
+          },
+          "unit": {
+            "en": "Unit dimension of the series (generic bulletins), else NULL: see the indicator.",
+            "ru": "Измерение 'единица' ряда (общие бюллетени), иначе NULL: см. показатель.",
+            "hy": "Շարքի միավորի չափումը (ընդհանուր տեղեկագրեր), այլապես NULL՝ տե՛ս ցուցանիշը։"
+          },
+          "period_type": {
+            "en": "Period type: month, quarter, year, date, ...",
+            "ru": "Тип периода: month, quarter, year, date, ...",
+            "hy": "Ժամանակաշրջանի տեսակը՝ month, quarter, year, date, ...։"
+          },
+          "period_start": {
+            "en": "First day of the period.",
+            "ru": "Первый день периода.",
+            "hy": "Ժամանակաշրջանի առաջին օրը։"
+          },
+          "period_end": {
+            "en": "Last day of the period (the date of a stock).",
+            "ru": "Последний день периода (дата для запасов).",
+            "hy": "Ժամանակաշրջանի վերջին օրը (պաշարի ամսաթիվը)։"
+          },
+          "value": {
+            "en": "Value as stored in the source database.",
+            "ru": "Значение, как в базе-источнике.",
+            "hy": "Արժեքը՝ ինչպես աղբյուր բազայում։"
+          },
+          "pub_id": {
+            "en": "Publication the value was taken from.",
+            "ru": "Публикация, из которой взято значение.",
+            "hy": "Հրապարակումը, որից վերցված է արժեքը։"
+          },
+          "published_date": {
+            "en": "Publication date.",
+            "ru": "Дата публикации.",
+            "hy": "Հրապարակման ամսաթիվը։"
+          }
+        }
+      },
+      "build_info": {
+        "en": "Build metadata: time, row counts, values by source.",
+        "ru": "Метаданные сборки: время, число строк, значения по источникам.",
+        "hy": "Կառուցման մետատվյալներ՝ ժամանակ, տողերի քանակ, արժեքներ ըստ աղբյուրի։",
+        "columns": {
+          "key": {
+            "en": "Key.",
+            "ru": "Ключ.",
+            "hy": "Բանալի։"
+          },
+          "value": {
+            "en": "Value.",
+            "ru": "Значение.",
+            "hy": "Արժեք։"
+          }
+        }
+      }
+    },
+    "views": {
+      "v_population": {
+        "en": "Population (persons) of every territory from every source - population bulletin, census 2022, marzes in figures - by kind (permanent / present), sex, area and date, with the census base of the value (census_base) and the number of values of the latest release (n_values): one query per territory code.",
+        "ru": "Численность населения (человек) каждой территории по всем источникам - бюллетень населения, перепись 2022, марзы в цифрах - по виду (постоянное / наличное), полу, части и дате, с базой переписи (census_base) и числом значений последнего выпуска (n_values): один запрос по коду территории.",
+        "hy": "Յուրաքանչյուր տարածքի բնակչության թվաքանակը (մարդ) բոլոր աղբյուրներից՝ բնակչության տեղեկագիր, 2022թ. մարդահամար, մարզերը թվերով, ըստ տեսակի (մշտական / առկա), սեռի, մասի և ամսաթվի։"
+      },
+      "v_territory_coverage": {
+        "en": "Territories with the number of linked values and periods by source.",
+        "ru": "Территории с числом связанных значений и периодами по источникам.",
+        "hy": "Տարածքներն՝ կապված արժեքների քանակով և ժամանակաշրջաններով ըստ աղբյուրի։"
+      }
+    }
   }
 }

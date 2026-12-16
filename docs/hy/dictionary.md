@@ -450,3 +450,117 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `key` | VARCHAR | Հատկության անվանումը։ |
 | `value` | VARCHAR | Հատկության արժեքը։ |
 
+## Տարածքային շերտ `data/territories.duckdb`
+
+### Աղյուսակներ
+
+- [`territory_types`](#territories-territory_types)
+- [`territories`](#territories-territories)
+- [`territory_names`](#territories-territory_names)
+- [`territory_links`](#territories-territory_links)
+- [`territory_values`](#territories-territory_values)
+- [`build_info`](#territories-build_info)
+
+### Դիտումներ (views)
+
+- `v_population` — Յուրաքանչյուր տարածքի բնակչության թվաքանակը (մարդ) բոլոր աղբյուրներից՝ բնակչության տեղեկագիր, 2022թ. մարդահամար, մարզերը թվերով, ըստ տեսակի (մշտական / առկա), սեռի, մասի և ամսաթվի։
+- `v_territory_coverage` — Տարածքներն՝ կապված արժեքների քանակով և ժամանակաշրջաններով ըստ աղբյուրի։
+
+<a id="territories-territory_types"></a>
+
+### territories.territory_types
+
+Տեղեկատուի տարածքների տեսակները։
+
+| Սյունակ | Տիպ | Նկարագրություն |
+|---|---|---|
+| `type` | VARCHAR | country \| capital \| marz \| yerevan_district \| city \| community \| region։ |
+| `name_en` | VARCHAR | Տեսակի անվանումը անգլերեն։ |
+| `name_hy` | VARCHAR | Տեսակի անվանումը հայերեն։ |
+| `name_ru` | VARCHAR | Տեսակի անվանումը ռուսերեն։ |
+
+<a id="territories-territories"></a>
+
+### territories.territories
+
+Տարածքային տեղեկատու (series/territories.toml)՝ երկիրը, Երևանը և 10 մարզերը, Երևանի 12 վարչական շրջանները, 48 այլ քաղաքներ, 37 նախկին տարածաշրջաններ և 70 խոշորացված համայնքներ։
+
+| Սյունակ | Տիպ | Նկարագրություն |
+|---|---|---|
+| `territory_code` | VARCHAR | Կոդ՝ AM, AM-<մարզ> (ISO 3166-2:AM), <մարզ>.<տեսակ>.<անուն> (AM-AG.city.ashtarak, AM-AG.community.ashtarak, AM-AG.region.ashtarak, AM-ER.district.kentron)։ |
+| `type` | VARCHAR | Տարածքի տեսակը (տե՛ս territory_types)։ |
+| `parent_code` | VARCHAR | Վերադաս տարածքը՝ մարզը (Երևանի շրջանների համար՝ AM-ER, մարզերի համար՝ AM)։ |
+| `marz_code` | VARCHAR | Մարզը (կամ AM-ER), որում գտնվում է տարածքը։ |
+| `name_hy` | VARCHAR | Անվանումը հայերեն (ուղղական հոլով, առանց «ք.», «մարզ», «համայնք»)։ |
+| `name_ru` | VARCHAR | Անվանումը ռուսերեն։ |
+| `name_en` | VARCHAR | Անվանումը անգլերեն։ |
+| `iso_code` | VARCHAR | Մարզի ISO 3166-2 կոդը։ |
+| `is_marz_center` | BOOLEAN | Քաղաքը մարզկենտրոն է։ |
+| `region_code` | VARCHAR | Քաղաք՝ նախկին տարածաշրջանը, որին պատկանել է։ |
+| `community_code` | VARCHAR | Քաղաք՝ խոշորացված համայնքը, որի կազմում է (2022թ. մարդահամար)։ |
+
+<a id="territories-territory_names"></a>
+
+### territories.territory_names
+
+Տարածքին համապատասխանեցվող բոլոր անունները՝ անվանումներ, այլ գրելաձևեր, սեռական հոլովի ձևեր։
+
+| Սյունակ | Տիպ | Նկարագրություն |
+|---|---|---|
+| `territory_code` | VARCHAR | Տարածքի կոդը։ |
+| `name` | VARCHAR | Անունը՝ ինչպես գրված է։ |
+| `lang` | VARCHAR | Լեզուն՝ hy, ru, en։ |
+| `name_key` | VARCHAR | Համեմատման բանալի (փոքրատառ, առանց գծիկների և կետերի)։ |
+| `form` | VARCHAR | name \| alt (այլ գրելաձև) \| genitive (ստեղծված սեռական հոլով)։ |
+
+<a id="territories-territory_links"></a>
+
+### territories.territory_links
+
+Շարքերի բազաների չափումների արժեքները՝ կապված տարածքներին (տողեր, քաղաքներ, կոդեր) կամ մասերին (քաղաքային, գյուղական սյունակներ)։
+
+| Սյունակ | Տիպ | Նկարագրություն |
+|---|---|---|
+| `series_code` | VARCHAR | Շարքի բազան։ |
+| `dimension_code` | VARCHAR | Չափումը՝ territory, city, item (տարածքներ), area, variable (մասեր)։ |
+| `value_code` | VARCHAR | Արժեքի կոդը շարքի բազայում։ |
+| `label` | VARCHAR | Պիտակը՝ ինչպես հրապարակված է։ |
+| `territory_code` | VARCHAR | Տարածքի կոդը (NULL՝ մասի համար)։ |
+| `area` | VARCHAR | total \| urban \| rural՝ մասերի համար։ |
+| `method` | VARCHAR | Կապի եղանակը՝ code, slug, name_hy, name_en, name։ |
+
+<a id="territories-territory_values"></a>
+
+### territories.territory_values
+
+Բոլոր կապված շարքերի վերջին արժեքները՝ տարածք x մաս x ցուցանիշ x ժամանակաշրջան։
+
+| Սյունակ | Տիպ | Նկարագրություն |
+|---|---|---|
+| `territory_code` | VARCHAR | Տարածքի կոդը։ |
+| `area` | VARCHAR | total \| urban \| rural, NULL՝ եթե շարքը մաս չունի։ |
+| `series_code` | VARCHAR | Աղբյուր շարքի բազան։ |
+| `indicator_code` | VARCHAR | Ցուցանիշը աղբյուր բազայում։ |
+| `indicator_name` | VARCHAR | Ցուցանիշի անվանումը (անգլ.)։ |
+| `ts_id` | INTEGER | Շարքի նույնացուցիչը աղբյուր բազայում։ |
+| `dim_key` | VARCHAR | Շարքի չափումների բանալին աղբյուր բազայում։ |
+| `dims` | MAP(VARCHAR, VARCHAR) | Շարքի չափումները (map)։ |
+| `unit` | VARCHAR | Շարքի միավորի չափումը (ընդհանուր տեղեկագրեր), այլապես NULL՝ տե՛ս ցուցանիշը։ |
+| `period_type` | VARCHAR | Ժամանակաշրջանի տեսակը՝ month, quarter, year, date, ...։ |
+| `period_start` | DATE | Ժամանակաշրջանի առաջին օրը։ |
+| `period_end` | DATE | Ժամանակաշրջանի վերջին օրը (պաշարի ամսաթիվը)։ |
+| `value` | DOUBLE | Արժեքը՝ ինչպես աղբյուր բազայում։ |
+| `pub_id` | INTEGER | Հրապարակումը, որից վերցված է արժեքը։ |
+| `published_date` | DATE | Հրապարակման ամսաթիվը։ |
+
+<a id="territories-build_info"></a>
+
+### territories.build_info
+
+Կառուցման մետատվյալներ՝ ժամանակ, տողերի քանակ, արժեքներ ըստ աղբյուրի։
+
+| Սյունակ | Տիպ | Նկարագրություն |
+|---|---|---|
+| `key` | VARCHAR | Բանալի։ |
+| `value` | VARCHAR | Արժեք։ |
+
