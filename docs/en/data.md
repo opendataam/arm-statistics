@@ -107,7 +107,9 @@ Specific features that the extraction handles:
   and counts repairs in `documents.text_fixes`. Short labels cannot be told apart by their
   characters (`ìàðò` is `март` in cp1251 and `ՎՈՐՑ` in ArmSCII-8), so the font decides: a PDF
   table cell is repaired with the decoded text of the page spans that lie in it, each by its own
-  font (extractor version `pdf=3`).
+  font. A span replaces only a whole word, and a word cut by the edge of the cell takes the
+  decoding of its span. The legacy Armenian fonts have the ligature `և` at 0xA8, where
+  ArmSCII-8 has an em dash (extractor version `pdf=5`).
 - **Scanned PDFs** have no text layer; they are flagged (`documents.scanned_pages`), OCR is
   not performed.
 - **PDF tables** are detected only when drawn with ruling lines; older PDFs give text only.

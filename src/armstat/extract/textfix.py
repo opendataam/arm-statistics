@@ -15,10 +15,13 @@ from __future__ import annotations
 
 import re
 
-# ArmSCII-8, bytes 0xA0..0xFF -> Unicode
+# ArmSCII-8, bytes 0xA0..0xFF -> Unicode. The legacy fonts of Armstat publications (ArialArmenian,
+# TimesArmenian...) have the ligature "և" at 0xA8, where the standard has an em dash: "ºñ¨³Ý" is
+# "Երևան" and "Î³Ã ¨ Ï³ÃÝ³ÙÃ»ñù" is "Կաթ և կաթնամթերք". 0xA2, the "և" of the standard, does not
+# occur in their PDFs.
 _ARMSCII_HIGH = {
     0xA0: " ", 0xA1: " ", 0xA2: "և", 0xA3: "։", 0xA4: ")", 0xA5: "(",
-    0xA6: "»", 0xA7: "«", 0xA8: "—", 0xA9: ".", 0xAA: "՝", 0xAB: ",",
+    0xA6: "»", 0xA7: "«", 0xA8: "և", 0xA9: ".", 0xAA: "՝", 0xAB: ",",
     0xAC: "-", 0xAD: "֊", 0xAE: "…", 0xAF: "՜", 0xB0: "՛", 0xB1: "՞",
     0xFE: "՚", 0xFF: " ",
 }
@@ -155,6 +158,79 @@ def fix_text(text: str, font_name: str | None = None) -> tuple[str, str | None]:
     return text, None
 
 
+_CP1251_WORD_RE = re.compile(r"[0-9À-ÿ]*[À-ÿ][0-9À-ÿ]*")
+# bytes that are Armenian letters or punctuation in ArmSCII-8 and do not occur in Russian cp1251 text
+_ARMSCII_ONLY_RE = re.compile(r"[\u00a2-\u00b7\u00ba-\u00bf]")
+_FOOTNOTE_NUMBER_RE = re.compile(r"[0-9A-Za-z]+[¹²³]+")
+
+
+def _mojibake(ch: str) -> bool:
+    """A Latin-1 character: in 8-bit mojibake, a letter of the same word."""
+    return "\u00a1" <= ch <= "\u00ff" or ch == "\u03bc"
+
+
+def _replace_words(text: str, raw: str, fixed: str) -> tuple[str, bool]:
+    """Replace ``raw`` by ``fixed`` where it is not part of a longer word in 8-bit characters: the
+    one-letter word "â" ("в") is not replaced inside "ïðîèçâîäñòâî" ("производство"). Digits,
+    punctuation and Unicode letters around it are fine: "2005ã." = "2005г.", and in "оêîí÷åííûõ"
+    the first letter is in another font ("оконченных")."""
+    out: list[str] = []
+    done = start = 0
+    while (i := text.find(raw, start)) >= 0:
+        end = i + len(raw)
+        glued_left = i > 0 and _mojibake(raw[0]) and _mojibake(text[i - 1])
+        glued_right = end < len(text) and _mojibake(raw[-1]) and _mojibake(text[end])
+        if glued_left or glued_right:
+            start = i + 1
+            continue
+        out += [text[done:i], fixed]
+        done = start = end
+    if not out:
+        return text, False
+    return "".join(out) + text[done:], True
+
+
+def _fix_cut_words(text: str, pairs: list[tuple[str, str]]) -> str:
+    """Decode the words of the cell that are the start or the end of a word of a span: the cell
+    cuts a span that runs past its edge ("ØÇñ" of "ØÇñ·" = "Միրգ" is "Միր", "21²" of "21²ÛÉ" =
+    "21Այլ" is "21Ա"), so the cut word takes the decoding of the same characters of the span. The
+    edge of the cell cuts its lines: the start of a span word ends a line of the cell, its end
+    starts one. A one-character word is decoded only when it is a byte that Russian text does
+    not have ("»" of "»íñá" = "եվրո")."""
+    words = []
+    for raw, fixed in pairs:
+        raw_words, fixed_words = raw.split(), fixed.split()
+        if len(raw_words) == len(fixed_words):
+            words += [(r, f) for r, f in zip(raw_words, fixed_words, strict=True) if len(r) == len(f) and r != f]
+    if not words:
+        return text
+
+    def cut(m: re.Match) -> str:
+        tok = m.group(0)
+        if not _LEGACY_ANY_RE.search(tok) or _ARMENIAN_RE.search(tok) or _CYRILLIC_RE.search(tok):
+            return tok
+        if len(tok) == 1 and not _ARMSCII_ONLY_RE.match(tok):
+            return tok
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        line_end = text.find("\n", m.end())
+        ends_line = not _TOKEN_RE.search(text, m.end(), len(text) if line_end < 0 else line_end)
+        starts_line = not _TOKEN_RE.search(text, line_start, m.start())
+        if not ends_line and not starts_line:
+            return tok
+        for raw, fixed in words:
+            for run in _TOKEN_RE.finditer(raw):
+                part = run.group(0)
+                if len(tok) >= len(part):
+                    continue
+                if ends_line and part.startswith(tok):
+                    return fixed[run.start():run.start() + len(tok)]
+                if starts_line and part.endswith(tok):
+                    return fixed[run.end() - len(tok):run.end()]
+        return tok
+
+    return _TOKEN_RE.sub(cut, text)
+
+
 def fix_cell_text(text: str, legacy: list[tuple[str, str]]) -> str:
     """Repair the text of a table cell with the decoded text of the legacy-font spans inside it.
 
@@ -163,43 +239,59 @@ def fix_cell_text(text: str, legacy: list[tuple[str, str]]) -> str:
     by their characters alone ("ìàðò" is "март" in cp1251 and "ՎՈՐՑ" in ArmSCII-8). The spans of
     the page keep their fonts: every span of a legacy Armenian or Cyrillic font that lies in the
     cell is replaced by its decoded text (``legacy`` = [(raw, decoded)]), so each fragment of a
-    bilingual cell is decoded by its own font. When the spans cannot be found in the cell text
-    (different spacing), a cell without Unicode letters is decoded as its spans say.
+    bilingual cell is decoded by its own font. A span is replaced only where it is not part of a
+    longer word, and a word cut from a span by the edge of the cell (the start or the end of a
+    word of the span) takes the decoding of those characters of the span. Words left in 8-bit
+    characters (spans spaced differently in the cell text, or text in other fonts) are decoded
+    one by one: as cp1251 when they look like it or when all spans of the cell are Russian,
+    otherwise as ArmSCII-8 when the cell has Armenian spans.
     """
     if not text:
         return text
     pairs = sorted({(r, f) for r, f in legacy if r and r != f}, key=lambda x: -len(x[0]))
-    replaced = False
     for raw, fixed in pairs:
         for candidate in (raw, " ".join(raw.split())):
             if candidate and candidate in text:
-                text = text.replace(candidate, " ".join(fixed.split()) if candidate != raw else fixed)
-                replaced = True
-                break
-    out, how = fix_text(text)
-    if how is None and pairs and not replaced and not _ARMENIAN_RE.search(out) and not _CYRILLIC_RE.search(out) \
-            and _HIGH_RE.search(out.translate(_PRE_NORMALISE)):
-        # the spans are in the cell but spaced differently: decode as their fonts say
-        cyrillic = sum(bool(_CYRILLIC_RE.search(f)) for _r, f in pairs) > len(pairs) / 2
-        return decode_cp1251_mojibake(out) if cyrillic else decode_armscii(out)
-    if replaced:
-        # words left over (a span split differently): Russian in a cp1251 font ("Ñþíèê" = "Сюник")
-        # or, in a cell with Armenian spans, the rest of the Armenian text
-        armenian = any(_ARMENIAN_RE.search(f) for _r, f in pairs)
+                text, hit = _replace_words(text, candidate, " ".join(fixed.split()) if candidate != raw else fixed)
+                if hit:
+                    break
+    if not pairs:
+        return fix_text(text)[0]
+    mixed = bool(_ARMENIAN_RE.search(text))  # the cut words below do not make a cell mixed
+    text = _fix_cut_words(text, pairs)
+    # Words left over: a span split differently in the cell text, or text of the cell in other
+    # fonts. The cell can hold both languages, so each word is decoded on its own, never the
+    # cell as a whole ("Ï³½Ù³Ï»ñåáõÃÛáõÝÝ»ñÇ ñðåäñòâ" = "կազմակերպությունների средств"):
+    # - a word that looks like cp1251 is Russian ("Ñþíèê" = "Сюник");
+    # - a word with bytes 0xA2..0xBF ("³" = "ա", "»" = "ե"), which Russian text does not have, or
+    #   one that looks like ArmSCII-8 is Armenian;
+    # - any other word goes with the majority of the spans of the cell ("ïðîèçâîäñòâî" and the
+    #   short "ïî" = "по" in a Russian cell).
+    out = fix_text(text)[0] if mixed else text  # "²ñï³¹ñանքÇ" fragments
+    n_armenian = sum(bool(_ARMENIAN_RE.search(f)) for _r, f in pairs)
+    n_russian = sum(bool(_CYRILLIC_RE.search(f)) for _r, f in pairs)
+    if not n_armenian and not n_russian:
+        return out
+    russian = n_russian > n_armenian
 
-        def rest(m: re.Match) -> str:
-            tok = m.group(0)
-            if armenian and _ARMENIAN_RE.search(tok):  # Armenian punctuation glued to a word: "նրանցիցª"
-                return re.sub(r"[\u00a2-\u00b1]+$", lambda e: decode_armscii(e.group(0)), tok)
-            if _ARMENIAN_RE.search(tok) or _CYRILLIC_RE.search(tok) or \
-                    not (_HIGH_RE.search(tok.translate(_PRE_NORMALISE)) or (armenian and _LEGACY_ANY_RE.search(tok))):
-                return tok
-            if looks_cp1251_mojibake(tok):
-                return decode_cp1251_mojibake(tok)
-            return decode_armscii(tok) if armenian else tok
+    def rest(m: re.Match) -> str:
+        tok = m.group(0)
+        if n_armenian and _ARMENIAN_RE.search(tok):  # Armenian punctuation glued to a word: "նրանցիցª"
+            return re.sub(r"[\u00a2-\u00b1]+$", lambda e: decode_armscii(e.group(0)), tok)
+        if _FOOTNOTE_NUMBER_RE.fullmatch(tok) or _ARMENIAN_RE.search(tok) or _CYRILLIC_RE.search(tok):
+            return tok  # "45.2²" is a number with a footnote
+        core = tok.strip(_QUOTES).translate(_PRE_NORMALISE)
+        if not _LEGACY_ANY_RE.search(core):
+            return tok
+        if looks_cp1251_mojibake(core):
+            return decode_cp1251_mojibake(tok)
+        if n_armenian and (_ARMSCII_ONLY_RE.search(core) or looks_armscii(core) or not russian):
+            return decode_armscii(tok)
+        if n_russian and _CP1251_WORD_RE.fullmatch(core):
+            return decode_cp1251_mojibake(tok)
+        return tok
 
-        out = _TOKEN_RE.sub(rest, out)
-    return out
+    return _TOKEN_RE.sub(rest, out)
 
 
 # Cyrillic and Latin letters that look identical. Titles on armstat.am often mix them
