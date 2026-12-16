@@ -2,8 +2,10 @@
 
 * Text is assembled span by span so legacy-font fragments (ArmSCII-8, cp1251) can be
   repaired individually (see :mod:`armstat.extract.textfix`).
-* Tables are detected with ``page.find_tables()`` (ruling-line strategy). Older PDFs
-  without ruling lines yield text only.
+* Tables are detected with ``page.find_tables()`` (ruling-line strategy). On pages where no
+  ruled table holds data, tables set as aligned text without ruling lines are read from the
+  words of the page (:mod:`armstat.extract.stream`); ruled header strips without data inside
+  such a table (a row of column numbers) become part of it.
 * Scanned pages (no text layer) are flagged; no OCR is performed.
 """
 
@@ -13,12 +15,14 @@ import logging
 import statistics
 from pathlib import Path
 
-from .grid import Grid, make_cell
+from .grid import Grid, make_cell, normalise
+from .stream import StreamTable, find_stream_tables
 from .textfix import fix_cell_text, fix_text, is_legacy_armenian_font, is_legacy_cyrillic_font
 
 log = logging.getLogger(__name__)
 
 MAX_PAGES_FOR_TABLES = 400
+MIN_RULED_OBSERVATIONS = 4  # a ruled table with fewer numbers is a header strip, not data
 
 
 def _page_text(page) -> tuple[str, int, set[str], list[tuple]]:
@@ -114,6 +118,66 @@ def _table_to_grid(tab, page_no: int, caption: str | None, legacy: list[tuple] |
     return grid
 
 
+def _caption(page, bbox, legacy: list[tuple]) -> str | None:
+    """Text in the 60pt above a table."""
+    try:
+        clip = (0, max(0, bbox[1] - 60), page.rect.width, bbox[1])
+        above = " ".join(page.get_text("text", clip=clip).split())
+        return fix_cell_text(above, _spans_in(legacy, clip)) or None
+    except Exception:
+        return None
+
+
+def _decode(raw: str, bbox, legacy: list[tuple]) -> str:
+    spans = _spans_in(legacy, bbox) if legacy else []
+    return (fix_cell_text(raw, spans) if spans else fix_text(raw)[0]).strip()
+
+
+def _stream_to_grid(t: StreamTable, page_no: int, legacy: list[tuple]) -> Grid:
+    caption = _decode(t.caption, t.caption_bbox, legacy) or None if t.caption else None
+    grid = Grid(source="pdf", page_no=page_no, caption=caption)
+    for r, row in enumerate(t.rows):
+        for c in row:
+            text = _decode(c.text, c.bbox, legacy)
+            if text:
+                grid.cells.append(make_cell(r, c.col, text, text, row_span=c.row_span, col_span=c.col_span))
+    return grid
+
+
+def _has_data(grid: Grid) -> bool:
+    try:
+        return len(normalise(grid).observations) >= MIN_RULED_OBSERVATIONS
+    except Exception:
+        return True
+
+
+def _inside(inner: tuple, outer: tuple) -> bool:
+    """``inner`` lies mostly (60% of its area) in ``outer``."""
+    w = min(inner[2], outer[2]) - max(inner[0], outer[0])
+    h = min(inner[3], outer[3]) - max(inner[1], outer[1])
+    area = (inner[2] - inner[0]) * (inner[3] - inner[1])
+    return w > 0 and h > 0 and w * h >= 0.6 * max(area, 1e-6)
+
+
+def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid]], legacy: list[tuple]) -> list[Grid]:
+    """The ruled tables of a page, plus the tables without ruling lines when no ruled table holds
+    data. A ruled table without data inside a stream table (its header strip) is dropped."""
+    if any(_has_data(g) for _, g in ruled):
+        return [g for _, g in ruled]
+    try:
+        stream = find_stream_tables(page)
+    except Exception as exc:
+        log.debug("stream tables failed on p%d: %s", page_no, exc)
+        stream = []
+    found = [(t.bbox, _stream_to_grid(t, page_no, legacy)) for t in stream]
+    found = [(b, g) for b, g in found if g.cells and _has_data(g)]
+    if not found:
+        return [g for _, g in ruled]
+    kept = [(b, g) for b, g in ruled if not any(_inside(b, sb) for sb, _ in found)]
+    out = kept + found
+    return [g for _, g in sorted(out, key=lambda bg: (bg[0][1], bg[0][0]))]
+
+
 def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Grid], dict]:
     """Return (pages, tables, meta). pages: [{page_no, text, n_chars, text_fixes}]."""
     import pymupdf
@@ -141,17 +205,12 @@ def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Gri
                 except Exception as exc:  # broken drawings
                     log.debug("find_tables failed on %s p%d: %s", path, i + 1, exc)
                     continue
+                ruled: list[tuple[tuple, Grid]] = []
                 for tab in found.tables:
-                    caption = None
-                    try:
-                        clip = (0, max(0, tab.bbox[1] - 60), page.rect.width, tab.bbox[1])
-                        above = " ".join(page.get_text("text", clip=clip).split())
-                        caption = fix_cell_text(above, _spans_in(legacy, clip)) or None
-                    except Exception:
-                        pass
-                    grid = _table_to_grid(tab, i + 1, caption, legacy)
+                    grid = _table_to_grid(tab, i + 1, _caption(page, tab.bbox, legacy), legacy)
                     if grid.cells:
-                        grids.append(grid)
+                        ruled.append((tuple(tab.bbox), grid))
+                grids.extend(_with_stream_tables(page, i + 1, ruled, legacy))
         meta = {
             "n_pages": doc.page_count,
             "text_fixes": total_fixes,
