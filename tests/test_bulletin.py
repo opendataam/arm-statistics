@@ -218,3 +218,37 @@ def test_labels_left_in_legacy_armenian_fonts_are_decoded():
     assert repair_armscii("Ընդամենը | ÁÝ¹³Ù»ÝÁ") == "Ընդամենը | ընդամենը"  # level by level
     for text in ("100 m²", "Café crème", "Արագածոտն", "Total in RA"):
         assert repair_armscii(text) == text
+
+
+def test_tables_of_a_pdf_by_marz_take_the_last_territory_heading():
+    from armstat.series.bulletin import IndNace2MarzBuilder
+
+    b = IndNace2MarzBuilder()
+    cols = "Ա 1 3 4 2"  # the row of column numbers above the tables of the continuation pages
+    tables = [
+        _table(table_id=1, sha256="a", table_no=1, source="pdf", title="ԱՐԴՅՈՒՆԱԲԵՐԱԿԱՆ ԿԱԶՄԱԿԵՐՊՈՒԹՅՈՒՆՆԵՐԻ ..."),
+        _table(table_id=2, sha256="a", table_no=2, source="pdf",
+               title="1 — 1ա - Աճի տեմպը հաշվարկվում է ... ծավալին Հայաստանի Հանրապետություն"),
+        _table(table_id=3, sha256="a", table_no=3, source="pdf", title=cols),
+        _table(table_id=4, sha256="a", table_no=4, source="pdf", title="Կոտայք"),
+        _table(table_id=5, sha256="a", table_no=5, source="pdf", title=None, caption=cols),
+        _table(table_id=10, sha256="a", table_no=6, source="pdf", title="Եր—ան"),  # "և" read as a dash
+        _table(table_id=6, sha256="b", table_no=1, source="pdf", title=cols),  # another file: no heading yet
+        _table(table_id=8, sha256="b", table_no=2, source="pdf", title="2009թ. / 2008թ.",
+               caption="ՀՀ ՎԱՅՈՑ ՁՈՐԻ ՄԱՐԶ"),
+        _table(table_id=9, sha256="b", table_no=3, source="pdf", title=None, caption=None),
+        _table(table_id=7, sha256="c", table_no=1, source="sheet", sheet_name="Կոտայք", title="Ararat"),
+    ]
+    b._carry_territories(tables)
+    assert [t["title"] for t in tables] == [
+        "ԱՐԴՅՈՒՆԱԲԵՐԱԿԱՆ ԿԱԶՄԱԿԵՐՊՈՒԹՅՈՒՆՆԵՐԻ ...",
+        "Հայաստանի Հանրապետություն",
+        "Հայաստանի Հանրապետություն",
+        "Կոտայք",
+        "Կոտայք",
+        "Երևան",
+        cols,
+        "Վայոց ձոր",
+        "Վայոց ձոր",
+        "Ararat",  # workbooks are left alone
+    ]

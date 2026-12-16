@@ -316,11 +316,29 @@ def _load_content(con: duckdb.DuckDBPyConnection, paths: Paths) -> None:
         ("title_norm", pa.string()), ("template_id", pa.string())])))
     con.execute("CREATE TEMP TABLE _tmpl AS SELECT * FROM _tmpl_arrow")
     con.unregister("_tmpl_arrow")
+    # primary format of a publication and script: the best one (Excel > Word > PDF) among those that
+    # hold at least a third of the numbers of the richest one. Some issues come as a PDF with all
+    # tables and a set of Word files with only the cover and contacts (the tables are embedded
+    # objects), or with an Excel file for one section only: those formats do not count.
+    con.execute("""
+        CREATE TEMP TABLE _primary_rank AS
+        WITH f AS (
+            SELECT t.pub_id, t.text_script, t.format_rank, sum(coalesce(g.n_numbers, 0)) AS nums
+            FROM _tables t LEFT JOIN _grid g USING (table_id)
+            GROUP BY ALL
+        )
+        SELECT pub_id, text_script,
+               coalesce(min(format_rank) FILTER (WHERE nums > 0 AND 3 * nums >= max_nums),
+                        min(format_rank)) AS best_rank
+        FROM (SELECT *, max(nums) OVER (PARTITION BY pub_id, text_script) AS max_nums FROM f)
+        GROUP BY ALL
+    """)
     con.execute("""
         INSERT INTO data_tables
         SELECT t.table_id, t.sha256, t.table_no, t.pub_id, coalesce(t.series_code, 'other'), m.template_id,
-               -- primary = from the best format available for the publication and script
-               t.format_rank = min(t.format_rank) OVER (PARTITION BY t.pub_id, t.text_script),
+               t.format_rank = (SELECT r.best_rank FROM _primary_rank r
+                                WHERE r.pub_id IS NOT DISTINCT FROM t.pub_id
+                                  AND r.text_script IS NOT DISTINCT FROM t.text_script),
                t.source, t.sheet_name, t.page_no, t.hidden, t.n_rows, t.n_cols, t.n_cells,
                regexp_replace(trim(t.title), '\\s+', ' ', 'g'),
                regexp_replace(trim(t.caption), '\\s+', ' ', 'g'),

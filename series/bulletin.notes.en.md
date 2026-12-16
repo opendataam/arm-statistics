@@ -18,9 +18,18 @@ units and shares, and how the same table is matched across issues. Differences f
   `period_start = period_end` = that date, unless a column names its own period.
 - **Legacy fonts.** As in `sv`, labels of old PDF files left in 8-bit Armenian fonts
   (`ÎáõÉïÇí³ïáñÝ»ñ`) are decoded from ArmSCII-8 before matching.
+- **Format of an issue.** Values come from the primary tables of the registry: Excel, else Word,
+  else PDF, but a format with less than a third of the numbers of the richest one is passed over.
+  Many industry issues of 2010–2023 come as a complete PDF and Word files with only the cover and
+  contacts (the tables are embedded objects); their values come from the PDF.
+- **Territory headings (`ind_nace2_marz`).** The PDF issues name a marz once, above the first
+  table of its block; the tables of the following pages have only the row of column numbers as
+  their title. Every table of a PDF or Word file takes the country, Yerevan or marz of the last
+  heading before it as its title, which names the `table`.
 - **No Russian names.** These bulletins have no Russian version; `name_ru` is empty except for the
   units and the section.
 
-The builder works without series-specific rules, so check the results before use: a table whose
-layout changed may be split into several `table` values, and `v_revisions` shows periods published
-with different values by several issues (revisions or a wrong match).
+Apart from the territory headings of `ind_nace2_marz`, the builder works without series-specific
+rules, so check the results before use: a table whose layout changed may be split into several
+`table` values, and `v_revisions` shows periods published with different values by several issues
+(revisions or a wrong match).

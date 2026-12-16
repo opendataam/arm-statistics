@@ -85,3 +85,53 @@ def test_pipeline(tmp_path: Path):
     ).fetchone()[0]
     assert comment == "Number of numeric cells."
     con.close()
+
+
+def test_primary_format_needs_numbers(tmp_path: Path):
+    """An Excel file with a fraction of the numbers of the Word file of the same issue (one section,
+    or a cover sheet) does not make the Word tables secondary."""
+    import docx
+
+    paths = Paths(tmp_path)
+    files = {"cover.xlsx": paths.raw_files / "file/article/cover.xlsx",
+             "tables.docx": paths.raw_files / "file/article/tables.docx"}
+    wb = openpyxl.Workbook()
+    wb.active.append(["Consumer price index"])
+    wb.active.append(["Total", 101.5])
+    files["cover.xlsx"].parent.mkdir(parents=True, exist_ok=True)
+    wb.save(files["cover.xlsx"])
+    doc = docx.Document()
+    doc.add_paragraph("Consumer price index by products")
+    table = doc.add_table(rows=4, cols=3)
+    for i, row in enumerate([["", "2024", "2025"], ["Total", "101.5", "103.2"], ["Food", "102.0", "104.1"],
+                             ["Services", "100.4", "101.9"]]):
+        for k, text in enumerate(row):
+            table.cell(i, k).text = text
+    doc.save(files["tables.docx"])
+
+    _jsonl(paths.catalog / "types.jsonl", [{"type_id": 7, "name_en": "Informational monthly report"}])
+    _jsonl(paths.catalog / "themes.jsonl", [{"theme_code": "pri", "name_en": "Prices"}])
+    _jsonl(paths.catalog / "publications.jsonl", [{
+        "pub_id": 1, "year": 2025, "published_date": "2025-02-10", "type_id": 7,
+        "title_en": "Consumer price index in the Republic of Armenia in January of 2025"}])
+    _jsonl(paths.catalog / "publication_themes.jsonl", [{"pub_id": 1, "theme_code": "pri"}])
+    _jsonl(paths.catalog / "items.jsonl", [{"pub_id": 1, "item_no": 1, "label_en": ""}])
+    urls = {name: f"https://armstat.am/file/article/{name}" for name in files}
+    _jsonl(paths.catalog / "resources.jsonl", [
+        {"pub_id": 1, "item_no": 1, "link_no": i, "lang": "en", "url": urls[name]}
+        for i, name in enumerate(files, start=1)])
+    _jsonl(paths.catalog / "downloads.jsonl", [{
+        "url": urls[name], "ok": True, "http_status": 200, "size": local.stat().st_size,
+        "sha256": hashlib.sha256(local.read_bytes()).hexdigest(), "detected_type": name.rsplit(".", 1)[1],
+        "local_path": str(local.relative_to(tmp_path)), "fetched_at": "2025-02-10T00:00:00+00:00"}
+        for name, local in files.items()])
+
+    unpack_all(paths)
+    extract_all(paths, workers=1)
+    build_registry(paths)
+    con = duckdb.connect(str(paths.registry), read_only=True)
+    rows = con.execute("""
+        SELECT d.format, t.n_numbers >= 6, t.is_primary FROM data_tables t JOIN documents d USING (sha256)
+        ORDER BY d.format""").fetchall()
+    con.close()
+    assert rows == [("docx", True, True), ("xlsx", False, False)]

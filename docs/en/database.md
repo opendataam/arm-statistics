@@ -50,7 +50,9 @@ Key ideas:
   file linked several times is stored once.
 - **Primary tables.** Most issues are published in Excel, Word and PDF with the same tables.
   `data_tables.is_primary` marks tables from the best format available for the publication
-  (Excel > Word > PDF).
+  (Excel > Word > PDF). A format counts only when its tables hold at least a third of the numbers
+  of the richest format of the issue: some issues have Word files with only the cover and
+  contacts (the tables are embedded objects) or an Excel file for one section, next to a complete PDF.
 - **Table templates.** `table_templates` groups "the same table" across issues of a series: the
   key is the series, the script of the document, the section code from the file name
   (`sv_09_26a_121.xlsx` → `121`), the sheet name and the title without periods and numbers. This
