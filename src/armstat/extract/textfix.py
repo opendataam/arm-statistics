@@ -249,7 +249,9 @@ def _is_mac_pair(raw: str, fixed: str) -> bool:
 def _fix_mac_words(text: str, majority: bool) -> str:
     """Decode the words of a cell left in Mac-Cyrillic: a word with letters that only Mac-Cyrillic
     has ("2002„." = "2002г."), or, when most spans of the cell are Mac-Cyrillic, a word of its
-    letters ("ÍÇÚ" = "кВт")."""
+    letters ("ÍÇÚ" = "кВт", the end "éê" of "ëÖäíéê" = "СЕКТОР" cut by the cell edge). Words of
+    Latin-1 letters read as cp1251 as well ("ìã" is "мг" in cp1251 and "УЛ" in Mac-Cyrillic):
+    in a cell whose spans are mostly Mac-Cyrillic they are taken as Mac-Cyrillic."""
 
     def fix(m: re.Match) -> str:
         tok = m.group(0)

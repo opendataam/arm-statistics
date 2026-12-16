@@ -282,6 +282,10 @@ def test_mac_cyrillic_table_cells():
     # words left over: by the letters that only Mac-Cyrillic has, or by the majority of the spans
     pairs = [("ëéñàÄãúçé", "СОЦИАЛЬНО"), ("ÍÇÚ", "кВт")]
     assert fix_cell_text("flÌ‚‡ð¸ 2002„.\nÍÇÚ.\nëéñàÄã", pairs) == "январь 2002г.\nкВт.\nСОЦИАЛ"
+    # a word cut by the cell edge, and a cp1251 word next to Mac-Cyrillic spans of another cell
+    pairs = [("5. ëéñàÄãúçO-ÑÖåéÉêÄîàóÖëäàâ ëÖäíéê", "5. СОЦИАЛЬНO-ДЕМОГРАФИЧЕСКИЙ СЕКТОР"),
+             ("ëÖäíéê", "СЕКТОР"), ("Áðîì", "Бром")]
+    assert fix_cell_text("éê Áðîì", pairs) == "ОР Бром"
     # a bilingual cell: the Armenian part stays ArmSCII-8
     pairs = [("ÀÝ¹³Ù»ÝÁ", "Ընդամենը"), ("ÇÒÂ„Ó", "Всего")]
     assert fix_cell_text("ÀÝ¹³Ù»ÝÁ / ÇÒÂ„Ó", pairs) == "Ընդամենը / Всего"
