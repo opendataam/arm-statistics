@@ -1,6 +1,6 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (2-նիշ), ըստ մարզերի (`ind_nace2_marz`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T21:51:39+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T05:40:17+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_nace2_marz/`](.)։ Բազա՝ `data/series/ind_nace2_marz.duckdb`։
 
@@ -44,18 +44,18 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | semiannual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | semiannual | section, table, item, variable, unit | 386 | 1,488 | 2022-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | semiannual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | semiannual | section, table, item, variable, unit | 112,803 | 565,846 | 2002-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | semiannual | section, table, item, variable, unit | 90,579 | 445,976 | 2002-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 13,928 |
+| `item` | Աղյուսակի տող | 4,254 |
 | `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 1,123 |
+| `table` | Աղյուսակ | 1,108 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 39 |
+| `variable` | Սյունակի փոփոխական | 32 |
 
 Օգտագործված թողարկումներ: 95 (2002-04-30 – 2026-11-05)
 
@@ -63,19 +63,16 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 2324 |
-| clusters_stitched | 26 |
-| collisions_column_position | 69907 |
-| collisions_full_text | 69907 |
+| clusters_pass1 | 2302 |
+| clusters_stitched | 19 |
+| collisions_column_position | 66689 |
+| collisions_full_text | 66689 |
 | obs_pct_yoy | 1488 |
-| obs_value | 578694 |
+| obs_value | 456055 |
 | ru_table_none | 5240 |
-| skipped_after_issue_period | 2 |
-| skipped_implausible_year | 40 |
-| table_clusters | 2298 |
+| table_clusters | 2283 |
 | tables | 6416 |
 | tables_mixed_script | 0 |
-| unit_merged_overlap | 1 |
-| unit_merged_scale | 71 |
-| unit_not_merged | 11 |
+| unit_merged_scale | 99 |
+| unit_not_merged | 28 |
 

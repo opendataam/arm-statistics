@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по видам деятельности (2 знака), по марзам (`ind_nace2_marz`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T21:51:39+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:40:17+00:00
 
 Спецификация и примечания: [`series/ind_nace2_marz/`](.). База: `data/series/ind_nace2_marz.duckdb`.
 
@@ -42,18 +42,18 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | semiannual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | semiannual | section, table, item, variable, unit | 386 | 1,488 | 2022-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | semiannual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | semiannual | section, table, item, variable, unit | 112,803 | 565,846 | 2002-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | semiannual | section, table, item, variable, unit | 90,579 | 445,976 | 2002-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 13,928 |
+| `item` | Строка таблицы | 4,254 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 1,123 |
+| `table` | Таблица | 1,108 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 39 |
+| `variable` | Показатель столбца | 32 |
 
 Использовано выпусков: 95 (2002-04-30 – 2026-11-05)
 
@@ -61,19 +61,16 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 2324 |
-| clusters_stitched | 26 |
-| collisions_column_position | 69907 |
-| collisions_full_text | 69907 |
+| clusters_pass1 | 2302 |
+| clusters_stitched | 19 |
+| collisions_column_position | 66689 |
+| collisions_full_text | 66689 |
 | obs_pct_yoy | 1488 |
-| obs_value | 578694 |
+| obs_value | 456055 |
 | ru_table_none | 5240 |
-| skipped_after_issue_period | 2 |
-| skipped_implausible_year | 40 |
-| table_clusters | 2298 |
+| table_clusters | 2283 |
 | tables | 6416 |
 | tables_mixed_script | 0 |
-| unit_merged_overlap | 1 |
-| unit_merged_scale | 71 |
-| unit_not_merged | 11 |
+| unit_merged_scale | 99 |
+| unit_not_merged | 28 |
 

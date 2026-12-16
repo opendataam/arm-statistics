@@ -1,6 +1,6 @@
 # Продовольственная безопасность и бедность (`fsp`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:02:10+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:47:35+00:00
 
 Спецификация и примечания: [`series/fsp/`](.). База: `data/series/fsp.duckdb`.
 
@@ -37,23 +37,23 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 46 | 234 | 1998-01 – 2025-12 |
+| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 40 | 225 | 1998-01 – 2025-12 |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,418 | 1,644 | 2001-01 – 2022-03 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 93 | 398 | 1996-01 – 2025-12 |
-| `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 319 | 1,210 | 2001-01 – 2024-12 |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 38,690 | 294,248 | 1994-01 – 2026-06 |
+| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,370 | 1,596 | 2001-01 – 2022-03 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 84 | 389 | 1996-01 – 2025-12 |
+| `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 319 | 1,151 | 2001-01 – 2024-12 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 37,258 | 294,229 | 1994-01 – 2026-06 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 1,941 |
-| `reference` | Период сравнения | 29 |
+| `item` | Строка таблицы | 1,812 |
+| `reference` | Период сравнения | 22 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 308 |
+| `table` | Таблица | 303 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 1,647 |
+| `variable` | Показатель столбца | 1,571 |
 
 Использовано выпусков: 94 (2002-03-14 – 2026-08-25)
 
@@ -61,26 +61,26 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 381 |
-| clusters_stitched | 52 |
-| collisions_column_position | 6180 |
-| collisions_full_text | 6180 |
+| clusters_pass1 | 379 |
+| clusters_stitched | 55 |
+| collisions_column_position | 5715 |
+| collisions_full_text | 5715 |
 | collisions_row_position | 2 |
 | obs_pct_dec | 575 |
-| obs_pct_ref | 2388 |
+| obs_pct_ref | 2340 |
 | obs_pct_yoy | 1085 |
-| obs_share | 5387 |
-| obs_value | 610710 |
+| obs_share | 5363 |
+| obs_value | 611531 |
 | ru_table_none | 7661 |
 | share_from_structure | 4630 |
-| skipped_after_issue_period | 31144 |
+| skipped_after_issue_period | 30395 |
 | skipped_implausible_year | 8 |
 | skipped_unknown_reference | 2499 |
-| table_clusters | 329 |
+| table_clusters | 324 |
 | tables | 7718 |
 | tables_mixed_script | 7096 |
-| territory_links | 72 |
-| unit_merged_overlap | 439 |
-| unit_merged_scale | 954 |
-| unit_not_merged | 232 |
+| territory_links | 84 |
+| unit_merged_overlap | 455 |
+| unit_merged_scale | 1081 |
+| unit_not_merged | 398 |
 

@@ -1,6 +1,6 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (2-նիշ) (`ind_nace2`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T21:59:29+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T05:45:16+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_nace2/`](.)։ Բազա՝ `data/series/ind_nace2.duckdb`։
 
@@ -44,18 +44,18 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 108 | 2,150 | 2002-01 – 2026-08 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 5 | 5 | 2002-01 – 2002-11 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 14,980 | 115,439 | 2002-01 – 2026-08 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 12,066 | 96,117 | 2002-01 – 2026-08 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 3,349 |
+| `item` | Աղյուսակի տող | 1,779 |
 | `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 79 |
+| `table` | Աղյուսակ | 77 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 41 |
+| `variable` | Սյունակի փոփոխական | 37 |
 
 Օգտագործված թողարկումներ: 210 (2002-02-28 – 2026-10-05)
 
@@ -63,17 +63,17 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 249 |
-| clusters_stitched | 12 |
-| collisions_column_position | 1384 |
-| collisions_full_text | 1384 |
+| clusters_pass1 | 243 |
+| clusters_stitched | 8 |
+| collisions_column_position | 1018 |
+| collisions_full_text | 1018 |
 | obs_pct_yoy | 2150 |
 | obs_share | 5 |
-| obs_value | 120055 |
+| obs_value | 100733 |
 | ru_table_none | 853 |
-| table_clusters | 237 |
+| table_clusters | 235 |
 | tables | 1019 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 50 |
-| unit_not_merged | 42 |
+| unit_merged_scale | 13 |
+| unit_not_merged | 43 |
 

@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по видам деятельности (5 знаков) (`ind_nace5`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T21:58:13+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:44:15+00:00
 
 Спецификация и примечания: [`series/ind_nace5/`](.). База: `data/series/ind_nace5.duckdb`.
 
@@ -39,21 +39,21 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 |---|---|---|---|---|---|---|---|
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,363 | 2,264 | 2011-06 – 2026-09 |
+| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,259 | 1,961 | 2011-06 – 2026-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 1,174 | 13,545 | 2022-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 161,828 | 592,173 | 2002-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 143,618 | 489,739 | 2002-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 39,423 |
+| `item` | Строка таблицы | 32,697 |
 | `reference` | Период сравнения | 16 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 558 |
+| `table` | Таблица | 552 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 47 |
+| `variable` | Показатель столбца | 41 |
 
 Использовано выпусков: 64 (2002-07-31 – 2026-11-05)
 
@@ -61,16 +61,17 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 1004 |
-| clusters_stitched | 199 |
-| collisions_column_position | 1853 |
-| collisions_full_text | 1853 |
-| obs_pct_ref | 2393 |
+| clusters_pass1 | 928 |
+| clusters_stitched | 129 |
+| collisions_column_position | 1775 |
+| collisions_full_text | 1775 |
+| obs_pct_ref | 2060 |
 | obs_pct_yoy | 13545 |
-| obs_value | 655829 |
+| obs_value | 553356 |
 | ru_table_none | 3642 |
-| skipped_after_issue_period | 79 |
-| table_clusters | 805 |
+| skipped_after_issue_period | 121 |
+| skipped_implausible_year | 12 |
+| table_clusters | 799 |
 | tables | 3894 |
 | tables_mixed_script | 112 |
 

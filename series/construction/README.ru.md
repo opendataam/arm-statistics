@@ -1,6 +1,6 @@
 # Строительство в Республике Армения (`construction`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-15T22:03:23+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T05:48:32+00:00
 
 Спецификация и примечания: [`series/construction/`](.). База: `data/series/construction.duckdb`.
 
@@ -40,20 +40,20 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 532 | 1,926 | 2006-01 – 2025-12 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 306 | 426 | 1999-12 – 2010-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 19,936 | 76,811 | 1990-01 – 2025-12 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 537 | 1,926 | 2006-01 – 2025-12 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 545 | 726 | 1999-12 – 2010-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 19,688 | 76,458 | 1990-01 – 2025-12 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 3,688 |
+| `item` | Строка таблицы | 3,687 |
 | `reference` | Период сравнения | 2 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 390 |
+| `table` | Таблица | 379 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 211 |
+| `variable` | Показатель столбца | 207 |
 
 Использовано выпусков: 79 (2001-03-02 – 2026-02-05)
 
@@ -61,22 +61,23 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 420 |
-| clusters_stitched | 30 |
+| clusters_pass1 | 403 |
+| clusters_stitched | 24 |
 | collisions_column_position | 582 |
 | collisions_full_text | 597 |
+| collisions_row_position | 1 |
 | obs_pct_ref | 44 |
 | obs_pct_yoy | 1956 |
-| obs_share | 426 |
-| obs_value | 79817 |
+| obs_share | 726 |
+| obs_value | 79517 |
 | ru_table_none | 1180 |
-| share_from_structure | 413 |
+| share_from_structure | 713 |
 | skipped_after_issue_period | 38 |
-| table_clusters | 390 |
+| table_clusters | 379 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
 | territory_links | 165 |
 | unit_merged_overlap | 4 |
-| unit_merged_scale | 413 |
-| unit_not_merged | 547 |
+| unit_merged_scale | 375 |
+| unit_not_merged | 541 |
 

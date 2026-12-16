@@ -1,6 +1,6 @@
 # Շինարարությունը Հայաստանի Հանրապետությունում (`construction`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-15T22:03:23+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T05:48:32+00:00
 
 Մասնագրում և նշումներ՝ [`series/construction/`](.)։ Բազա՝ `data/series/construction.duckdb`։
 
@@ -42,20 +42,20 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 532 | 1,926 | 2006-01 – 2025-12 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 306 | 426 | 1999-12 – 2010-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 19,936 | 76,811 | 1990-01 – 2025-12 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 537 | 1,926 | 2006-01 – 2025-12 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 545 | 726 | 1999-12 – 2010-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 19,688 | 76,458 | 1990-01 – 2025-12 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 3,688 |
+| `item` | Աղյուսակի տող | 3,687 |
 | `reference` | Համեմատության ժամանակաշրջան | 2 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 390 |
+| `table` | Աղյուսակ | 379 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 211 |
+| `variable` | Սյունակի փոփոխական | 207 |
 
 Օգտագործված թողարկումներ: 79 (2001-03-02 – 2026-02-05)
 
@@ -63,22 +63,23 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 420 |
-| clusters_stitched | 30 |
+| clusters_pass1 | 403 |
+| clusters_stitched | 24 |
 | collisions_column_position | 582 |
 | collisions_full_text | 597 |
+| collisions_row_position | 1 |
 | obs_pct_ref | 44 |
 | obs_pct_yoy | 1956 |
-| obs_share | 426 |
-| obs_value | 79817 |
+| obs_share | 726 |
+| obs_value | 79517 |
 | ru_table_none | 1180 |
-| share_from_structure | 413 |
+| share_from_structure | 713 |
 | skipped_after_issue_period | 38 |
-| table_clusters | 390 |
+| table_clusters | 379 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
 | territory_links | 165 |
 | unit_merged_overlap | 4 |
-| unit_merged_scale | 413 |
-| unit_not_merged | 547 |
+| unit_merged_scale | 375 |
+| unit_not_merged | 541 |
 
