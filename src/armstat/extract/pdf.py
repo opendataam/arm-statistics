@@ -1,7 +1,7 @@
 """Extract page text and ruled tables from PDF files with PyMuPDF.
 
-* Text is assembled span by span so legacy-font fragments (ArmSCII-8, cp1251) can be
-  repaired individually (see :mod:`armstat.extract.textfix`).
+* Text is assembled span by span so legacy-font fragments (ArmSCII-8, cp1251, Mac-Cyrillic) can
+  be repaired individually (see :mod:`armstat.extract.textfix`).
 * Tables are detected with ``page.find_tables()`` (ruling-line strategy). Older PDFs
   without ruling lines yield text only.
 * Scanned pages (no text layer) are flagged; no OCR is performed.
@@ -14,16 +14,43 @@ import statistics
 from pathlib import Path
 
 from .grid import Grid, make_cell
-from .textfix import fix_cell_text, fix_text, is_legacy_armenian_font, is_legacy_cyrillic_font
+from .textfix import (
+    fix_cell_text,
+    fix_mac_cyrillic,
+    fix_text,
+    is_legacy_armenian_font,
+    is_legacy_cyrillic_font,
+    is_mac_cyrillic_font,
+    mac_cyrillic_evidence,
+)
 
 log = logging.getLogger(__name__)
 
 MAX_PAGES_FOR_TABLES = 400
 
 
-def _page_text(page) -> tuple[str, int, set[str], list[tuple]]:
+def _mac_cyrillic_doc(doc) -> bool:
+    """Whether the Baltica fonts of Mac origin (BalticaPlain, BalticaBold, BalticaItalic) hold
+    Mac-Cyrillic in this document: yes, unless their text reads better as cp1251 (one Windows
+    document has a cp1251 "BalticaBold")."""
+    evidence = 0
+    for page in doc:
+        if not any(is_mac_cyrillic_font(f[3]) for f in page.get_fonts()):
+            continue
+        for block in page.get_text("dict", sort=False).get("blocks", []):
+            for line in block.get("lines", []):
+                for span in line.get("spans", []):
+                    if is_mac_cyrillic_font(span.get("font")) and any(ord(c) > 0x7F for c in span.get("text", "")):
+                        evidence += mac_cyrillic_evidence(span["text"])
+                        if evidence >= 1000:
+                            return True
+    return evidence >= 0
+
+
+def _page_text(page, mac_cyrillic: bool = False) -> tuple[str, int, set[str], list[tuple]]:
     """Page text, number of repaired spans, fonts and the spans of legacy Armenian and Cyrillic
-    fonts with their decoded text [(bbox, raw, decoded)] - table cells lose the fonts and need them."""
+    fonts with their decoded text [(bbox, raw, decoded)] - table cells lose the fonts and need them.
+    With ``mac_cyrillic`` the Baltica fonts of Mac origin are decoded as Mac-Cyrillic."""
     d = page.get_text("dict", sort=False)
     # text comes in the coordinates of the unrotated page, tables in those of the displayed one
     rotate = page.rotation_matrix if page.rotation else None
@@ -40,14 +67,17 @@ def _page_text(page) -> tuple[str, int, set[str], list[tuple]]:
                 font = span.get("font", "")
                 fonts.add(font)
                 raw = span.get("text", "")
-                t, fx = fix_text(raw, font)
+                mac = mac_cyrillic and is_mac_cyrillic_font(font)
+                t, fx = fix_mac_cyrillic(raw) if mac else fix_text(raw, font)
                 fixes += fx is not None
-                if fx and raw.strip() and (is_legacy_armenian_font(font) or is_legacy_cyrillic_font(font)):
+                if fx and raw.strip() and (mac or is_legacy_armenian_font(font) or is_legacy_cyrillic_font(font)):
                     bbox = span.get("bbox", (0, 0, 0, 0))
                     if rotate is not None:
                         import pymupdf
 
                         bbox = tuple(pymupdf.Rect(bbox) * rotate)
+                    if mac:  # table cells expand the ligatures "ﬂ" ("я") and "ﬁ" ("ё")
+                        raw = raw.replace("\ufb02", "fl").replace("\ufb01", "fi")
                     legacy.append((tuple(bbox), raw.strip(), t.strip()))
                 parts.append(t)
             text = "".join(parts)
@@ -128,8 +158,9 @@ def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Gri
     all_fonts: set[str] = set()
     scanned = 0
     try:
+        mac_cyrillic = _mac_cyrillic_doc(doc)
         for i, page in enumerate(doc):
-            text, fixes, fonts, legacy = _page_text(page)
+            text, fixes, fonts, legacy = _page_text(page, mac_cyrillic)
             total_fixes += fixes
             all_fonts |= fonts
             if not text.strip() and page.get_images():

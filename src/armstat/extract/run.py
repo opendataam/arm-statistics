@@ -37,7 +37,7 @@ from .grid import Grid, cell_record, normalise
 log = logging.getLogger(__name__)
 
 # Extractor version per format family: bump one to re-process only those files.
-EXTRACTOR_VERSIONS = {"pdf": "5", "excel": "3", "word": "2"}
+EXTRACTOR_VERSIONS = {"pdf": "6", "excel": "3", "word": "2"}
 EXTRACTOR_VERSION = ",".join(f"{k}={v}" for k, v in sorted(EXTRACTOR_VERSIONS.items()))
 
 
