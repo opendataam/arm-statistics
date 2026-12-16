@@ -279,3 +279,39 @@ def test_rows_labelled_by_a_range_are_data():
             [(60, "200001"), (90, "-"), (98, "500000 thous. drams"), (250, "14.1"), (320, "7.7")]]
     (t,) = find_stream_tables(None, _words(rows))
     assert len(t.rows) == 4
+
+
+def test_header_of_a_ruled_strip_over_unruled_data(tmp_path):
+    """Industry bulletins 2007-2010: ruled headings with a period merged over two columns, the
+    data without lines, a legend of indicator codes right above the strip."""
+    def page(p):
+        _put(p, 64, 76, "1   Production, thous. drams")
+        _put(p, 64, 88, "5   Average number of personnel /persons/")
+        xs, ys = [60, 240, 320, 400, 480], [100, 116, 132, 148]
+        for y in (ys[0], ys[2], ys[3]):
+            p.draw_line((xs[0], y), (xs[-1], y))
+        p.draw_line((xs[1], ys[1]), (xs[3], ys[1]))  # under the merged period only
+        for x in (xs[0], xs[1], xs[3], xs[4]):
+            p.draw_line((x, ys[0]), (x, ys[3]))
+        p.draw_line((xs[2], ys[1]), (xs[2], ys[3]))
+        _put(p, 64, 112, "Activity")
+        _put(p, 250, 112, "Actual January-April")
+        _put(p, 404, 112, "Growth, %")
+        _put(p, 316, 128, "2010", right=True)
+        _put(p, 396, 128, "2009", right=True)
+        for x, t in zip(xs, ["A", "1", "2", "3"], strict=False):
+            _put(p, x + 4, 144, t)
+        rows = [("Mining", "46 732", "31 656", "147.6"), ("Manufacturing", "150 300", "140 000", "107.4"),
+                ("Electricity", "40 120", "38 900", "103.1"), ("Water supply", "2 500", "2 400", "104.2")]
+        for i, (label, *vals) in enumerate(rows):
+            y = 164 + 16 * i
+            _put(p, 64, y, label)
+            for x, v in zip((316, 396, 476), vals, strict=True):
+                _put(p, x, y, v, right=True)
+    _pages, grids, _meta = read_pdf(_pdf(tmp_path, page))
+    assert len(grids) == 1
+    n = normalise(grids[0])
+    cols = {o["col_label"] for o in n.observations}
+    assert any("January-April" in c and "2009" in c for c in cols)  # the merged period over both years
+    assert not any("persons" in c for c in cols)  # the legend is no header
+    assert _obs(grids[0])[("Mining", next(c for c in cols if "2009" in c))] == 31656.0

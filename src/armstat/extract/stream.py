@@ -143,17 +143,21 @@ class StreamCell:
     bbox: Box
     col_span: int = 1
     row_span: int = 1
+    decoded: bool = False  # text taken from a ruled header, legacy fonts already decoded
 
 
 @dataclass
 class StreamTable:
-    """Rows of cells with the bbox of the table (header included) and the text above it."""
+    """Rows of cells with the bbox of the table (header included) and the text above it; the
+    first ``n_header`` rows are the header, ``cols`` the x-ranges of the columns."""
 
     bbox: Box
     rows: list[list[StreamCell]]
     n_cols: int
     caption: str | None = None
     caption_bbox: Box | None = None
+    n_header: int = 0
+    cols: list[tuple[float, float]] = field(default_factory=list)
 
 
 def page_words(page, vertical: bool = False) -> list[tuple[float, float, float, float, str]]:
@@ -643,5 +647,5 @@ def find_stream_tables(page, words=None) -> list[StreamTable]:
         used.update(header + body)
         caption, caption_bbox = _caption([ln for k, ln in enumerate(lines) if k not in used], bbox[1], h_med)
         tables.append(StreamTable(bbox=bbox, rows=head_rows + body_rows, n_cols=len(cols),
-                                  caption=caption, caption_bbox=caption_bbox))
+                                  caption=caption, caption_bbox=caption_bbox, n_header=len(head_rows), cols=cols))
     return tables

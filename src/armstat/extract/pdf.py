@@ -16,7 +16,7 @@ import statistics
 from pathlib import Path
 
 from .grid import Grid, make_cell, normalise
-from .stream import StreamTable, find_stream_tables
+from .stream import StreamCell, StreamTable, _is_numbering, find_stream_tables
 from .textfix import fix_cell_text, fix_text, is_legacy_armenian_font, is_legacy_cyrillic_font
 
 log = logging.getLogger(__name__)
@@ -138,7 +138,7 @@ def _stream_to_grid(t: StreamTable, page_no: int, legacy: list[tuple]) -> Grid:
     grid = Grid(source="pdf", page_no=page_no, caption=caption)
     for r, row in enumerate(t.rows):
         for c in row:
-            text = _decode(c.text, c.bbox, legacy)
+            text = c.text.strip() if c.decoded else _decode(c.text, c.bbox, legacy)
             if text:
                 grid.cells.append(make_cell(r, c.col, text, text, row_span=c.row_span, col_span=c.col_span))
     return grid
@@ -159,21 +159,84 @@ def _inside(inner: tuple, outer: tuple) -> bool:
     return w > 0 and h > 0 and w * h >= 0.6 * max(area, 1e-6)
 
 
-def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid]], legacy: list[tuple]) -> list[Grid]:
+def _layout(tab) -> tuple[list, list]:
+    """x-range of each column of a ruled table (median edges of its unmerged cells) and the
+    bbox of each of its rows."""
+    cols: list[tuple[float, float] | None] = []
+    for k in range(tab.col_count):
+        cells = [r.cells[k] for r in tab.rows if k < len(r.cells) and r.cells[k] is not None]
+        cols.append((statistics.median(c[0] for c in cells), statistics.median(c[2] for c in cells)) if cells else None)
+    return cols, [tuple(r.bbox) for r in tab.rows]
+
+
+def _is_header_strip(grid: Grid) -> bool:
+    """A ruled table without data that holds column headings (not only column numbers)."""
+    return any(sum(ch.isalpha() for ch in c.text) >= 2 for c in grid.cells)
+
+
+def _mid(row: list[StreamCell]) -> float:
+    return (min(c.bbox[1] for c in row) + max(c.bbox[3] for c in row)) / 2
+
+
+def _ruled_header(t: StreamTable, strip: tuple, grid: Grid, layout: tuple) -> None:
+    """Take the header of a stream table from the ruled header strip over its data (industry
+    bulletins 2007-2010: ruled headings, data without lines): the strip's cells with their
+    merges (a period over two columns) are set over the stream columns they cover. The rows of
+    the strip that hold data lines (the strip may close under the first of them) are left to
+    the stream table; its header lines above the strip (a legend of indicator codes) go."""
+    ranges, row_boxes = layout
+    body = t.rows[t.n_header:]
+    data_mids = [_mid(row) for row in body if row and not _is_numbering(row)]
+    n_head = 0
+    while n_head < len(row_boxes) and not any(row_boxes[n_head][1] < y < row_boxes[n_head][3] for y in data_mids):
+        n_head += 1
+    if not n_head:
+        return
+    top, bottom = row_boxes[0][1], row_boxes[n_head - 1][3]
+    rows: list[list[StreamCell]] = [[] for _ in range(n_head)]
+    for c in grid.cells:
+        if c.row >= n_head:
+            continue
+        r0, r1 = ranges[c.col], ranges[min(c.col + c.col_span, len(ranges)) - 1]
+        if r0 is None or r1 is None:
+            continue
+        x0, x1 = r0[0], r1[1]
+        hit = [j for j, (a, b) in enumerate(t.cols) if x0 - 1 <= (a + b) / 2 <= x1 + 1]
+        if hit:
+            rows[c.row].append(StreamCell(hit[0], c.text, (x0, top, x1, bottom), col_span=hit[-1] - hit[0] + 1,
+                                          row_span=min(c.row_span, n_head - c.row), decoded=True))
+    for row in rows:
+        row.sort(key=lambda c: c.col)
+    below = [row for row in t.rows[:t.n_header] if row and min(c.bbox[1] for c in row) >= bottom - 1]
+    body = [row for row in body if not row or not top - 1 <= _mid(row) <= bottom + 1]  # column numbers
+    t.rows = rows + below + body
+    t.n_header = len(rows) + len(below)
+    t.bbox = (min(t.bbox[0], strip[0]), top, max(t.bbox[2], strip[2]), t.bbox[3])
+
+
+def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid, list]], legacy: list[tuple]) -> list[Grid]:
     """The ruled tables of a page, plus the tables without ruling lines when no ruled table holds
     data. A ruled table without data inside a stream table (its header strip) is dropped."""
-    if any(_has_data(g) for _, g in ruled):
-        return [g for _, g in ruled]
+    if any(_has_data(g) for _, g, _ in ruled):
+        return [g for _, g, _ in ruled]
     try:
         stream = find_stream_tables(page)
     except Exception as exc:
         log.debug("stream tables failed on p%d: %s", page_no, exc)
         stream = []
+    for t in stream:
+        if t.n_header >= len(t.rows):
+            continue
+        body_top = min(c.bbox[1] for c in t.rows[t.n_header])
+        strips = [(b, g, rg) for b, g, rg in ruled
+                  if _inside(b, t.bbox) and b[1] < body_top and _is_header_strip(g)]
+        if strips:
+            _ruled_header(t, *max(strips, key=lambda s: s[0][3]))
     found = [(t.bbox, _stream_to_grid(t, page_no, legacy)) for t in stream]
     found = [(b, g) for b, g in found if g.cells and _has_data(g)]
     if not found:
-        return [g for _, g in ruled]
-    kept = [(b, g) for b, g in ruled if not any(_inside(b, sb) for sb, _ in found)]
+        return [g for _, g, _ in ruled]
+    kept = [(b, g) for b, g, _ in ruled if not any(_inside(b, sb) for sb, _ in found)]
     out = kept + found
     return [g for _, g in sorted(out, key=lambda bg: (bg[0][1], bg[0][0]))]
 
@@ -205,11 +268,11 @@ def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Gri
                 except Exception as exc:  # broken drawings
                     log.debug("find_tables failed on %s p%d: %s", path, i + 1, exc)
                     continue
-                ruled: list[tuple[tuple, Grid]] = []
+                ruled: list[tuple[tuple, Grid, list]] = []
                 for tab in found.tables:
                     grid = _table_to_grid(tab, i + 1, _caption(page, tab.bbox, legacy), legacy)
                     if grid.cells:
-                        ruled.append((tuple(tab.bbox), grid))
+                        ruled.append((tuple(tab.bbox), grid, _layout(tab)))
                 grids.extend(_with_stream_tables(page, i + 1, ruled, legacy))
         meta = {
             "n_pages": doc.page_count,
