@@ -213,3 +213,69 @@ def test_columns_are_separated_by_gaps_of_the_data_lines(gap):
     (t,) = find_stream_tables(None, _words(rows))
     assert t.n_cols == 3
     assert [c.text for c in t.rows[0]] == ["Wheat", "10.5", "11.2"]
+
+
+def _bar_chart(page, bars=True, top=150):
+    """Two series of horizontal bars with their values at the ends of the bars: values of a
+    similar size line up in columns, like the rows of a table."""
+    _put(page, 72, top - 30, "Chart 3. Production by groups, %")
+    for i, (label, a, b) in enumerate([("Food", "33.3", "31.2"), ("Drinks", "34.4", "32.4"),
+                                       ("Tobacco", "35.9", "30.8"), ("Textile", "34.6", "31.4"),
+                                       ("Clothes", "33.8", "33.2")]):
+        y = top + 18 * i
+        _put(page, 72, y, label)
+        xa, xb = 140 + 3 * float(a), 300 + 3 * float(b)
+        _put(page, xa + 3, y, a)
+        _put(page, xb + 3, y, b)
+        if bars:
+            page.draw_rect(pymupdf.Rect(140, y - 8, xa, y), color=None, fill=(0.75, 0.31, 0.3))
+            page.draw_rect(pymupdf.Rect(300, y - 8, xb, y), color=None, fill=(0.31, 0.51, 0.74))
+
+
+@pytest.mark.parametrize("bars", [False, True])
+def test_labels_of_a_chart_are_not_a_table(tmp_path, bars):
+    _pages, grids, _meta = read_pdf(_pdf(tmp_path, lambda p: _bar_chart(p, bars=bars)))
+    assert len(grids) == (0 if bars else 1)
+
+
+def test_chart_beside_a_table_leaves_the_table(tmp_path):
+    def page(p):
+        _population_page(p, top=150)
+        _bar_chart(p, top=400)
+    _pages, grids, _meta = read_pdf(_pdf(tmp_path, page))
+    assert len(grids) == 1
+    assert len(normalise(grids[0]).observations) == 6 * 3 - 1
+
+
+def test_table_ends_before_prose_with_numbers(tmp_path):
+    def page(p):
+        _population_page(p, top=150)
+        for i, line in enumerate([
+            "52.3% of the household members that planned to migrate for temporary residence had",
+            "Russia in mind as their destination country, 5.4% were planning to leave for Ukraine,",
+            "3.1% were planning to leave for the United States, 3.1% for Spain, and 11.5% of the",
+            "respondents had plans to migrate to other settlements; 36.5% and 21.1% stayed.",
+        ]):
+            _put(p, 72, 270 + 12 * i, line)
+    _pages, grids, _meta = read_pdf(_pdf(tmp_path, page))
+    assert len(grids) == 1
+    assert len(normalise(grids[0]).observations) == 6 * 3 - 1
+
+
+def test_rows_with_a_code_before_the_label_are_data():
+    rows = [[(60, "01"), (80, "Food and non-alcoholic beverages"), (300, "101.2"), (360, "102.3")],
+            [(60, "02"), (80, "Alcoholic beverages and tobacco"), (300, "100.4"), (360, "100.9")],
+            [(60, "03"), (80, "Clothing and footwear"), (300, "100.1"), (360, "100.3")],
+            [(60, "04"), (80, "Housing, water, electricity and gas"), (300, "100.0"), (360, "101.5")]]
+    (t,) = find_stream_tables(None, _words(rows))
+    assert len(t.rows) == 4
+
+
+def test_rows_labelled_by_a_range_are_data():
+    """"10001 - 50000 thous. drams": the label follows a number and a dash, not a sentence."""
+    rows = [[(60, "10001"), (90, "-"), (98, "50000 thous. drams"), (250, "20.4"), (320, "3.4")],
+            [(60, "50001"), (90, "-"), (98, "100000 thous. drams"), (250, "14.3"), (320, "2.0")],
+            [(60, "100001"), (90, "-"), (98, "200000 thous. drams"), (250, "11.6"), (320, "2.5")],
+            [(60, "200001"), (90, "-"), (98, "500000 thous. drams"), (250, "14.1"), (320, "7.7")]]
+    (t,) = find_stream_tables(None, _words(rows))
+    assert len(t.rows) == 4

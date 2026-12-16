@@ -25,7 +25,9 @@ every paragraph. This module reads such tables from the words of the page instea
 A run is kept as a table only if it looks like data: at least two value columns (numeric in
 half of the data lines; a numeric column right before a label column is a code column, as
 the section numbers of a table of contents), enough numbers, and mostly numbers in the data
-lines. Paragraphs have no such columns.
+lines. Paragraphs have no such columns, and a line of running text with numbers in it ends a
+table. The words of charts (axis ticks, values over bars, pie labels) are left out before all
+this: a chart is found by its graphics (bars, slanted or curved lines, an image).
 """
 
 from __future__ import annotations
@@ -44,7 +46,12 @@ MAX_TEXT_LINES_BETWEEN = 3  # lines without numbers inside a table
 MAX_HEADER_LINES = 8
 _THOUSANDS_HEAD = re.compile(r"^[-–−]?\d{1,3}$")
 _THOUSANDS_TAIL = re.compile(r"^\d{3}(?:[.,]\d+)?[*)¹²³]*$")
+_CODE_NUM_RE = re.compile(r"^\d{1,4}(?:\.\d{1,2})*\.?$")  # row numbers, codes "01.1"
 _MISSING = MISSING_SYMBOLS - {"*"}
+CHART_MARGIN = 14.0  # axis ticks and category labels beside and below the graphics of a chart
+CHART_MARGIN_TOP = 10.0  # values over the bars
+MIN_CHART_MARKS = 3
+CHART_GAP = 40.0  # marks of one chart (the bars of a group, the groups) are closer than this
 
 
 @dataclass
@@ -94,12 +101,36 @@ class Line:
     @property
     def is_data(self) -> bool:
         n = self.n_numbers
-        return n >= 2 or (n == 1 and any(p.is_missing for p in self.phrases))
+        return (n >= 2 or (n == 1 and any(p.is_missing for p in self.phrases))) and not self.is_prose
 
     @property
     def is_valueish(self) -> bool:
         """A data line or a row of "no data" symbols ("Agriculture … … …")."""
-        return self.is_data or sum(p.is_missing for p in self.phrases) >= 2
+        return self.is_data or (sum(p.is_missing for p in self.phrases) >= 2 and not self.is_prose)
+
+    @cached_property
+    def is_prose(self) -> bool:
+        """A line of running text with numbers in it ("Ukraine, 3.1% for Spain, and 11.5% of the"):
+        text of three words or more between two numbers and a word space away from one of them,
+        or words separated by spaces only (no column gap) with two numbers or more. A row number
+        or code before a label ("119 Bread ...", "01 Food ...") is no number here."""
+        ph = self.phrases
+        idx = [i for i, p in enumerate(ph) if p.number is not None]
+        if idx and idx[0] == 0 and _CODE_NUM_RE.match(ph[0].text.strip()):
+            idx = idx[1:]
+        if not idx:
+            return False
+        space = 0.6 * self.height
+        for i, p in enumerate(ph):
+            if idx[0] < i < idx[-1] and p.number is None and not p.is_missing and len(p.text.split()) >= 3 \
+                    and ((ph[i - 1].number is not None and p.x0 - ph[i - 1].x1 <= space)
+                         or (ph[i + 1].number is not None and ph[i + 1].x0 - p.x1 <= space)):
+                return True
+        n_words = sum(len(p.text.split()) for p in ph if p.number is None)
+        if len(idx) >= 2 and n_words >= 6:
+            gaps = [b.x0 - a.x1 for a, b in zip(ph, ph[1:], strict=False)]
+            return max(gaps) <= 0.6 * self.height
+        return False
 
 
 Box = tuple[float, float, float, float]
@@ -125,9 +156,9 @@ class StreamTable:
     caption_bbox: Box | None = None
 
 
-def page_words(page) -> list[tuple[float, float, float, float, str]]:
+def page_words(page, vertical: bool = False) -> list[tuple[float, float, float, float, str]]:
     """Words of the page in the coordinates of the displayed page (like find_tables), without
-    vertical text."""
+    vertical text unless asked."""
     words = page.get_text("words", sort=False)
     out = []
     matrix = page.rotation_matrix if page.rotation else None
@@ -140,10 +171,89 @@ def page_words(page) -> list[tuple[float, float, float, float, str]]:
             x0, y0, x1, y1 = r.x0, r.y0, r.x1, r.y1
         if not text.strip():
             continue
-        if len(text) >= 3 and (y1 - y0) > 1.5 * (x1 - x0):  # rotated text (vertical headers)
+        if not vertical and len(text) >= 3 and (y1 - y0) > 1.5 * (x1 - x0):  # vertical headers
             continue
         out.append((x0, y0, x1, y1, text))
     return out
+
+
+def chart_areas(page) -> list[Box]:
+    """Areas of the charts of a page, whose labels (axis ticks, values over the bars, pie
+    labels) would pass for rows of numbers. A chart is a group of at least three graphic marks
+    close to each other: filled shapes with no text in them (bars, legend keys), lines that are
+    neither horizontal nor vertical (line series, pie leader lines), curves, or an image of a
+    chart. The area takes in the grid lines of the chart and a margin for its labels."""
+    import pymupdf
+
+    page_area = abs(page.rect)
+    matrix = page.rotation_matrix if page.rotation else None
+
+    def shown(r) -> pymupdf.Rect:
+        r = pymupdf.Rect(r)
+        return r * matrix if matrix is not None else r
+
+    # all words, vertical ones too (a shaded header cell with vertical text is no bar)
+    centres = [((w[0] + w[2]) / 2, (w[1] + w[3]) / 2) for w in page_words(page, vertical=True)]
+
+    def n_inside(r) -> int:
+        return sum(r.x0 <= x <= r.x1 and r.y0 <= y <= r.y1 for x, y in centres)
+
+    areas: list[Box] = []
+    for info in page.get_image_info():
+        r = shown(info["bbox"])
+        # an image of a chart (its labels are in the image or set over it): not a logo or a
+        # scanned page, not the background strip of a row or text set over an image
+        if 0.02 * page_area <= abs(r) <= 0.4 * page_area and max(r.width, r.height) <= 5 * min(r.width, r.height) \
+                and n_inside(r) < 8:
+            areas.append((r.x0, r.y0, r.x1, r.y1))
+    marks: list[pymupdf.Rect] = []
+    rules: list[pymupdf.Rect] = []
+    for d in page.get_drawings():
+        fill = d.get("fill")
+        items = d["items"]
+        # the bars of a series are often one path of rectangles: each is a mark of its own
+        parts = [it[1] for it in items] if len(items) > 1 and all(it[0] == "re" for it in items) else [d["rect"]]
+        for part in parts:
+            r = shown(part)
+            lo, hi = min(r.width, r.height), max(r.width, r.height)
+            thin = lo <= 2.5 or (lo <= 4 and hi >= 8 * lo)  # lines and thick rules
+            bent = any(it[0] in ("c", "qu") or (it[0] == "l" and abs(it[1].x - it[2].x) > 1 and abs(it[1].y - it[2].y) > 1)
+                       for it in items)
+            if bent:
+                marks.append(r)
+            elif fill is not None and min(fill) < 0.8 and not thin and abs(r) >= 6 and not n_inside(r):
+                marks.append(r)  # not the light shading of empty table cells
+            elif thin or ("s" in d["type"] and all(it[0] == "l" for it in items)):
+                rules.append(r)  # straight lines: axes, grid lines (or ruling lines of a table)
+    groups = [(pymupdf.Rect(r), 1) for r in marks]
+    merged = True
+    while merged:
+        merged = False
+        out: list[tuple[pymupdf.Rect, int]] = []
+        for r, n in groups:
+            for k, (g, m) in enumerate(out):
+                if pymupdf.Rect(g.x0 - CHART_GAP, g.y0 - CHART_GAP, g.x1 + CHART_GAP, g.y1 + CHART_GAP).intersects(r):
+                    out[k] = (g | r, m + n)
+                    merged = True
+                    break
+            else:
+                out.append((r, n))
+        groups = out
+    for g, n in groups:
+        if n < MIN_CHART_MARKS:
+            continue
+        area = pymupdf.Rect(g)
+        for r in rules:  # axes and grid lines
+            if r.intersects(pymupdf.Rect(g.x0 - 3, g.y0 - 3, g.x1 + 3, g.y1 + 3)) \
+                    and r.width <= 1.3 * g.width + 20 and r.height <= 1.3 * g.height + 20:
+                area |= r
+        areas.append((area.x0 - CHART_MARGIN, area.y0 - CHART_MARGIN_TOP, area.x1 + CHART_MARGIN, area.y1 + CHART_MARGIN))
+    return areas
+
+
+def _outside(words, areas: list[Box]):
+    return [w for w in words
+            if not any(a[0] <= (w[0] + w[2]) / 2 <= a[2] and a[1] <= (w[1] + w[3]) / 2 <= a[3] for a in areas)]
 
 
 def _lines(words) -> list[Line]:
@@ -440,31 +550,46 @@ def _caption(lines: list[Line], top: float, h: float) -> tuple[str | None, Box |
     return " ".join(p.text for ln in above for p in ln.phrases), _bbox(phrases)
 
 
-def find_stream_tables(page, words=None) -> list[StreamTable]:
-    """Tables without ruling lines on a page (see the module docstring)."""
-    words = page_words(page) if words is None else words
-    if not words:
-        return []
-    lines = _lines(words)
-    if not lines:
-        return []
-    h_med = statistics.median(ln.height for ln in lines)
-    tables: list[StreamTable] = []
-    used: set[int] = set()  # lines taken by a table (header lines included)
-
-    # runs of data lines with at most MAX_TEXT_LINES_BETWEEN other lines between them and no
-    # blank gap of more than 2.5 line heights
+def _runs(lines: list[Line], h_med: float) -> list[list[int]]:
+    """Runs of data lines with at most MAX_TEXT_LINES_BETWEEN other lines between them, no blank
+    gap of more than 2.5 line heights and no line of running text."""
     runs: list[list[int]] = []
     cur: list[int] = []
     for i, ln in enumerate(lines):
         if cur and (lines[i].top - lines[i - 1].bottom > 2.5 * max(h_med, lines[i - 1].height)
-                    or i - cur[-1] - 1 > MAX_TEXT_LINES_BETWEEN):
+                    or i - cur[-1] - 1 > MAX_TEXT_LINES_BETWEEN or ln.is_prose):
             runs.append(cur)
             cur = []
         if ln.is_valueish:
             cur.append(i)
     if cur:
         runs.append(cur)
+    return [r for r in runs if sum(lines[i].is_data for i in r) >= MIN_DATA_LINES]
+
+
+def find_stream_tables(page, words=None) -> list[StreamTable]:
+    """Tables without ruling lines on a page (see the module docstring). The words of charts
+    are left out when the words are taken from the page."""
+    from_page = words is None
+    words = page_words(page) if from_page else words
+    if not words:
+        return []
+    lines = _lines(words)
+    if not lines:
+        return []
+    h_med = statistics.median(ln.height for ln in lines)
+    runs = _runs(lines, h_med)
+    if runs and from_page:
+        areas = chart_areas(page)
+        if areas:
+            words = _outside(words, areas)
+            lines = _lines(words)
+            if not lines:
+                return []
+            h_med = statistics.median(ln.height for ln in lines)
+            runs = _runs(lines, h_med)
+    tables: list[StreamTable] = []
+    used: set[int] = set()  # lines taken by a table (header lines included)
 
     for run in runs:
         data_lines = [lines[i] for i in run if lines[i].is_data]
