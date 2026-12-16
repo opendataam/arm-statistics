@@ -144,6 +144,65 @@ def test_words_left_over_in_a_legacy_cell():
     assert fix_cell_text("Ýñ³ÝóÇóª\nÏ³Ý³Ûù", [("Ýñ³ÝóÇó", "նրանցից"), ("Ï³Ý³Ûù", "կանայք")]) == "նրանցից՝\nկանայք"
 
 
+def test_a_short_word_is_not_replaced_inside_other_words():
+    from armstat.extract.textfix import fix_cell_text
+
+    # the one-letter word "â" ("в") of a span is not replaced inside the other words, which are
+    # then decoded whole ("ïðîèçâîäñòâî", not "ïðîèçвîäñòвî")
+    assert fix_cell_text("ïðîèçâîäñòâî â ÿíâàðå", [("â", "в")]) == "производство в январе"
+    assert fix_cell_text("Â ÿíâàðå 2005ã.", [("Â", "В"), ("ã", "г")]) == "В январе 2005г."
+    # a word whose first letter is in another (Unicode) font is still replaced
+    assert fix_cell_text("количество оêîí÷åííûõ дел", [("êîí÷åííûõ", "конченных")]) == "количество оконченных дел"
+    # Armenian: the "¨" inside "ºñ¨³Ý" is a letter of that word, decoded with the whole word
+    assert fix_cell_text("ºñ¨³Ý ¨ Þ÷ñ³Ï", [("¨", "և"), ("Þ÷ñ³Ï", "Շփրակ")]) == "Երևան և Շփրակ"
+
+
+def test_cell_text_in_other_fonts_next_to_legacy_spans():
+    from armstat.extract.textfix import fix_cell_text
+
+    # none of the spans is in the text (the caption above a table is in other fonts): its words
+    # are still decoded, Russian by their bytes and the rest as Armenian
+    pairs = [("Ð²Ø²Ê²èÜ", "ՀԱՄԱԽԱՌՆ"), ("ÂÍÓÒÐÅÍÍÅÃÎ", "ВНУТРЕННЕГО")]
+    assert fix_cell_text("ÚÆÜ Ð²ÞÆìÜºð ЕТА АРМЕНИИ îäû", pairs) == "ՅԻՆ ՀԱՇԻՎՆԵՐ ЕТА АРМЕНИИ оды"
+    # a footnote mark on a number is not an Armenian letter
+    assert fix_cell_text("45.2²", pairs) == "45.2²"
+    assert fix_cell_text("1000 m²", pairs) == "1000 m²"
+    # a bilingual caption with more Russian spans than Armenian: each word by its own bytes
+    pairs = [("ââîäà", "ввода"), ("øêîë", "школ"), ("ïî", "по"), ("Ù³ñ½áí", "մարզով")]
+    assert fix_cell_text("Ù³ñ¹³ëÇñ³Ï³Ý û·ÝáõÃÛ³Ý ³ÛÉ ÙÇçáóÝ»ñÇ äðóãèõ ñðåäñòâ ãóìàíèòàðíîé ïîìîùè", pairs) \
+        == "մարդասիրական օգնության այլ միջոցների других средств гуманитарной помощи"
+
+
+def test_armscii_ligature_ev():
+    from armstat.extract.textfix import decode_armscii
+
+    # the legacy fonts have "և" at 0xA8 ("¨"), not the em dash of the ArmSCII-8 standard
+    assert decode_armscii("ºñ¨³Ý") == "Երևան"
+    assert decode_armscii("Î³Ã ¨ Ï³ÃÝ³ÙÃ»ñù") == "Կաթ և կաթնամթերք"
+    assert fix_text("ºñ¨³Ý", font_name="ArialArmenian") == ("Երևան", "armscii")
+
+
+def test_a_word_cut_by_the_cell_edge_is_decoded_by_its_span():
+    from armstat.extract.textfix import fix_cell_text
+
+    # the cell shows the start of the words of its spans ("ØÇñ·" = "Միրգ", "Fruit")
+    pairs = [("ØÇñ· (μ³óÇ Ë³ÕáÕÇó)", "Միրգ (բացի խաղողից)"), ("ØÇñ·", "Միրգ"), ("òáñ»Ý", "Ցորեն")]
+    assert fix_cell_text("ØÇñ\nFrui\nòáñ\nWh", pairs) == "Միր\nFrui\nՑոր\nWh"
+    # a row code cut from the label is not a number with a footnote
+    assert fix_cell_text("21²", [("21²ÛÉ ï³ñµ»ñ", "21Այլ տարբեր"), ("21²ÛÉ", "21Այլ")]) == "21Ա"
+    # the end of a word, and a one-letter word that Russian text does not have
+    assert fix_cell_text("»Ý", [("òáñ»Ý", "Ցորեն")]) == "են"
+    assert fix_cell_text("»", [("»íñá", "եվրո")]) == "ե"
+    assert fix_cell_text("I »\n2002", [("I »é³ÙëÛ³Ï", "I եռամսյակ"), ("»é³ÙëÛ³Ï", "եռամսյակ")]) == "I ե\n2002"
+    # the guillemet at the start of the word is a letter of it, not a quote
+    pairs = [("ÐÇÝ· ï³ñ»Ï³Ý ¨ ó³Íñ »ñ»Ë³Ý»ñ", "Հինգ տարեկան և ցածր երեխաներ"), ("»ñ»Ë³Ý»ñ", "երեխաներ")]
+    assert fix_cell_text("ÐÇÝ· ï³ñ»Ï³Ý ¨ ó³Íñ »ñ»Ë³", pairs) == "Հինգ տարեկան և ցածր երեխա"
+    # a Russian one-letter word is left to the other rules
+    assert fix_cell_text("â ãîäó", [("âîäà", "вода"), ("ãîäó", "году")]) == "в году"
+    # a decoded cut word does not turn the "»" ("ե") of the other words of the cell into a quote
+    assert fix_cell_text("ØÇñ\n»ñÏñáñ¹", [("ØÇñ·", "Միրգ")]) == "Միր\nերկրորդ"
+
+
 def test_a_span_over_two_cells_repairs_both():
     from armstat.extract.pdf import _spans_in
     from armstat.extract.textfix import fix_cell_text
