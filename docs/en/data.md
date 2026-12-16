@@ -102,8 +102,12 @@ Specific features that the extraction handles:
 
 - **Legacy encodings.** Many files created before ~2012 use 8-bit Armenian fonts (*Arial
   Armenian*, *Times Armenian*) mapped to ArmSCII-8; extracted text looks like
-  `Ð³Û³ëï³Ý`. Some Russian texts show cp1251 mojibake (`Ñîäåðæàíèå`). The pipeline repairs
-  such fragments (span/cell/run level) and counts repairs in `documents.text_fixes`.
+  `Ð³Û³ëï³Ý`. Some Russian texts show cp1251 mojibake (`Ñîäåðæàíèå`) from 8-bit Cyrillic fonts
+  (*Baltica Cyrillic*, *Times LatRus*). The pipeline repairs such fragments (span/cell/run level)
+  and counts repairs in `documents.text_fixes`. Short labels cannot be told apart by their
+  characters (`ìàðò` is `март` in cp1251 and `ՎՈՐՑ` in ArmSCII-8), so the font decides: a PDF
+  table cell is repaired with the decoded text of the page spans that lie in it, each by its own
+  font (extractor version `pdf=3`).
 - **Scanned PDFs** have no text layer; they are flagged (`documents.scanned_pages`), OCR is
   not performed.
 - **PDF tables** are detected only when drawn with ruling lines; older PDFs give text only.

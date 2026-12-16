@@ -105,3 +105,51 @@ def test_mixed_unicode_and_armscii():
     # real guillemets around Unicode Armenian are kept
     assert fix_text("«Հայաստան» 2026") == ("«Հայաստան» 2026", None)
     assert fix_text("տարածքը 29.7 հազ. կմ²") == ("տարածքը 29.7 հազ. կմ²", None)
+
+
+def test_table_cells_are_repaired_by_the_fonts_of_their_spans():
+    from armstat.extract.textfix import fix_cell_text
+
+    # short labels in an ArmSCII-8 font are not recognised by their characters alone
+    # ("ìàðò" is "март" in cp1251 and "ՎՈՐՑ" in ArmSCII-8) ...
+    assert fix_text("êÛáõÝÇù") == ("êÛáõÝÇù", None)
+    # ... the spans of the page keep their fonts
+    assert fix_cell_text("êÛáõÝÇù", [("êÛáõÝÇù", "Սյունիք")]) == "Սյունիք"
+    assert fix_cell_text("10. ÎáõÉïÇí³ïáñÝ»ñ", [("ÎáõÉïÇí³ïáñÝ»ñ", "Կուլտիվատորներ")]) == "10. Կուլտիվատորներ"
+    # a bilingual cell: the Russian part, in a cp1251 font, is decoded as Cyrillic
+    assert fix_cell_text("êÛáõÝÇù / Ñþíèê", [("êÛáõÝÇù", "Սյունիք")]) == "Սյունիք / Сюник"
+    # the span text with other spacing than the cell: the whole cell is in the legacy font
+    assert fix_cell_text("àã ²äÐ »ñÏñÝ»ñ", [("àã  ²äÐ", "Ոչ  ԱՊՀ"), ("»ñÏñÝ»ñ", "երկրներ")]) == "Ոչ ԱՊՀ երկրներ"
+    # without legacy spans nothing changes
+    assert fix_cell_text("ìàðò", []) == "ìàðò"
+    assert fix_cell_text("Հայաստան 2026", [("³", "ա")]) == "Հայաստան 2026"
+
+
+def test_legacy_cyrillic_fonts():
+    from armstat.extract.textfix import fix_cell_text
+
+    # short Russian words in an 8-bit Cyrillic font are not recognised by their characters
+    assert fix_text("Àâñòðèÿ") == ("Àâñòðèÿ", None)
+    assert fix_text("Àâñòðèÿ", font_name="BalticaCyrillic") == ("Австрия", "cp1251")
+    assert fix_text("ÿíâàðü-îêòÿáðü 2005ã.", font_name="TimesLatRus") == ("январь-октябрь 2005г.", "cp1251")
+    assert fix_text("Австрия", font_name="BalticaCyrillic") == ("Австрия", None)  # already Unicode
+    assert fix_text("ÎáõÉïÇí", font_name="ArialLatArm")[1] == "armscii"  # LatArm is Armenian
+    assert fix_cell_text("Àâñòðèÿ", [("Àâñòðèÿ", "Австрия")]) == "Австрия"
+
+
+def test_words_left_over_in_a_legacy_cell():
+    from armstat.extract.textfix import fix_cell_text
+
+    # the first span is split differently in the cell text; its words are decoded too
+    assert fix_cell_text("Ýñ³ÝóÇóª\nÏ³Ý³Ûù", [("Ýñ³ÝóÇó", "նրանցից"), ("Ï³Ý³Ûù", "կանայք")]) == "նրանցից՝\nկանայք"
+
+
+def test_a_span_over_two_cells_repairs_both():
+    from armstat.extract.pdf import _spans_in
+    from armstat.extract.textfix import fix_cell_text
+
+    legacy = [((60.0, 100.0, 180.0, 110.0), "Î³Õ³Ùµ ÊÝÓáñ", "Կաղամբ Խնձոր")]
+    left, right, below = (55.0, 99.0, 120.0, 111.0), (120.0, 99.0, 200.0, 111.0), (55.0, 112.0, 200.0, 122.0)
+    assert fix_cell_text("Î³Õ³Ùµ", _spans_in(legacy, left)) == "Կաղամբ"
+    assert fix_cell_text("ÊÝÓáñ", _spans_in(legacy, right)) == "Խնձոր"
+    assert _spans_in(legacy, below) == []
