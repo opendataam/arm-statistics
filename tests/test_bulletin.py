@@ -252,3 +252,23 @@ def test_tables_of_a_pdf_by_marz_take_the_last_territory_heading():
         "Վայոց ձոր",
         "Ararat",  # workbooks are left alone
     ]
+
+
+def test_months_under_a_year_heading_take_its_year():
+    """Months and quarters in rows under year headings ("2001 թվական", "2000 թվական"), the
+    quarter spelled "եոամսյակ" as in some issues: each block gets the year of its heading."""
+    b = SVBuilder()
+    b.section_names = {}
+    t = {"table_id": 1, "title": "Դրամական եկամուտների օգտագործման կառուցվածքը", "caption": None, "unit": None,
+         "period_end": date(2001, 9, 30), "period_start": date(2001, 1, 1), "section": "142", "pub_id": 1,
+         "sha256": "x", "sheet_name": None, "table_no": 1}
+    rows = [("2001 թվական", "հունվար", 8.6), ("2001 թվական", "II եոամսյակ", 7.4),
+            ("2000 թվական", "հունվար", 8.1), ("2000 թվական", "II եոամսյակ", 7.7)]
+    obs = [{"row": 5 + i, "col": 1, "row_label": label, "row_label_inherited": False, "row_group": group,
+            "col_label": "այլ ծախսեր", "value": v, "value_text": str(v)} for i, (group, label, v) in enumerate(rows)]
+    out = {o.value: (o.period_start, o.period_end) for o in b._table(t, Group(uid=1, section="142", code="142.t"),
+                                                                      obs, None, None)}
+    assert out[8.6] == (date(2001, 1, 1), date(2001, 1, 31))
+    assert out[7.4] == (date(2001, 4, 1), date(2001, 6, 30))
+    assert out[8.1] == (date(2000, 1, 1), date(2000, 1, 31))
+    assert out[7.7] == (date(2000, 4, 1), date(2000, 6, 30))

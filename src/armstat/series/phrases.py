@@ -40,7 +40,7 @@ _ROMAN = r"(IV|I{1,3}|[1-4])"
 _HY = re.compile(
     rf"(?:{_HY_YEAR}[\s,|]*)?{_HY_MONTH}\s*[-–]\s*\|?\s*{_HY_MONTH}"        # 1,2,3: year? m1 - m2
     rf"|(?:{_HY_YEAR}[\s,|]*)?{_HY_MONTH}"                                 # 4,5: year? month
-    rf"|(?:{_HY_YEAR}[\s,|]*)?{_ROMAN}\s*(?:-?(?:ին|րդ))?\s*եռամսյակ\w*"   # 6,7: year? quarter
+    rf"|(?:{_HY_YEAR}[\s,|]*)?{_ROMAN}\s*(?:-?(?:ին|րդ))?\s*ե[ռո]ամսյակ\w*"  # 6,7: year? quarter ("եոամսյակ": a typo)
     rf"|(?:{_HY_YEAR}[\s,|]*)?{_ROMAN}\s*(?:-?(?:ին|րդ))?\s*կիսամյակ\w*"   # 8,9: year? half
     rf"|{_HY_YEAR}",                                                       # 10: year
     re.I,
