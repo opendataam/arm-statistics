@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության սոցիալ-տնտեսական վիճակը (`sv`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T15:27:24+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:15:25+00:00
 
 Մասնագրում և նշումներ՝ [`series/sv/`](.)։ Բազա՝ `data/series/sv.duckdb`։
 
@@ -100,13 +100,13 @@ Word)։ Առանց տողերի անվանումների աղյուսակներ�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 89,787 | 122,394 | 1988-01 – 2026-09 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 27,360 | 218,029 | 1991-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 44,684 | 289,115 | 1992-01 – 2026-09 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 1,193,761 | 3,214,084 | 1990-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 1,193,749 | 3,214,084 | 1990-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 46,251 |
+| `item` | Աղյուսակի տող | 46,249 |
 | `reference` | Համեմատության ժամանակաշրջան | 775 |
 | `section` | Տեղեկագրի բաժին | 202 |
 | `table` | Աղյուսակ | 11,203 |
