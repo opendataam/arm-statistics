@@ -80,8 +80,9 @@ def _load_series(con: duckdb.DuckDBPyConnection) -> None:
         [(r["code"], r["name_hy"], r["name_ru"], r["name_en"], r["frequency"], r["kind"], r["title_regex"],
           bool(r.get("series_db")), r.get("note")) for r in rows],
     )
-    pubs = con.execute("SELECT pub_id, coalesce(title_en, page_title_en) AS title_en FROM _pub").fetchall()
-    ps = publication_series([{"pub_id": p, "title_en": t} for p, t in pubs])
+    pubs = con.execute("SELECT pub_id, coalesce(title_en, page_title_en), coalesce(title_hy, page_title_hy) "
+                       "FROM _pub").fetchall()
+    ps = publication_series([{"pub_id": p, "title_en": en, "title_hy": hy} for p, en, hy in pubs])
     con.register("_pubser_arrow", pa.Table.from_pylist(ps, schema=pa.schema([
         ("pub_id", pa.int32()), ("series_code", pa.string()), ("period_type", pa.string()),
         ("period_start", pa.date32()), ("period_end", pa.date32()), ("period_label", pa.string())])))
