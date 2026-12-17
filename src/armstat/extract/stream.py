@@ -173,12 +173,14 @@ def page_words(page, vertical: bool = False) -> list[tuple[float, float, float, 
 
             r = pymupdf.Rect(x0, y0, x1, y1) * matrix
             x0, y0, x1, y1 = r.x0, r.y0, r.x1, r.y1
-        if not text.strip():
-            continue
-        if not vertical and len(text) >= 3 and (y1 - y0) > 1.5 * (x1 - x0):  # vertical headers
-            continue
-        out.append((x0, y0, x1, y1, text))
-    return out
+        if text.strip():
+            out.append((x0, y0, x1, y1, text))
+    if vertical or not out:
+        return out
+    # vertical headers: taller than wide and taller than a line ("III" is narrow but one line high)
+    h_med = statistics.median(w[3] - w[1] for w in out)
+    return [w for w in out if not (len(w[4]) >= 3 and w[3] - w[1] > 1.5 * (w[2] - w[0])
+                                   and w[3] - w[1] > 1.6 * h_med)]
 
 
 def chart_areas(page) -> list[Box]:
@@ -345,6 +347,12 @@ def _phrases(words: list[Phrase]) -> list[Phrase]:
     return out
 
 
+def _years_only(ln: Line) -> bool:
+    """A line of two or more years and nothing else (a header row of years)."""
+    vals = [p.number for p in ln.phrases]
+    return len(vals) >= 2 and all(v is not None and v.is_integer() and 1900 <= v <= 2100 for v in vals)
+
+
 def _columns(data_lines: list[Line]) -> list[tuple[float, float]]:
     """x-ranges of the columns: maximal runs covered by phrases of the data lines. A few
     phrases (5%) may cross a boundary (an overlong label)."""
@@ -490,6 +498,38 @@ def _merge_numeric_headers(rows: list[list[StreamCell]]) -> list[list[StreamCell
     return out
 
 
+def _widen_group_headers(rows: list[list[StreamCell]], cols: list[tuple[float, float]]) -> None:
+    """A header centred over a group of sub-headed columns spans the group: a year over its
+    quarters ("2003" over "I II III IV") covers only the column under its middle, but labels all
+    four. Each value column under such a header row goes to the nearest header cell; a cell takes
+    its columns when it sits in their middle and every one of them has a header below."""
+    def xc(c: StreamCell) -> float:
+        return (c.bbox[0] + c.bbox[2]) / 2
+
+    def mid(k: int) -> float:
+        return (cols[k][0] + cols[k][1]) / 2
+
+    for h in range(len(rows) - 1):
+        below = {k for r in rows[h + 1:] for c in r for k in range(c.col, c.col + c.col_span)}
+        row = sorted(rows[h], key=lambda c: c.col)
+        for i, c in enumerate(row):
+            if c.col == 0:
+                continue  # the label column
+            prev = row[i - 1] if i else None
+            nxt = row[i + 1] if i + 1 < len(row) else None
+            lo = prev.col + prev.col_span if prev else 1
+            hi = nxt.col - 1 if nxt else len(cols) - 1
+            group = [k for k in range(lo, hi + 1)
+                     if (prev is None or abs(mid(k) - xc(c)) < abs(mid(k) - xc(prev)))
+                     and (nxt is None or abs(mid(k) - xc(c)) <= abs(mid(k) - xc(nxt)))]
+            if len(group) <= c.col_span or group != list(range(group[0], group[-1] + 1)) \
+                    or not set(group) <= below or not group[0] <= c.col <= group[-1]:
+                continue
+            g0, g1 = cols[group[0]][0], cols[group[-1]][1]
+            if abs(xc(c) - (g0 + g1) / 2) <= 0.15 * (g1 - g0):
+                c.col, c.col_span = group[0], len(group)
+
+
 def _is_numbering(row: list[StreamCell]) -> bool:
     """A row of column numbers ("Ա 1 2 3 4") or of years."""
     vals = [v for v in (parse_number(c.text) for c in row) if v is not None]
@@ -603,7 +643,8 @@ def find_stream_tables(page, words=None) -> list[StreamTable]:
         n_phrases = sum(len(ln.phrases) for ln in data_lines)
         if n_numbers < MIN_NUMBERS or n_numbers < 0.4 * n_phrases:
             continue
-        cols = _columns([lines[i] for i in run])
+        # a row of years is a header: a year centred over its quarters would bridge their columns
+        cols = _columns([lines[i] for i in run if not _years_only(lines[i])] or [lines[i] for i in run])
         if len(cols) < 2 or _value_cols(data_lines, cols) < MIN_VALUE_COLS:
             continue
         body = list(range(run[0], run[-1] + 1))
@@ -637,6 +678,14 @@ def find_stream_tables(page, words=None) -> list[StreamTable]:
             j += 1
         head_rows = _merge_numeric_headers([_row_cells(lines[j], cols, spanning=True) for j in header])
         body_rows = [_row_cells(lines[j], cols, spanning=not lines[j].is_valueish) for j in body]
+        # a row of years opens the body (it has numbers): the rows above the first data row are
+        # header rows too
+        lead = 0
+        for j, r in zip(body, body_rows, strict=True):
+            if lines[j].is_valueish and not _is_numbering(r):
+                break
+            lead += 1
+        _widen_group_headers(head_rows + body_rows[:lead], cols)
         _stub_blocks(body_rows, [lines[j].is_valueish and not _is_numbering(r)
                                  for j, r in zip(body, body_rows, strict=True)])
         all_lines = [lines[j] for j in header + body]

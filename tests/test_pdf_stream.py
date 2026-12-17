@@ -315,3 +315,28 @@ def test_header_of_a_ruled_strip_over_unruled_data(tmp_path):
     assert any("January-April" in c and "2009" in c for c in cols)  # the merged period over both years
     assert not any("persons" in c for c in cols)  # the legend is no header
     assert _obs(grids[0])[("Mining", next(c for c in cols if "2009" in c))] == 31656.0
+
+
+def _quarters_page(page):
+    """Years centred over their quarters, no rules: "2005" sits over the middle of I-IV only."""
+    x_first, step = 220, 42  # right edge of the first value column, column pitch
+    for y, year in enumerate(("2004", "2005")):
+        mid = x_first + step * (4 * y + 1.5) - 10
+        _put(page, mid - pymupdf.get_text_length(year, fontname="helv", fontsize=FONT) / 2, 120, year)
+    for k in range(8):
+        _put(page, x_first + step * k, 134, ("I", "II", "III", "IV")[k % 4], right=True)
+    for i, label in enumerate(("Industry", "Construction", "Trade", "Transport")):
+        _put(page, 72, 152 + 16 * i, label)
+        for k in range(8):
+            _put(page, x_first + step * k, 152 + 16 * i, f"{100 + 10 * i + k}.{k}", right=True)
+
+
+def test_year_over_its_quarters_labels_all_of_them(tmp_path):
+    path = _pdf(tmp_path, _quarters_page)
+    _pages, grids, _meta = read_pdf(path)
+    assert len(grids) == 1
+    obs = _obs(grids[0])
+    assert obs[("Industry", "2004 | I")] == 100.0
+    assert obs[("Industry", "2004 | IV")] == 103.3
+    assert obs[("Transport", "2005 | I")] == 134.4
+    assert obs[("Transport", "2005 | IV")] == 137.7
