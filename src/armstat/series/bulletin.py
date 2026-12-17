@@ -18,6 +18,9 @@ numeric cell into an observation of a time series identified by
 The period of a value comes from the row label (tables with months in rows), the column header,
 the table title or - as a last resort - the reporting period of the issue. Values are stored as
 published (``pct_*`` indicators are "percent of the reference period", i.e. 105.8 = +5.8%).
+
+A PDF table continued over several pages repeats only its row of column numbers; the following
+pages take the column headers of the first page by number, and the numbers leave the headers.
 """
 
 from __future__ import annotations
@@ -313,6 +316,32 @@ def _code(*parts: str, n: int = 8) -> str:
     return hashlib.md5("|".join(parts).encode("utf-8")).hexdigest()[:n]
 
 
+_COL_NO_RE = re.compile(r"^\s*(\d{1,2})\s*$")
+
+
+def column_numbers(labels: dict[int, str]) -> dict[int, int] | None:
+    """{col: number} when the last level of every column label is the column's number from the
+    row of column numbers under the header ("Փաստացի | 2022թ. | 2"; "2" alone on the following
+    pages of a table): numbers rising by one from left to right."""
+    nums = {}
+    for col, label in labels.items():
+        m = _COL_NO_RE.match((label or "").rsplit("|", 1)[-1])
+        if not m:
+            return None
+        nums[col] = int(m.group(1))
+    vals = [nums[c] for c in sorted(nums)]
+    if not vals or any(b != a + 1 for a, b in zip(vals, vals[1:], strict=False)):
+        return None
+    return nums
+
+
+def _without_number(label: str | None) -> str | None:
+    """The column label without its last level, the column number ("Աճի տեմպը, % | 4")."""
+    if label and "|" in label and _COL_NO_RE.match(label.rsplit("|", 1)[1]):
+        return label.rsplit("|", 1)[0].rstrip()
+    return label
+
+
 # --------------------------------------------------------------------------- builder
 
 class BulletinBuilder(SeriesBuilder):
@@ -527,13 +556,17 @@ class BulletinBuilder(SeriesBuilder):
             for r in rows:
                 for f in ("row_label", "row_group", "col_label"):
                     r[f] = repair_armscii(r[f])
+            self._column_headers(batch, rows)
+            for r in rows:
                 if r["table_id"] in mixed:
                     self._split_cell_labels(r)
             ru_batch = [rt for key in {(t["pub_id"], t["section"]) for t in batch} for rt in ru_by_section.get(key, [])]
             ru_cells: dict[int, TableCells] = {}
             if ru_batch:
                 ru_obs: dict[int, list[dict]] = defaultdict(list)
-                for r in ctx.staging_observations(ru_batch):
+                ru_rows = ctx.staging_observations(ru_batch)
+                self._column_headers(ru_batch, ru_rows, count=False)
+                for r in ru_rows:
                     ru_obs[r["table_id"]].append(r)
                 ru_cells = {tid: TableCells.from_obs(o) for tid, o in ru_obs.items()}
             ru_meta_by_id = {rt["table_id"]: rt for rt in ru_batch}
@@ -612,6 +645,51 @@ class BulletinBuilder(SeriesBuilder):
                 if current is not None:
                     t["title"] = idx.get(current).name_hy
                     self.count("tables_under_territory_heading")
+
+    def _column_headers(self, tables: list[dict], rows: list[dict], count: bool = True) -> None:
+        """Column labels of tables continued over several pages, without the column numbers.
+
+        A PDF table that runs over several pages repeats only the row of column numbers on the
+        following pages ("Ա | 1 | 2 | 3 | 4"). Such a table takes the labels of the last table
+        before it in the same file whose labels end with the column numbers, column by column
+        by their number. A table with a header of its own and no numbers ends the carrying.
+        The numbers are then dropped from all labels: the same column has another number in
+        other issues ("Փաստացի" is column 3 in 2010 and column 2 in 2022).
+        """
+        obs_of: dict[int, list[dict]] = defaultdict(list)
+        for r in rows:
+            obs_of[r["table_id"]].append(r)
+        by_file: dict[str, list[dict]] = defaultdict(list)
+        for t in tables:
+            if t["source"] != "sheet":
+                by_file[t["sha256"]].append(t)
+        for file_tables in by_file.values():
+            header: dict[int, str] | None = None  # {column number: label}
+            for t in sorted(file_tables, key=lambda x: x["table_no"]):
+                obs = obs_of.get(t["table_id"], [])
+                labels: dict[int, str] = {}
+                for o in obs:
+                    if not labels.get(o["col"]):
+                        labels[o["col"]] = o["col_label"] or ""
+                nums = column_numbers(labels)
+                bare = nums is not None and all(_COL_NO_RE.match(label) for label in labels.values())
+                if nums is None or (not bare and len(nums) < 2):
+                    if any(labels.values()):
+                        header = None
+                    continue
+                if not bare:
+                    header = {nums[c]: label for c, label in labels.items()}
+                elif header is not None and all(n in header for n in nums.values()):
+                    for o in obs:
+                        o["col_label"] = header[nums[o["col"]]]
+                    if count:
+                        self.count("tables_continued_header_carried")
+                else:
+                    if count:
+                        self.count("tables_continued_without_header")
+                    continue
+                for o in obs:
+                    o["col_label"] = _without_number(o["col_label"])
 
     @staticmethod
     def _split_table_labels(t: dict) -> None:
@@ -703,9 +781,22 @@ class BulletinBuilder(SeriesBuilder):
         # standalone Roman numerals under a year: quarters (I-IV only) or months (up to XII)
         romans = {c: _roman_of(lbl) for c, lbl in col_labels.items()}
         roman_max = max((r for r in romans.values() if r), default=0)
+        # adjacent columns under one heading that names a year for each of them ("Փաստացի
+        # հունվար-ապրիլ 2006թ. 2005թ." over two columns whose own years were not split off):
+        # the years go to the columns in their order
+        own_year: dict[int, tuple[int, int]] = {}
+        shared: dict[str, list[int]] = defaultdict(list)
+        for col in sorted(col_labels):
+            shared[col_labels[col]].append(col)
+        for label, cols in shared.items():
+            years = [p.span for p in find_periods(label) if p.form == "year" and p.year]
+            if 2 <= len(cols) == len(years) and cols[-1] - cols[0] == len(cols) - 1:
+                own_year.update(zip(cols, years, strict=True))
         for col in sorted(col_labels):
             label = col_labels[col]
             ps = find_periods(label)
+            if col in own_year:
+                ps = [p for p in ps if p.form != "year" or p.span == own_year[col]]
             rn = romans[col]
             if rn and ps and all(p.form == "year" for p in ps):
                 y = ps[-1].year
@@ -714,10 +805,16 @@ class BulletinBuilder(SeriesBuilder):
                 else:
                     ps = [PeriodRef(y, rn, rn, ps[-1].span, "month")]
             filled = []
-            for p in ps:
+            for i, p in enumerate(ps):
                 if p.year:
                     last_year = p.year
-                filled.append(p if p.year else p.with_year(last_year or table_year))
+                    filled.append(p)
+                    continue
+                # months over the years of their columns ("հունվար-հունիս | 2021թ.") take the
+                # year below them, not the one of the column on the left; a year compared with
+                # ("… 2021թ. նկատմամբ") is not theirs
+                below = next((q.year for q in ps[i + 1:] if q.year and not self._is_reference(label, q)), None)
+                filled.append(p.with_year(below or last_year or table_year))
             col_info[col] = (label, filled)
         # rows: a row is a "period row" (months in rows), a "measure row" ("in % to the previous
         # month" in the stub of a table with periods in columns) or an item row

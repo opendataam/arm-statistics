@@ -274,3 +274,86 @@ def test_months_under_a_year_heading_take_its_year():
     assert out[8.1] == (date(2000, 1, 1), date(2000, 1, 31))
     assert out[7.7] == (date(2000, 4, 1), date(2000, 6, 30))
     assert out[106.2][0].year == 2001
+
+
+def test_continued_tables_take_the_column_labels_of_their_first_page():
+    """A PDF table over several pages repeats only the column numbers ("Ա | 1 | 2 | 3 | 4") on
+    the following pages; they take the labels of the first page by number, and the numbers
+    leave the labels, since the same column has another number in other issues."""
+    from armstat.series.bulletin import IndNace5Builder
+
+    b = IndNace5Builder()
+    b.section_names = {}
+    first = ["Փաստացի հունվար-հունիս | 2022թ. | 2", "Փաստացի հունվար-հունիս | 2021թ. | 3", "Աճի տեմպը, %-ով | 4"]
+    meta = {"pub_id": 1, "period_start": date(2022, 1, 1), "period_end": date(2022, 6, 30), "section": "-",
+            "sheet_name": None, "caption": None, "unit": None, "source": "pdf", "text_script": "hy"}
+    tables = [{**meta, "table_id": 1, "sha256": "a", "table_no": 2, "title": "2022թ. / 2021թ."},
+              {**meta, "table_id": 2, "sha256": "a", "table_no": 3, "title": None},
+              {**meta, "table_id": 3, "sha256": "a", "table_no": 4, "title": None},
+              {**meta, "table_id": 4, "sha256": "a", "table_no": 5, "title": "Արտադրանքը"},
+              {**meta, "table_id": 5, "sha256": "a", "table_no": 6, "title": None}]
+    rows = (_obs([(100.0, 90.0, 111.1)], ["Մշակող արդյունաբերություն"], 4, first)
+            + _obs([(50.0, 40.0, 125.0)], ["Սննդամթերքի արտադրություն"], 1, ["2", "3", "4"])
+            + _obs([(20.0, 10.0, 200.0)], ["Խմիչքների արտադրություն"], 1, ["2", "3", "4"])
+            + _obs([(7.0, 8.0)], ["Ցեմենտ"], 2, ["Քանակը", "Արժեքը"])  # a table of its own
+            + _obs([(5.0, 6.0)], ["Աղյուս"], 1, ["2", "3"]))
+    for i, t in enumerate(tables):
+        for o in rows[[0, 3, 6, 9, 11][i]:[3, 6, 9, 11, 13][i]]:
+            o["table_id"] = t["table_id"]
+    b._column_headers(tables, rows)
+    assert {o["col_label"] for o in rows if o["table_id"] == 2} == {
+        "Փաստացի հունվար-հունիս | 2022թ.", "Փաստացի հունվար-հունիս | 2021թ.", "Աճի տեմպը, %-ով"}
+    assert {o["col_label"] for o in rows if o["table_id"] == 5} == {"2", "3"}  # no first page to follow
+
+    page1 = periods_of(b, tables[0], [o for o in rows if o["table_id"] == 1])
+    page2 = periods_of(b, tables[2], [o for o in rows if o["table_id"] == 3])
+    # the months over the years take the year below them, not the one of the column on the left
+    assert page1[100.0][2:] == (date(2022, 1, 1), date(2022, 6, 30))
+    assert page1[90.0][2:] == (date(2021, 1, 1), date(2021, 6, 30))
+    assert (page2[20.0], page2[10.0], page2[200.0]) == (page1[100.0], page1[90.0], page1[111.1])
+    # another issue, where "Փաստացի" is column 3: the same variable
+    rows2 = _obs([(1.0, 2.0)], ["Մշակող արդյունաբերություն"], 4,
+                 ["Փաստացի հունվար-հունիս | 2010թ. | 3", "Փաստացի հունվար-հունիս | 2009թ. | 4"])
+    t2 = {**meta, "table_id": 9, "sha256": "b", "table_no": 2, "title": None,
+          "period_start": date(2010, 1, 1), "period_end": date(2010, 6, 30)}
+    for o in rows2:
+        o["table_id"] = 9
+    b._column_headers([t2], rows2)
+    assert periods_of(b, t2, rows2)[1.0][1] == page1[100.0][1]
+
+
+def periods_of(b, t, rows):
+    """{value: (indicator, variable, start, end)} of one table."""
+    return {o.value: (o.indicator, o.dims["variable"], o.period_start, o.period_end)
+            for o in b._table(t, Group(uid=1, section="-", code="-.t"), rows, None, None)}
+
+
+def test_months_over_a_year_take_it_unless_it_is_compared_with():
+    """"հունվար-հունիս" over "2021թ." is January-June 2021 even after a column of 2022; over
+    "2021թ. նկատմամբ, %" it is the period of the issue, compared with 2021."""
+    b = SVBuilder()
+    b.section_names = {}
+    t = {"table_id": 1, "title": "Արտադրանքը", "caption": None, "unit": None, "period_start": date(2022, 1, 1),
+         "period_end": date(2022, 6, 30), "section": "121", "pub_id": 1, "sha256": "x", "sheet_name": None,
+         "table_no": 1}
+    out = periods_of(b, t, _obs([(5.0, 4.0)], ["Արտադրանք"], 3, ["Ծավալը | հունվար-հունիս | 2022թ.",
+                                                                  "Ծավալը | հունվար-հունիս | 2021թ."]))
+    assert out[5.0][2:] == (date(2022, 1, 1), date(2022, 6, 30))
+    assert out[4.0][2:] == (date(2021, 1, 1), date(2021, 6, 30))
+    out = periods_of(b, t, _obs([(125.0,)], ["Արտադրանք"], 3, ["հունվար-հունիս | 2021թ. նկատմամբ, %"]))
+    assert out[125.0][2:] == (date(2022, 1, 1), date(2022, 6, 30))
+
+
+def test_a_heading_with_a_year_for_each_of_its_columns_dates_them_in_order():
+    """Industry bulletins of 2005-2010: one ruled cell "Փաստացի հունվար-ապրիլ 2006թ. 2005թ." over
+    the two columns, the years not split between them."""
+    b = SVBuilder()
+    b.section_names = {}
+    t = {"table_id": 1, "title": None, "caption": None, "unit": None, "period_start": date(2006, 1, 1),
+         "period_end": date(2006, 4, 30), "section": "121", "pub_id": 1, "sha256": "x", "sheet_name": None,
+         "table_no": 1}
+    heading = "Փաստացի հունվար ապրիլ 2006թ. 2005թ."
+    out = periods_of(b, t, _obs([(5.0, 4.0, 125.0)], ["Արտադրանք"], 3, [heading, heading, "Աճի տեմպը, %-ով"]))
+    assert out[5.0][2:] == (date(2006, 1, 1), date(2006, 4, 30))
+    assert out[4.0][2:] == (date(2005, 1, 1), date(2005, 4, 30))
+    assert out[5.0][1] == out[4.0][1]  # one variable, not "#1" and "#2"
