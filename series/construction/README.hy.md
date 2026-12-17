@@ -1,6 +1,6 @@
 # Շինարարությունը Հայաստանի Հանրապետությունում (`construction`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T15:57:05+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:50:00+00:00
 
 Մասնագրում և նշումներ՝ [`series/construction/`](.)։ Բազա՝ `data/series/construction.duckdb`։
 
@@ -53,7 +53,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 489 | 1,926 | 2006-01 – 2025-12 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 545 | 726 | 1999-12 – 2010-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 19,641 | 76,435 | 1990-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 19,588 | 76,435 | 1990-01 – 2025-12 |
 
 ## Չափումներ
 
@@ -62,9 +62,9 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `item` | Աղյուսակի տող | 3,666 |
 | `reference` | Համեմատության ժամանակաշրջան | 2 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 375 |
+| `table` | Աղյուսակ | 374 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 203 |
+| `variable` | Սյունակի փոփոխական | 196 |
 
 Օգտագործված թողարկումներ: 79 (2001-03-02 – 2026-02-05)
 
@@ -72,7 +72,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 402 |
+| clusters_pass1 | 401 |
 | clusters_stitched | 27 |
 | collisions_column_position | 582 |
 | collisions_full_text | 597 |
@@ -84,11 +84,11 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | ru_table_none | 1180 |
 | share_from_structure | 713 |
 | skipped_after_issue_period | 38 |
-| table_clusters | 375 |
+| table_clusters | 374 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
 | territory_links | 166 |
 | unit_merged_overlap | 5 |
-| unit_merged_scale | 324 |
-| unit_not_merged | 564 |
+| unit_merged_scale | 326 |
+| unit_not_merged | 563 |
 

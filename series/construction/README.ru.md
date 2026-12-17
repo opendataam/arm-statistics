@@ -1,6 +1,6 @@
 # Строительство в Республике Армения (`construction`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T15:57:05+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:50:00+00:00
 
 Спецификация и примечания: [`series/construction/`](.). База: `data/series/construction.duckdb`.
 
@@ -50,7 +50,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 489 | 1,926 | 2006-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 545 | 726 | 1999-12 – 2010-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 19,641 | 76,435 | 1990-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 19,588 | 76,435 | 1990-01 – 2025-12 |
 
 ## Измерения
 
@@ -59,9 +59,9 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `item` | Строка таблицы | 3,666 |
 | `reference` | Период сравнения | 2 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 375 |
+| `table` | Таблица | 374 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 203 |
+| `variable` | Показатель столбца | 196 |
 
 Использовано выпусков: 79 (2001-03-02 – 2026-02-05)
 
@@ -69,7 +69,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 402 |
+| clusters_pass1 | 401 |
 | clusters_stitched | 27 |
 | collisions_column_position | 582 |
 | collisions_full_text | 597 |
@@ -81,11 +81,11 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | ru_table_none | 1180 |
 | share_from_structure | 713 |
 | skipped_after_issue_period | 38 |
-| table_clusters | 375 |
+| table_clusters | 374 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
 | territory_links | 166 |
 | unit_merged_overlap | 5 |
-| unit_merged_scale | 324 |
-| unit_not_merged | 564 |
+| unit_merged_scale | 326 |
+| unit_not_merged | 563 |
 

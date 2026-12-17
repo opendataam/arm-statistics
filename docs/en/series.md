@@ -6,7 +6,7 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 
 | Code | Name | Frequency | Kind | Publications | Years | With Excel | Recurring tables¹ | Database |
 |---|---|---|---|---|---|---|---|---|
-| `sv` | Socio-economic situation of the Republic of Armenia | monthly | bulletin | 323 | 2000–2026 | 137 | 10,151 | [`sv`](../../series/sv/README.en.md) |
+| `sv` | Socio-economic situation of the Republic of Armenia | monthly | bulletin | 323 | 2000–2026 | 137 | 10,152 | [`sv`](../../series/sv/README.en.md) |
 | `ind_commodities` | Output of main commodities in industrial organizations (in kind) | monthly | bulletin | 281 | 2002–2026 | 121 | 34 | [`ind_commodities`](../../series/ind_commodities/README.en.md) |
 | `cpi` | Consumer price index in the Republic of Armenia | monthly | bulletin | 266 | 2000–2026 | 129 | 231 | [`cpi`](../../series/cpi/README.en.md) |
 | `ind_nace2` | Main indicators of industrial organizations by economic activity (2-digit) | monthly | bulletin | 210 | 2002–2026 | 36 | 40 | [`ind_nace2`](../../series/ind_nace2/README.en.md) |
@@ -19,7 +19,7 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `ind_nace5` | Main indicators of industrial organizations by economic activity (5-digit) | quarterly | bulletin | 64 | 2002–2026 | 17 | 11 | [`ind_nace5`](../../series/ind_nace5/README.en.md) |
 | `foreign_trade` | Foreign trade of the Republic of Armenia | monthly | bulletin | 55 | 2001–2018 | 10 | 109 |  |
 | `external_sector` | Balance of payments and foreign accounts of the Republic of Armenia | annual | handbook | 29 | 2001–2017 | 0 | 35 |  |
-| `national_accounts` | National accounts of Armenia | annual | handbook | 28 | 1997–2025 | 10 | 274 |  |
+| `national_accounts` | National accounts of Armenia | annual | handbook | 28 | 1997–2025 | 10 | 280 |  |
 | `housing` | Housing stock and communal economy of the Republic of Armenia | annual | handbook | 27 | 1999–2026 | 7 | 501 | [`housing`](../../series/housing/README.en.md) |
 | `social_situation` | Social situation of the Republic of Armenia | annual | handbook | 27 | 2001–2026 | 6 | 2,501 |  |
 | `environment` | Environment and natural resources in the Republic of Armenia | annual | handbook | 26 | 2001–2026 | 10 | 751 |  |

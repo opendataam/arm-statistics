@@ -1,6 +1,6 @@
 # Социально-экономическое положение Республики Армения (`sv`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T15:27:24+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:15:25+00:00
 
 Спецификация и примечания: [`series/sv/`](.). База: `data/series/sv.duckdb`.
 
@@ -92,13 +92,13 @@ IDF; строки, состоящие только из периодов (мес
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 89,787 | 122,394 | 1988-01 – 2026-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 27,360 | 218,029 | 1991-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 44,684 | 289,115 | 1992-01 – 2026-09 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,193,761 | 3,214,084 | 1990-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,193,749 | 3,214,084 | 1990-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 46,251 |
+| `item` | Строка таблицы | 46,249 |
 | `reference` | Период сравнения | 775 |
 | `section` | Раздел бюллетеня | 202 |
 | `table` | Таблица | 11,203 |
