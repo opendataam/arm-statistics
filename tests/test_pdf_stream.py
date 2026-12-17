@@ -393,3 +393,25 @@ def test_second_title_line_over_narrow_columns_stays_in_the_title():
     (t,) = find_stream_tables(None, _words(rows))
     assert (t.caption or "").endswith("variation through economic sectors,")
     assert [c.text for c in t.rows[0]] == ["Jul", "Jan", "Jul", "Jan"]
+
+
+def test_row_of_column_numbers_split_over_two_grid_rows_is_one_row():
+    """Industry bulletins of 2016: "2" under a heading over two columns sits a grid row below
+    "Ա 1 3 4", whose cells span down over it; the header must end with the whole row."""
+    from armstat.extract.grid import Grid, make_cell
+    from armstat.extract.pdf import _mend_rows
+
+    g = Grid(source="pdf")
+    for row, col, text, rs, cs in [
+        (0, 0, "Activity", 3, 1), (0, 1, "Code", 3, 1), (0, 2, "Actual January-May", 1, 3), (0, 5, "Growth, %", 3, 1),
+        (1, 2, "2016", 1, 2), (1, 4, "2015", 1, 1),
+        (2, 0, "A", 2, 1), (2, 1, "1", 2, 1), (2, 4, "3", 2, 1), (2, 5, "4", 2, 1), (3, 2, "2", 1, 2),
+        (4, 0, "Mining", 1, 1), (4, 1, "1", 1, 1), (4, 2, "1200", 1, 2), (4, 4, "1100", 1, 1), (4, 5, "109.1", 1, 1),
+        (5, 0, "Energy", 1, 1), (5, 1, "1", 1, 1), (5, 2, "900", 1, 2), (5, 4, "950", 1, 1), (5, 5, "94.7", 1, 1),
+    ]:
+        g.cells.append(make_cell(row, col, text, text, row_span=rs, col_span=cs))
+    _mend_rows(g)
+    obs = _obs(g)
+    assert obs[("Energy", "Actual January-May | 2016 | 2")] == 900.0
+    assert obs[("Energy", "Actual January-May | 2015 | 3")] == 950.0
+    assert obs[("Mining", "Growth, % | 4")] == 109.1

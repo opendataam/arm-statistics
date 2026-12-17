@@ -148,6 +148,12 @@ def _table_to_grid(tab, page_no: int, caption: str | None, legacy: list[tuple] |
     return grid
 
 
+def _mend_rows(grid: Grid) -> None:
+    """Rows of a ruled grid as they read: see :func:`_drop_covered_rows`, :func:`_fold_split_rows`."""
+    _drop_covered_rows(grid)
+    _fold_split_rows(grid)
+
+
 def _drop_covered_rows(grid: Grid) -> None:
     """Remove the rows without text that run through a merged cell above them.
 
@@ -160,11 +166,38 @@ def _drop_covered_rows(grid: Grid) -> None:
     for r in range(grid.n_rows - 1, -1, -1):
         if r in starts or not any(c.row < r < c.row + c.row_span for c in grid.cells):
             continue
-        for c in grid.cells:
-            if c.row > r:
-                c.row -= 1
-            elif c.row + c.row_span > r:
-                c.row_span -= 1
+        _remove_row(grid, r)
+
+
+def _remove_row(grid: Grid, r: int) -> None:
+    """Take row ``r`` out of the grid: the rows below move up, spans over it shrink."""
+    for c in grid.cells:
+        if c.row > r:
+            c.row -= 1
+        elif c.row + c.row_span > r:
+            c.row_span -= 1
+
+
+def _fold_split_rows(grid: Grid) -> None:
+    """Join a row of cells that all span down over the next row with the cells of that row,
+    which stand in the gaps between them: one line of text whose cells have their upper
+    lines at two heights. In the industry bulletins of 2016 the "2" of the row of column
+    numbers sits under a heading over two columns that closes lower than its neighbours
+    ("Ա 1 3 4" in one row, "2" in the next), and the header ended without it."""
+    r = 0
+    while r < grid.n_rows - 1:
+        upper = [c for c in grid.cells if c.row == r]
+        lower = [c for c in grid.cells if c.row == r + 1]
+        taken = {k for c in upper for k in range(c.col, c.col + c.col_span)}
+        taken |= {k for c in grid.cells if c.row < r < c.row + c.row_span for k in range(c.col, c.col + c.col_span)}
+        if (upper and lower and all(c.row_span >= 2 for c in upper)
+                and not any(k in taken for c in lower for k in range(c.col, c.col + c.col_span))):
+            for c in lower:
+                c.row = r
+                c.row_span += 1  # moved up a row, it keeps its bottom until row r + 1 goes
+            _remove_row(grid, r + 1)
+            continue
+        r += 1
 
 
 def _caption(page, bbox, legacy: list[tuple]) -> str | None:
@@ -269,11 +302,11 @@ def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid, list]
     """The ruled tables of a page, plus the tables without ruling lines when no ruled table holds
     data. A ruled table without data inside a stream table (its header strip) is dropped.
     While header strips are read, a ruled grid has a row for every row box of its table; the
-    grids given out lose their covered rows (:func:`_drop_covered_rows`)."""
+    grids given out have their rows mended (:func:`_mend_rows`)."""
     out = _ruled_or_stream(page, page_no, ruled, legacy)
     for _, g, _ in ruled:
         if any(g is o for o in out):
-            _drop_covered_rows(g)
+            _mend_rows(g)
     return out
 
 
