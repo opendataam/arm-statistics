@@ -148,6 +148,25 @@ def _table_to_grid(tab, page_no: int, caption: str | None, legacy: list[tuple] |
     return grid
 
 
+def _drop_covered_rows(grid: Grid) -> None:
+    """Remove the rows without text that run through a merged cell above them.
+
+    ``find_tables`` makes a row for every horizontal line, also for a line under one heading
+    only: "2022թ. | 2021թ." under a merged "Փաստացի" close one column while their neighbours
+    span on, and a row with nothing of its own is left in between. The grid would read it as an
+    empty row, which ends the header at the row of column numbers below it.
+    """
+    starts = {c.row for c in grid.cells}
+    for r in range(grid.n_rows - 1, -1, -1):
+        if r in starts or not any(c.row < r < c.row + c.row_span for c in grid.cells):
+            continue
+        for c in grid.cells:
+            if c.row > r:
+                c.row -= 1
+            elif c.row + c.row_span > r:
+                c.row_span -= 1
+
+
 def _caption(page, bbox, legacy: list[tuple]) -> str | None:
     """Text in the 60pt above a table."""
     try:
@@ -248,7 +267,17 @@ def _ruled_header(t: StreamTable, strip: tuple, grid: Grid, layout: tuple) -> No
 
 def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid, list]], legacy: list[tuple]) -> list[Grid]:
     """The ruled tables of a page, plus the tables without ruling lines when no ruled table holds
-    data. A ruled table without data inside a stream table (its header strip) is dropped."""
+    data. A ruled table without data inside a stream table (its header strip) is dropped.
+    While header strips are read, a ruled grid has a row for every row box of its table; the
+    grids given out lose their covered rows (:func:`_drop_covered_rows`)."""
+    out = _ruled_or_stream(page, page_no, ruled, legacy)
+    for _, g, _ in ruled:
+        if any(g is o for o in out):
+            _drop_covered_rows(g)
+    return out
+
+
+def _ruled_or_stream(page, page_no: int, ruled: list[tuple[tuple, Grid, list]], legacy: list[tuple]) -> list[Grid]:
     if any(_has_data(g) for _, g, _ in ruled):
         return [g for _, g, _ in ruled]
     try:

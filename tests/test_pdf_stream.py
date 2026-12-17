@@ -134,6 +134,41 @@ def test_ruled_table_keeps_the_ruled_path(tmp_path):
     assert _obs(grids[0])[("Wheat", "2009")] == 11.2
 
 
+def test_line_under_one_heading_does_not_cut_the_ruled_header(tmp_path):
+    """Industry bulletins of 2018-2022: "Code" closes above the years under "Actual", which
+    leaves a row with nothing of its own between the years and the column numbers; the header
+    is all three rows, not the column numbers alone."""
+    def page(p):
+        xs = [60, 200, 250, 330, 410, 490]
+        top, y_period, y_code, y_years, y_nums = 100, 120, 140, 156, 172
+        rows = [("Mining", "1", "1200", "1100", "109.1"), ("Manufacturing", "1", "5300", "5000", "106.0"),
+                ("Electricity", "1", "900", "950", "94.7")]
+        bottom = y_nums + 18 * len(rows)
+        for y in (top, y_years, y_nums, *(y_nums + 18 * (i + 1) for i in range(len(rows)))):
+            p.draw_line((xs[0], y), (xs[-1], y))
+        p.draw_line((xs[2], y_period), (xs[4], y_period))  # under "Actual" over the two years
+        p.draw_line((xs[1], y_code), (xs[2], y_code))  # under "Code" only
+        for x in xs:
+            p.draw_line((x, y_period if x == xs[3] else top), (x, bottom))
+        _put(p, xs[0] + 4, top + 14, "Activity")
+        _put(p, xs[1] + 4, top + 14, "Code")
+        _put(p, xs[2] + 4, top + 14, "Actual")
+        _put(p, xs[4] + 4, top + 14, "Growth, %")
+        _put(p, xs[2] + 4, y_period + 14, "2022")
+        _put(p, xs[3] + 4, y_period + 14, "2021")
+        for k, t in enumerate(["A", "1", "2", "3", "4"]):
+            _put(p, xs[k] + 4, y_nums - 4, t)
+        for i, row in enumerate(rows):
+            for k, t in enumerate(row):
+                _put(p, xs[k] + 4, y_nums + 18 * i + 13, t)
+    _pages, grids, _meta = read_pdf(_pdf(tmp_path, page))
+    assert len(grids) == 1
+    obs = _obs(grids[0])
+    assert obs[("Manufacturing", "Actual | 2022 | 2")] == 5300.0
+    assert obs[("Manufacturing", "Actual | 2021 | 3")] == 5000.0
+    assert obs[("Electricity", "Growth, % | 4")] == 94.7
+
+
 def test_ruled_header_strip_above_unruled_data_becomes_one_table(tmp_path):
     """Industry bulletins of 2007: a ruled row of column numbers, the data below without lines."""
     def page(p):
