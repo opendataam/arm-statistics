@@ -340,3 +340,21 @@ def test_year_over_its_quarters_labels_all_of_them(tmp_path):
     assert obs[("Industry", "2004 | IV")] == 103.3
     assert obs[("Transport", "2005 | I")] == 134.4
     assert obs[("Transport", "2005 | IV")] == 137.7
+
+
+def test_second_title_line_over_narrow_columns_stays_in_the_title():
+    """The second line of a title over narrow columns can have one word over each column (as
+    "տատանումն ըստ տնտեսության ճյուղերի, 2004թ." over a table of wages): it is the title, not a
+    header row, and its year stays with the title."""
+    rows = [
+        [(60, "Average monthly nominal wage and its change compared with the previous year")],
+        [(200, "variation"), (250, "through economic sectors,")],  # a double space after "variation"
+        [(240, "Jul"), (290, "Jan"), (340, "Jul"), (390, "Jan")],
+        [(60, "Total"), (240, "40.0"), (290, "41.1"), (340, "42.2"), (390, "43.3")],
+        [(60, "Agriculture, hunting, forestry"), (240, "43.0"), (290, "44.1"), (340, "45.2"), (390, "46.3")],
+        [(60, "Construction"), (240, "46.0"), (290, "47.1"), (340, "48.2"), (390, "49.3")],
+        [(60, "Transport"), (240, "49.0"), (290, "50.1"), (340, "51.2"), (390, "52.3")],
+    ]
+    (t,) = find_stream_tables(None, _words(rows))
+    assert (t.caption or "").endswith("variation through economic sectors,")
+    assert [c.text for c in t.rows[0]] == ["Jul", "Jan", "Jul", "Jan"]

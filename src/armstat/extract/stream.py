@@ -406,8 +406,9 @@ def _row_cells(ln: Line, cols: list[tuple[float, float]], spanning: bool) -> lis
     placed: dict[int, list] = {}
     for p in ln.phrases:
         k, span = _span_of(p, cols) if spanning else (_col_of(p, cols), 1)
-        if span > 1 and _one_word_per_column(p, cols, k, span):
-            # column headers set close together ("Գյումրի Վանաձոր Վաղարշապատ")
+        if span > 1 and k > 0 and _one_word_per_column(p, cols, k, span):
+            # column headers set close together ("Գյումրի Վանաձոր Վաղարշապատ"); a phrase that
+            # starts over the label column is a title line, whatever its words fall over
             for w in p.words:
                 placed.setdefault(_col_of(w, cols), []).append((1, w))
             continue
@@ -438,12 +439,23 @@ def _one_word_per_column(p: Phrase, cols: list[tuple[float, float]], k: int, spa
     return [_col_of(w, cols) for w in p.words] == list(range(k, k + span))
 
 
+def _is_sentence(ln: Line, cols: list[tuple[float, float]]) -> bool:
+    """Words of running text over the label column and the values: no numbers and no gap wider
+    than about a line height (a double space parts a phrase, column headers are farther apart)."""
+    ps = ln.phrases
+    if len(ps) < 2 or len(cols) < 2 or any(p.number is not None or p.is_missing for p in ps):
+        return False
+    if _col_of(ps[0], cols) != 0 or ps[-1].x1 <= cols[1][0]:
+        return False
+    return all(b.x0 - a.x1 <= 0.9 * ln.height for a, b in zip(ps, ps[1:], strict=False))
+
+
 def _is_title_line(ln: Line, cols: list[tuple[float, float]], over_labels: bool = False) -> bool:
     """A line of one phrase over several columns (over the label column too, if asked), or over
     the label column and beyond it."""
     cells = _row_cells(ln, cols, spanning=True)
     if len(cells) != 1:
-        return False
+        return _is_sentence(ln, cols)
     c = cells[0]
     if c.col == 0 and c.bbox[2] > cols[0][1] + 5:
         return True
