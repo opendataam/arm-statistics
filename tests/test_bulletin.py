@@ -263,7 +263,8 @@ def test_months_under_a_year_heading_take_its_year():
          "period_end": date(2001, 9, 30), "period_start": date(2001, 1, 1), "section": "142", "pub_id": 1,
          "sha256": "x", "sheet_name": None, "table_no": 1}
     rows = [("2001 թվական", "հունվար", 8.6), ("2001 թվական", "II եոամսյակ", 7.4),
-            ("2000 թվական", "հունվար", 8.1), ("2000 թվական", "II եոամսյակ", 7.7)]
+            ("2000 թվական", "հունվար", 8.1), ("2000 թվական", "II եոամսյակ", 7.7),
+            ("%, 2001թ. / 2000թ.", "հունվար", 106.2)]  # a measure group, not a year heading
     obs = [{"row": 5 + i, "col": 1, "row_label": label, "row_label_inherited": False, "row_group": group,
             "col_label": "այլ ծախսեր", "value": v, "value_text": str(v)} for i, (group, label, v) in enumerate(rows)]
     out = {o.value: (o.period_start, o.period_end) for o in b._table(t, Group(uid=1, section="142", code="142.t"),
@@ -272,3 +273,4 @@ def test_months_under_a_year_heading_take_its_year():
     assert out[7.4] == (date(2001, 4, 1), date(2001, 6, 30))
     assert out[8.1] == (date(2000, 1, 1), date(2000, 1, 31))
     assert out[7.7] == (date(2000, 4, 1), date(2000, 6, 30))
+    assert out[106.2][0].year == 2001

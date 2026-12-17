@@ -723,15 +723,22 @@ class BulletinBuilder(SeriesBuilder):
         # month" in the stub of a table with periods in columns) or an item row
         row_info: dict[int, dict] = {}
         current = table_year
+        last_group, in_heading = None, False
         dup: dict[str, int] = defaultdict(int)
         for r in sorted({o["row"] for o in obs}):
             label = next((o["row_label"] for o in obs if o["row"] == r), "") or ""
             inh = next((o["row_label_inherited"] for o in obs if o["row"] == r), False)
             # a year heading over a block of rows ("2000 թվական" over its months and quarters)
             group = next((o["row_group"] for o in obs if o["row"] == r and o["row_group"]), None)
-            gps = [p for p in find_periods(group) if p.year] if group else []
-            if gps and len(loose_key(strip_periods(group), stopwords=True)) <= 3:
-                current = gps[-1].year
+            if group != last_group:
+                gps = find_periods(group) if group else []
+                heading = (gps[0].year if len(gps) == 1 and gps[0].form == "year" and "%" not in group
+                           and len(loose_key(strip_periods(group), stopwords=True)) <= 3 else None)
+                if heading:  # not a measure group such as "%, 2022թ. / 2021թ."
+                    current = heading
+                elif in_heading:  # the block of the year heading ends
+                    current = table_year
+                in_heading, last_group = heading is not None, group
             ps = find_periods(label)
             filled = []
             for p in ps:
