@@ -18,7 +18,9 @@ identified by:
 
 Indicators are the kind of value: `value` (level), `pct_yoy` (% of the same period of the
 previous year), `pct_prev` (% of the previous period), `pct_dec` (% of December of the previous
-year), `pct_ref` (% of another reference period, dimension `reference`), `share` (% of total).
+year), `pct_ref` (% of another reference period, dimension `reference`), `share` (% of total),
+`abs_yoy` (absolute change from the same period of the previous year) and `abs_ref` (absolute
+change from another reference period, dimension `reference`).
 Percentages are stored as published: 105.8 means +5.8%. The period type (`month`, `ytd` =
 January to month, `quarter`, `half`, `year`) is in `observations.period_type`; a series can
 contain monthly and year-to-date values — filter by `period_type`.
@@ -33,6 +35,20 @@ never shares. A series whose unit is stated in some issues only is joined with i
 unit when the values of common periods agree (or, without common periods, their magnitudes are
 close). Shares are stored as published: the structure of deficit financing has values above 100
 and below 0.
+
+**Absolute changes.** A column "absolute change" ("բացարձակ փոփոխությունը", "բացարձակ ցուցանիշի
+աճը / նվազումը") holds differences such as -17.65 million dollars, not percentages: its values are
+`abs_yoy` when they compare with the same period of the previous year, else `abs_ref` with the
+period compared with in `reference`; both have the unit of the level. The header names both
+periods (the one followed by "նկատմամբ" is compared with: "2008թ. I կիսամյակի բացարձակ
+փոփոխությունը 2007թ. I կիսամյակի նկատմամբ"), the relation ("նախորդ տարվա նկատմամբ") or neither;
+then two level columns of the same months a year apart give both periods when the values of the
+rows are their differences (the balance of payments: January-September 2019 against
+January-September 2018), or else `reference` is `-`. In tables with months in rows each month is
+compared with the same month of the year named. "Բացարձակ ցուցանիշի փոփոխությունը, %" of the
+demographic tables is the change of the absolute number in percent and keeps its `pct_*`
+indicator (so does such a column without "%" whose values are the ratios of the two columns);
+"բացարձակ թվաքանակ" (absolute number) is a level.
 
 **Russian names.** The Russian file of a section does not line up with the Armenian one by
 position: about one matching table in five has another number, rows are often shifted by a title

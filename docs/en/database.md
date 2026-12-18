@@ -121,7 +121,7 @@ WHERE dimension_code = 'product' AND value_code LIKE '01.1%' ORDER BY 1;
 
 The `sv` database is built by the generic bulletin builder: dimensions `section`, `table`
 (the same table across issues), `item` (row), `variable` (column without periods), `unit`;
-indicators `value`, `pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`; `period_type`
+indicators `value`, `pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`; `period_type`
 distinguishes months, year-to-date values, quarters and years.
 
 ```sql
