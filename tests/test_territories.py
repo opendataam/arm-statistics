@@ -132,6 +132,45 @@ def test_kind_markers_and_hints(idx):
     assert idx.resolve("") is None
 
 
+@pytest.mark.parametrize("label", [
+    # water monitoring rows: river, post number, distance from a town, chemical
+    "Արաքս 30 ք.Ագարակից 2.5 կմ հարավ-արևելք 10 Նատրիում",
+    "Արաքս 29 ք.Ագարակից 2 կմ հարավ - 5.2 41.0 0.240 201.4 462.1 55.3",
+    "Փամբակ 4 ք.Վանաձորից 4.5 կմ ներքև",
+    "Ախուրյան 34 ք.Գյումրիից 5 կմ ներքև 7 ամոնիում իոն",
+    "Եղեգիս 89 ք.Մեղրիից 0.5 կմ վերև -",
+    "Վեդի 82 ք.Արարատից 2 կմ ներքև 1 երկաթ",
+    "Հրազդան 55 ք.Երևանից 9 կմ ներքև, Դարբնիկ գյուղի մոտ",
+    # bare names of communities: rivers, reservoirs, stations, villages, pre-reform regions
+    "Արաքս", "Փամբակ", "Ախուրյան", "Ախուրյանի", "Անի", "15 Անի", "Գառնի", "Տաթև", "Եղեգիս",
+    "Վայոց ձոր Արենի",  # the weather station of Areni under its marz
+    # two cells run together, headings
+    "Թալին 103 727 ք. Գյումրի", "ՀՀ մարզեր և ք.Երևան",
+])
+def test_rows_that_only_start_with_a_name(idx, label):
+    assert idx.resolve(label) is None
+
+
+def test_communities_need_their_marker(idx):
+    assert idx.resolve("Արաքս համայնք") == "AM-AV.community.araks"
+    assert idx.resolve("Փամբակի համայնք") == "AM-LO.community.pambak"
+    assert idx.resolve("Ախուրյանի համայնք") == "AM-SH.community.akhuryan"
+    assert idx.resolve("Ախուրյան", hint="community") == "AM-SH.community.akhuryan"
+    assert idx.resolve("Ախուրյան", hint="region") == "AM-SH.region.akhuryan"
+    assert idx.resolve("Ախուրյանի տարածաշրջան") == "AM-SH.region.akhuryan"
+    assert idx.resolve("Ջերմուկ") == "AM-VD.city.jermuk"  # the city before the community, as before
+    assert idx.resolve("Ջերմուկի համայնք") == "AM-VD.community.jermuk"
+
+
+def test_the_whole_label_after_stripping(idx):
+    assert idx.resolve("այդ թվում՝ ք. Երևան") == "AM-ER"
+    assert idx.resolve("այդ թվում` Արագածոտն") == "AM-AG"
+    assert idx.resolve("♦Արագածոտնի մարզ - 50") == "AM-AG"
+    assert idx.resolve("1 2 9 Արագածոտն") == "AM-AG"
+    assert idx.resolve("ù . Երևան") == "AM-ER"  # "ք." of a mis-decoded font: a second script
+    assert idx.resolve("Վաղարշապատ ք.Վաղարշապատ") == "AM-AV.city.vagharshapat"  # both parts agree
+
+
 def test_place_names_are_not_months():
     # "Մարտունի" starts like "մարտ" (March), "Նոյեմբերյան" like "նոյեմբեր" (November)
     for label in ("ք. Մարտունի", "Մարտունու համայնք", "Նոյեմբերյանի տարածաշրջան", "ք. Նոյեմբերյան", "Մայիսյան",
@@ -355,6 +394,24 @@ def test_population_of_a_community_from_all_sources(tmp_path):
     assert con.execute("SELECT community_code FROM territories WHERE territory_code = 'AM-AR.city.artashat'"
                        ).fetchone()[0] == "AM-AR.community.artashat"
     con.close()
+
+
+def test_bulletin_rows_linked_to_communities(tmp_path):
+    gen = _GenericPopulation()
+    labels = {"r1": "Արաքս 30 ք.Ագարակից 2.5 կմ հարավ-արևելք 10 Նատրիում", "r2": "Փամբակ 4 ք.Վանաձորից 4.5 կմ ներքև",
+              "r3": "Ախուրյան", "r4": "Աշտարակի համայնք", "r5": "Փամբակ համայնք", "r6": "ք.Աշտարակ"}
+    for code, label in labels.items():
+        gen.add_dim_value("item", code, name_hy=label)
+    old, new = date(2013, 6, 30), date(2025, 1, 1)
+    obs = [Obs("value", {"item": code, "variable": "-", "unit": "-"}, "date", d, d, 1.0, 1462)
+           for code, d in (("r1", new), ("r2", new), ("r3", new), ("r4", old), ("r5", new), ("r6", old))]
+    _series_db(tmp_path / "sv.duckdb", gen, obs)
+    con = duckdb.connect(str(tmp_path / "sv.duckdb"), read_only=True)
+    links = dict(con.execute("SELECT value_code, territory_code FROM territory_map WHERE dimension_code = 'item'"
+                             ).fetchall())
+    con.close()
+    # rivers and a bare name: nothing; the 2011 census in a 2013 issue: a pre-reform community
+    assert links == {"r5": "AM-LO.community.pambak", "r6": "AM-AG.city.ashtarak"}
 
 
 # --------------------------------------------------------------------------- built databases
