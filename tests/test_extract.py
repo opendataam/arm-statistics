@@ -42,6 +42,7 @@ def test_parse_number_comma_thousands():
     assert parse_number("3,018,854") == 3018854
     assert parse_number("−1,504,962*") == -1504962
     assert parse_number("1,234,5") is None
+    assert parse_number("102, 104,105") is None
     # one comma is a decimal comma unless the table uses comma thousands
     assert parse_number("387,501") == 387.501
     assert parse_number("387,501", comma_thousands=True) == 387501
@@ -57,7 +58,7 @@ def test_comma_kind():
     assert comma_kind("387,501") == comma_kind("-17,625¹") == "grouped"
     for text in ("12,5", "0,255", "1,2345", "1 203,161", "1203,161"):
         assert comma_kind(text) == "decimal", text
-    for text in ("2,871.1", "1 234", "0,2 մմ-ից ոչ ավել", "6,686\n949", None, 7):
+    for text in ("2,871.1", "1 234", "0,2 մմ-ից ոչ ավել", "6,686\n949", "150,0 17", "102, 104", None, 7):
         assert comma_kind(text) is None, text
 
 

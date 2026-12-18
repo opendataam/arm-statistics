@@ -22,6 +22,7 @@ _FOOTNOTE_RE = re.compile(r"[*¹²³⁴⁵⁶⁷⁸⁹⁰)]+$")
 _GROUPED_RE = re.compile(r"^[+-]?[1-9]\d{0,2}(,\d{3})+$")
 _MULTI_GROUPED_RE = re.compile(r"^[+-]?[1-9]\d{0,2}(,\d{3}){2,}$")
 _DECIMAL_COMMA_RE = re.compile(r"^[+-]?\d+,\d+$")
+_SPACED_DECIMAL_RE = re.compile(r"^[+\-−–]?\d{1,3}([\s   ]\d{3})+,\d+%?$")
 
 
 def _clean(s: str) -> str:
@@ -42,8 +43,9 @@ def parse_number(value: object, comma_thousands: bool = False) -> float | None:
     s = str(value).strip()
     if not s or s in MISSING_SYMBOLS:
         return None
+    kind = comma_kind(s)
     s = _clean(s)
-    if _MULTI_GROUPED_RE.match(s) or (comma_thousands and _GROUPED_RE.match(s)):
+    if kind == "thousands" or (comma_thousands and kind == "grouped"):
         s = s.replace(",", "")
     elif s.count(",") == 1 and "." not in s:
         s = s.replace(",", ".")
@@ -60,11 +62,15 @@ def parse_number(value: object, comma_thousands: bool = False) -> float | None:
 def comma_kind(value: object) -> str | None:
     """How a number text uses its comma: 'thousands' ("3,018,854": only thousand separators fit),
     'grouped' ("387,501": thousands or decimals), 'decimal' ("12,5", "0,255", "1,2345",
-    "1 203,161": only a decimal comma fits) or None (no comma, a dot as well, not a number, or
-    several lines: "6,686\n949" holds two numbers)."""
-    if not isinstance(value, str) or "," not in value or "\n" in value.strip():
+    "1 203,161": only a decimal comma fits) or None: no comma, a dot as well, not a number, or
+    spaces anywhere but between the thousands of a decimal ("6,686\n949", "150,0 17", "102, 104"
+    hold two numbers or a misprint)."""
+    if not isinstance(value, str) or "," not in value:
         return None
-    s = _clean(value.strip())
+    t = _FOOTNOTE_RE.sub("", value.strip())
+    if _SPACES_RE.search(t.strip()):
+        return "decimal" if _SPACED_DECIMAL_RE.match(t.strip()) else None
+    s = _clean(t)
     if "." in s:
         return None
     if _MULTI_GROUPED_RE.match(s):
