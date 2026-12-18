@@ -127,6 +127,21 @@ def test_census_title():
     assert census_title("", "Figures of Yerevan city") == "Figures of Yerevan city"
 
 
+def test_census_volume_series():
+    from armstat.series.registry import classify
+
+    # volumes by marz and Yerevan: their own series (no series database)
+    for title in ("The Results of 2011 Population Census of RA (Figures of marz of Lori)",
+                  "The Results of 2001 Population Census of RA (Figures of Yerevan city)",
+                  "The Results of 2022 Population Census of RA (Figures of marz of Vayots dzor)"):
+        assert classify(title) == "population_census_marz"
+    # national volumes stay with the census series
+    assert classify("THE RESULTS OF 2001 POPULATION CENSUS OF THE REPUBLIC OF ARMENIA "
+                    "(INDICATORS OF THE REPUBLIC OF ARMENIA)") == "population_census"
+    assert classify("THE RESULTS OF 2011 POPULATION CENSUS OF THE REPUBLIC OF ARMENIA "
+                    "(FIGURES OF THE REPUBLIC OF ARMENIA), trilingual") == "population_census"
+
+
 EMPTY_PAGE = "<!-- Content --><h1></h1><div id=\"footer\">"
 CENSUS_FIXTURES = {
     (lang, f"census/nid{nid}"): f"census_{kind}{lang}_{nid}.html"

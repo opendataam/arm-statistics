@@ -69,9 +69,13 @@ In the registry every volume is a publication:
 - `pub_id` = 1,000,000 + the nid of the page (1000533 = 2011, Yerevan), so it never meets a
   catalog id (the crawler stops if a catalog id ever reaches 1,000,000);
 - the title joins the title of the results with the page heading, *The Results of 2011 Population
-  Census of RA (Figures of Yerevan city)* (as for catalog publication 1512), so the volume belongs to
-  the series `population_census` and its period is the census year; `year` and `published_date`
-  are empty (the site does not give them), `in_year_listing` is false and `url_*` are the census pages;
+  Census of RA (Figures of Yerevan city)* (as for catalog publication 1512); its period is the census
+  year. The volumes by marz and Yerevan form the series `population_census_marz` (no series
+  database); the national volume of 2001 belongs to `population_census` with catalog publications
+  1512 and 2623. Tables 1.1.1 and 1.1.2 of the 2022 marz volumes repeat the national tables that
+  the `population_census` database reads, so keeping them in their own series leaves that database
+  unchanged. `year` and `published_date` are empty (the site does not give them), `in_year_listing`
+  is false and `url_*` are the census pages;
 - every file link is an item (`publication_items`) with the labels of the language versions that
   link the file (matched by the order of the links) and `section_code` = the number of the table or
   chapter (`Աղյուսակ 5.1 …` → `5.1`, `ԲԱԺԻՆ 5. …` → `5`);
@@ -147,7 +151,11 @@ Specific features that the extraction handles:
 - **Scanned PDFs** have no text layer; they are flagged (`documents.scanned_pages`), OCR is
   not performed.
 - **PDF tables** are detected only when drawn with ruling lines; older PDFs give text only.
-  Excel/Word versions should be preferred for numbers.
+  Excel/Word versions should be preferred for numbers. The PDFs of the 2001 and 2011 census
+  volumes have no ruling lines: their tables stay text (the 2022 volumes are Excel).
+- **Thousands separators.** Some PDFs (the 2001 and 2011 census volumes) write `235,537` for
+  235537. The number parser reads a single comma as a decimal comma (`235.537`) and leaves
+  `1,060,138` unparsed; the cell text is right.
 - **Unreliable file extensions** (`.pdf.pdf`, Excel files inside "word" archives). Formats
   are detected by magic bytes.
 - **Server**: armstat.am rejects `HEAD` requests (HTTP 400), is slow (often 5–50 KB/s) and

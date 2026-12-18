@@ -48,7 +48,7 @@ Key ideas:
   About 40 series cover 97% of the publications; the rest are one-off reports (`other`).
 - **Census volumes.** The census results by marz and Yerevan (2001, 2011, 2022) are published
   outside the catalog, in the census section of the site. Each volume is a publication of the
-  series `population_census` with `pub_id` = 1,000,000 + the nid of its page, an item per file
+  series `population_census_marz` with `pub_id` = 1,000,000 + the nid of its page, an item per file
   link (`section_code` = table number, e.g. `5.1`) and no `year` ([data.md](data.md#census-section)).
 - **Content addressing.** Documents and tables are keyed by the SHA-256 of the file, so the same
   file linked several times is stored once.

@@ -163,7 +163,8 @@ def test_census_volume_in_registry(tmp_path: Path):
     assert con.execute("""
         SELECT series_code, year, period_label, in_year_listing, url_hy, url_en, file_languages, file_formats
         FROM publications""").fetchone() == (
-        "population_census", None, "2011", False, "https://armstat.am/am/?nid=533", "https://armstat.am/en/?nid=533",
+        "population_census_marz", None, "2011", False, "https://armstat.am/am/?nid=533",
+        "https://armstat.am/en/?nid=533",
         ["hy"], ["pdf"])
     assert con.execute("SELECT item_no, section_code, depth FROM publication_items ORDER BY 1").fetchall() == [
         (1, None, None), (2, "5.2-1", 2)]
