@@ -125,6 +125,10 @@ _TOTAL_RE = re.compile(r"^\s*(?:ը\s*ն\s*դ\s*ա\s*մ\s*ե\s*ն\s*ը|ընդամ
 # "growth rate, %" columns of a structure table are not shares
 _GROWTH_RE = re.compile(r"աճի\s*տեմպ|темп\w*\s*(?:рост|прирост)|growth\s*rate", re.I)
 _PCT_UNIT_RE = re.compile(r"%|տոկոս|процент", re.I)
+_ABSOLUTE_RE = re.compile(r"բացարձակ|абсолютн|absolute", re.I)  # an absolute change, not a ratio
+# a year with its abbreviation ("2003թ.", or "2003Ã." of a misread font); two or more in a row
+_YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
+_YEAR_LIST_RE = re.compile(r"(?<!\d)(?:(?:19|20)\d\d[^\d\s|]{0,2}\.?\s+)+(?:19|20)\d\d(?!\d)")
 _PCT_TITLE_RE = re.compile(r"(?:^|[\s,(])(?:%|տոկոսներով|в\s*процентах)\)?\s*$", re.I)
 # "absolute and relative indicators": columns of different units, the title unit is not theirs
 _MIXED_TITLE_RE = re.compile(r"հարաբերական|относительн", re.I)
@@ -850,11 +854,15 @@ class BulletinBuilder(SeriesBuilder):
             years = [p.span for p in find_periods(label) if p.form == "year" and p.year]
             if 2 <= len(cols) == len(years) and cols[-1] - cols[0] == len(cols) - 1:
                 own_year.update(zip(cols, years, strict=True))
+        listed_year = self._years_listed_in_top_cell(col_labels)
         for col in sorted(col_labels):
             label = col_labels[col]
             ps = find_periods(label)
             if col in own_year:
                 ps = [p for p in ps if p.form != "year" or p.span == own_year[col]]
+            elif col in listed_year:
+                y = listed_year[col]
+                ps = [p.with_year(y) for p in ps if p.form != "year"] or [PeriodRef(y, 1, 12, (0, 0), "year")]
             rn = romans[col]
             if rn and ps and all(p.form == "year" for p in ps):
                 y = ps[-1].year
@@ -1095,23 +1103,55 @@ class BulletinBuilder(SeriesBuilder):
                       t["sheet_name"] or str(t["table_no"]), o["row"], o["col"], o["value_text"])
 
     @staticmethod
+    def _years_listed_in_top_cell(col_labels: dict[int, str]) -> dict[int, int]:
+        """One top header cell over k columns that lists k years one after the other, where the
+        months took the first year ("Փաստացի հունվար հունիս 2006թ. 2005թ." over the columns of
+        2006 and 2005 in the editions of 2002-2009): the i-th column is of the i-th year. A
+        column may repeat its own year in a row below ("… 2006թ. 2005թ. | 2006թ."). Years joined
+        by anything but spaces ("2023թ. / 2022թ.", "2015թ. IV եռամսյակ | 2014թ. … նկատմամբ") are
+        a comparison of one column, not a list."""
+        groups: dict[str, list[int]] = defaultdict(list)
+        below: dict[int, str] = {}
+        for col in sorted(col_labels):
+            parts = [s.strip() for s in col_labels[col].split("|")]
+            if len(parts) > 1 and re.fullmatch(r"\d{0,2}", parts[-1]):
+                parts = parts[:-1]  # the column number, or the empty place of a lost one
+            if parts[0]:
+                groups[parts[0]].append(col)
+                below[col] = " ".join(parts[1:])
+        out: dict[int, int] = {}
+        for top, cols in groups.items():
+            runs = _YEAR_LIST_RE.findall(top)
+            if len(cols) < 2 or len(runs) != 1:
+                continue
+            years = [int(y) for y in _YEAR_RE.findall(runs[0])]
+            if (len(years) != len(cols) or len(set(years)) != len(years)
+                    or len(_YEAR_RE.findall(top)) != len(years)):
+                continue
+            if all(set(map(int, _YEAR_RE.findall(below[c]))) <= {y} for c, y in zip(cols, years, strict=True)):
+                out.update(zip(cols, years, strict=True))
+        return out
+
+    @staticmethod
     def _bare_years_as_issue_months(t: dict, col_info: dict[int, tuple]) -> None:
         """A year alone over a column of an issue that ends before December ("2011թ." in the
         issue of January-June 2011, the line of months under "Փաստացի" lost to the title) is
         not the whole year, which has not ended, but the months of the issue; so is an earlier
-        year alone over the same variable ("2010թ." beside it)."""
+        year alone over the same variable ("2010թ." beside it). The same goes for two years compared
+        ("%, 2023թ. / 2022թ." in the issue of September 2023: September of each year), but not an
+        absolute change between them ("բացարձակ փոփոխությունը"), which is no percentage."""
         start, end = t.get("period_start"), t.get("period_end")
         if t.get("period_type") not in ("ytd", "month") or not start or not end or start.year != end.year:
             return
         if any(p.form != "year" for _, ps in col_info.values() for p in ps):
             return  # the header names its months: a year alone there is something else
-        bare = {col: (label, ps[0]) for col, (label, ps) in col_info.items()
-                if len(ps) == 1 and ps[0].form == "year" and ps[0].year}
-        current = {_clean(strip_periods(label)) for label, p in bare.values() if p.year == end.year}
+        bare = {col: (label, ps) for col, (label, ps) in col_info.items()
+                if all(p.year for p in ps) and (len(ps) == 1 or len(ps) == 2 and not _ABSOLUTE_RE.search(label))}
+        current = {_clean(strip_periods(label)) for label, ps in bare.values() if ps[0].year == end.year}
         form = "month" if start.month == end.month else "range"
-        for col, (label, p) in bare.items():
-            if p.year <= end.year and _clean(strip_periods(label)) in current:
-                col_info[col] = (label, [PeriodRef(p.year, start.month, end.month, p.span, form)])
+        for col, (label, ps) in bare.items():
+            if ps[0].year <= end.year and _clean(strip_periods(label)) in current:
+                col_info[col] = (label, [PeriodRef(p.year, start.month, end.month, p.span, form) for p in ps])
 
     # ------------------------------------------------------------------ measures
     @staticmethod

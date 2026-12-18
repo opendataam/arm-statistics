@@ -181,19 +181,32 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
     # 3. header block: contiguous non-empty rows directly above the first data row
     header_rows: list[int] = []
     initial_group: str | None = None
+    def covering(row: int) -> list[Cell]:
+        return [c for c in grid.cells if c.row < row < c.row + c.row_span and c.text.strip()]
+
     r = first_data - 1
     while r >= 0 and len(header_rows) < 8:
         kind = row_kind[r]
         if kind == "empty":
-            if header_rows:
+            # a row covered by header cells merged down from the rows above ("Փաստացի" over
+            # "2015թ. | 2014թ." with both spanning the row) belongs to the header; a row under a
+            # single merged cell (a title) or a blank row ends it
+            if header_rows and len(covering(r)) < 2:
                 break
             r -= 1
             continue
         non_empty = [c for c in dense[r] if c is not None and c.text.strip()]
         in_values = [c for c in non_empty if any(k in value_cols for k in range(c.col, c.col + c.col_span))]
         if not in_values:
-            # label-only row: a group label right above the data, otherwise end of header
+            # label-only row: a group label right above the data, otherwise end of header -
+            # unless its text lies inside header cells merged over the row (a PDF draws the word
+            # "հունվար" of "Փաստացի հունվար մարտ" once more, as a cell of its own)
             if header_rows:
+                cover = covering(r)
+                if len(cover) >= 2 and all(any(m.col <= c.col < m.col + m.col_span for m in cover)
+                                           for c in non_empty):
+                    r -= 1
+                    continue
                 break
             if initial_group is None:
                 initial_group = " ".join(c.text.strip() for c in non_empty)
@@ -279,7 +292,7 @@ def _guess_title(dense: list[list[Cell | None]], before_row: int, max_rows: int 
 
 def _guess_unit(filled: list[list[str]], before_row: int) -> str | None:
     for r in range(min(before_row, len(filled)) - 1, -1, -1):
-        texts = {t.strip() for t in filled[r] if t.strip()}
+        texts = dict.fromkeys(t.strip() for t in filled[r] if t.strip())  # left to right, not a set's order
         if len(texts) > 2:
             continue
         for t in texts:

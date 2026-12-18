@@ -373,6 +373,27 @@ def test_a_heading_with_a_year_for_each_of_its_columns_dates_them_in_order():
     assert out[5.0][1] == out[4.0][1]  # one variable, not "#1" and "#2"
 
 
+
+def test_years_listed_in_a_top_header_cell():
+    """Editions of 2002-2009: the months take the first year of "… հունիս 2006թ. 2005թ.", and
+    the column of 2006 may repeat its year below the cell."""
+    b = SVBuilder()
+    b.section_names = {}
+    t = {"table_id": 1, "title": None, "caption": None, "unit": None, "period_start": date(2006, 1, 1),
+         "period_end": date(2006, 6, 30), "section": "121", "pub_id": 1, "sha256": "x", "sheet_name": None,
+         "table_no": 1}
+    top = "Փաստացի հունվար հունիս 2006թ. 2005թ."
+    out = periods_of(b, t, _obs([(5.0, 4.0, 125.0)], ["Արտադրանք"], 3, [f"{top} | 2006թ.", top, "Աճի տեմպը, %-ով"]))
+    assert out[5.0][2:] == (date(2006, 1, 1), date(2006, 6, 30))
+    assert out[4.0][2:] == (date(2005, 1, 1), date(2005, 6, 30))
+    years = SVBuilder._years_listed_in_top_cell
+    assert years({2: f"{top} | 2006թ. |", 3: f"{top} | 3"}) == {2: 2006, 3: 2005}  # a lost column number
+    # not a list: a comparison of two years over the columns of one measure
+    assert years({11: "2015թ. IV եռամսյակ | 2014թ. համապատասխան ժամանակաշրջանի նկատմամբ, % | շենքերի քանակը",
+                  12: "2015թ. IV եռամսյակ | 2014թ. համապատասխան ժամանակաշրջանի նկատմամբ, % | շենքերի քանակը"}) == {}
+    assert years({5: "%, 2023թ. / 2022թ. | ընդամենը", 6: "%, 2023թ. / 2022թ. | պետական"}) == {}
+    assert years({2: "2003թ. 2002թ. | 2004թ.", 3: "2003թ. 2002թ."}) == {}  # a column below naming another year
+
 def test_a_year_alone_in_an_issue_ending_before_december_is_its_months():
     """"2011թ." and "2010թ." over the columns of the January-June 2011 issue, the line of months
     lost to the title: January-June of each year, not the whole years."""
@@ -388,6 +409,13 @@ def test_a_year_alone_in_an_issue_ending_before_december_is_its_months():
     t2 = {**t, "period_type": "year", "period_start": date(2011, 1, 1), "period_end": date(2011, 12, 31)}
     out = periods_of(b, t2, _obs([(5.0, 4.0)], ["Արտադրանք"], 3, ["2011թ.", "2010թ."]))
     assert out[4.0][2:] == (date(2010, 1, 1), date(2010, 12, 31))
+    # two years compared in a monthly issue: the month of each year
+    t3 = {**t, "period_type": "month", "period_start": date(2023, 9, 1), "period_end": date(2023, 9, 30)}
+    out = periods_of(b, t3, _obs([(250000.0, 112.5)], ["Ընդամենը"], 3, ["Ընդամենը, դրամ", "%, 2023թ. / 2022թ. | ընդամենը"]))
+    assert out[112.5][0] == "pct_yoy" and out[112.5][2:] == (date(2023, 9, 1), date(2023, 9, 30))
+    out = periods_of(b, t3, _obs([(250000.0, -1250.0)], ["Ընդամենը"], 3,
+                                 ["Ընդամենը, դրամ", "2023թ. բացարձակ փոփոխությունը 2022թ. նկատմամբ"]))
+    assert -1250.0 not in out  # an absolute change is no percentage
 
 
 def test_a_month_hyphenated_over_two_lines_is_still_a_month():
