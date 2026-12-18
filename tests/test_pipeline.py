@@ -135,3 +135,36 @@ def test_primary_format_needs_numbers(tmp_path: Path):
         ORDER BY d.format""").fetchall()
     con.close()
     assert rows == [("docx", True, True), ("xlsx", False, False)]
+
+
+def test_census_volume_in_registry(tmp_path: Path):
+    """A volume of the census section: its own page URLs, no release year, table numbers as sections."""
+    paths = Paths(tmp_path)
+    _jsonl(paths.catalog / "types.jsonl", [{"type_id": 6, "name_en": "Statistics handbook"}])
+    _jsonl(paths.catalog / "themes.jsonl", [{"theme_code": "dem", "name_en": "Demography"}])
+    _jsonl(paths.catalog / "publication_themes.jsonl", [])
+    _jsonl(paths.catalog / "publications.jsonl", [{
+        "pub_id": 1_000_533, "year": None, "not_in_year_listing": True, "census_year": 2011, "census_nid": 533,
+        "title_en": "The Results of 2011 Population Census of RA (Figures of Yerevan city)",
+        "title_hy": "Հայաստանի Հանրապետության 2011թ.մարդահամարի արդյունքները (ք.Երևանի ցուցանիշները)",
+        "url_hy": "https://armstat.am/am/?nid=533", "url_ru": "https://armstat.am/ru/?nid=533",
+        "url_en": "https://armstat.am/en/?nid=533"}])
+    _jsonl(paths.catalog / "items.jsonl", [
+        {"pub_id": 1_000_533, "item_no": 1, "label_hy": "Տիտղոսաթերթ", "section_code": None},
+        {"pub_id": 1_000_533, "item_no": 2, "label_hy": "Աղյուսակ 5.2-1 Բնակչությունն ըստ ազգության",
+         "section_code": "5.2-1"}])
+    _jsonl(paths.catalog / "resources.jsonl", [
+        {"pub_id": 1_000_533, "item_no": i, "link_no": 1, "lang": "hy", "icon": None, "icon_format": "pdf",
+         "url": f"https://armstat.am/file/doc/{n}.pdf"} for i, n in ((1, 99483908), (2, 99483743))])
+
+    stats = build_registry(paths)
+    assert stats["publications"] == 1 and stats["resources"] == 2
+    con = duckdb.connect(str(paths.registry), read_only=True)
+    assert con.execute("""
+        SELECT series_code, year, period_label, in_year_listing, url_hy, url_en, file_languages, file_formats
+        FROM publications""").fetchone() == (
+        "population_census", None, "2011", False, "https://armstat.am/am/?nid=533", "https://armstat.am/en/?nid=533",
+        ["hy"], ["pdf"])
+    assert con.execute("SELECT item_no, section_code, depth FROM publication_items ORDER BY 1").fetchall() == [
+        (1, None, None), (2, "5.2-1", 2)]
+    con.close()

@@ -77,14 +77,14 @@ Report series: recurring publications (the same report released monthly, quarter
 
 ### registry.publications
 
-Official publications (bulletins, reports, yearbooks, ...) listed in the 'Publications by year' section of armstat.am. One row per publication.
+Official publications (bulletins, reports, yearbooks, ...) listed in the 'Publications by year' section of armstat.am, and the population census results volumes of the site's census section. One row per publication.
 
 | Column | Type | Description |
 |---|---|---|
-| `pub_id` | INTEGER | Publication identifier on armstat.am (id parameter). Primary key. |
+| `pub_id` | INTEGER | Publication identifier on armstat.am (id parameter); for census volumes 1,000,000 + the nid of the census page (1000533 = ?nid=533). Primary key. |
 | `series_code` | VARCHAR | Report series, see series. |
-| `year` | SMALLINT | Year under which the publication is listed (year of release). |
-| `published_date` | DATE | Date of publication on the site. |
+| `year` | SMALLINT | Year under which the publication is listed (year of release); NULL for census volumes (not given on the site). |
+| `published_date` | DATE | Date of publication on the site; NULL for census volumes. |
 | `period_type` | VARCHAR | Type of the reporting period parsed from the title: month, ytd (January to month), quarter, half, year, years, date. |
 | `period_start` | DATE | Start of the reporting period. |
 | `period_end` | DATE | End of the reporting period (for 'date' — the reference date). |
@@ -93,14 +93,14 @@ Official publications (bulletins, reports, yearbooks, ...) listed in the 'Public
 | `title_hy` | VARCHAR | Title in Armenian. |
 | `title_ru` | VARCHAR | Title in Russian. |
 | `title_en` | VARCHAR | Title in English. |
-| `url_hy` | VARCHAR | Publication page URL, Armenian site version. |
-| `url_ru` | VARCHAR | Publication page URL, Russian site version. |
-| `url_en` | VARCHAR | Publication page URL, English site version. |
-| `in_year_listing` | BOOLEAN | True if the publication appears in the by-year listing (false: found only via type/theme listings). |
+| `url_hy` | VARCHAR | Publication page URL, Armenian site version (census volumes: the page of the census section). |
+| `url_ru` | VARCHAR | Publication page URL, Russian site version (census volumes: the page of the census section). |
+| `url_en` | VARCHAR | Publication page URL, English site version (census volumes: the page of the census section). |
+| `in_year_listing` | BOOLEAN | True if the publication appears in the by-year listing (false: found only via type/theme listings, or a census volume). |
 | `n_items` | INTEGER | Number of rows (sections) in the publication content table. |
 | `n_resources` | INTEGER | Number of file links of the publication. |
 | `file_languages` | VARCHAR[] | Languages (hy/ru/en) in which files are provided. |
-| `file_formats` | VARCHAR[] | File formats according to site icons (pdf, word, excel). |
+| `file_formats` | VARCHAR[] | File formats according to site icons (pdf, word, excel); for census volumes by file extension (pdf, archive). |
 
 <a id="registry-publication_themes"></a>
 
@@ -117,7 +117,7 @@ Many-to-many link between publications and themes.
 
 ### registry.publication_items
 
-Rows of the publication content table (cover page, contents, chapters and sections) with labels in three languages.
+Rows of the publication content table (cover page, contents, chapters and sections) with labels in three languages; for census volumes one row per file link of the census page.
 
 | Column | Type | Description |
 |---|---|---|
@@ -126,7 +126,7 @@ Rows of the publication content table (cover page, contents, chapters and sectio
 | `label_hy` | VARCHAR | Section label from the Armenian site version. |
 | `label_ru` | VARCHAR | Section label from the Russian site version; NULL when the site shows an Armenian fallback. |
 | `label_en` | VARCHAR | Section label from the English site version; NULL when the site shows a Russian or Armenian fallback instead of a translation. |
-| `section_code` | VARCHAR | Section number parsed from the label, e.g. '1.2.1'. |
+| `section_code` | VARCHAR | Section number parsed from the label, e.g. '1.2.1'; for census volumes the number of the table or chapter ('Աղյուսակ 5.2-1' -> '5.2-1'). |
 | `depth` | INTEGER | Nesting level derived from section_code (1 = chapter). |
 
 <a id="registry-resources"></a>
@@ -141,11 +141,11 @@ File links in the publication content tables: one row per (publication, section,
 | `pub_id` | INTEGER | Publication, see publications. |
 | `item_no` | INTEGER | Section, see publication_items. |
 | `link_no` | INTEGER | Order of the link within the section row. |
-| `lang` | VARCHAR | Language column of the link: hy, en or ru. |
+| `lang` | VARCHAR | Language column of the link: hy, en or ru (census volumes: the language version of the page that links the file). |
 | `url` | VARCHAR | Absolute file URL. |
 | `file_name` | VARCHAR | File name from the URL. |
 | `extension` | VARCHAR | File extension from the URL (lower case). |
-| `icon_format` | VARCHAR | Format shown by the site icon: pdf, word, excel (archives are labelled by their content). |
+| `icon_format` | VARCHAR | Format shown by the site icon: pdf, word, excel (archives are labelled by their content); census pages have no icons: by file extension (pdf, archive). |
 
 <a id="registry-downloads"></a>
 

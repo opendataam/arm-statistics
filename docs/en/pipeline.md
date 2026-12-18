@@ -29,7 +29,7 @@ armstat docs      →  docs/<lang>/{dictionary,series,statistics}.md, series/<co
 
 | Stage | Incremental behaviour | Force full refresh |
 |---|---|---|
-| catalog | listing pages are always re-fetched, publication pages are cached | `--refresh` |
+| catalog | listing pages and census results pages are always re-fetched, publication and census volume pages are cached | `--refresh` |
 | download | downloaded URLs are skipped; partial files are resumed (HTTP Range) | delete `data/catalog/downloads.jsonl` |
 | unpack | archives already unpacked (by SHA-256) are skipped | delete `data/work/unpacked` |
 | extract | files whose SHA-256 is in staging are skipped | `--force` |
@@ -59,7 +59,7 @@ arm-statistics/
 │   ├── cli.py              command line entry point (armstat …)
 │   ├── config.py           URLs, languages, data layout
 │   ├── http.py             polite HTTP client: rate limit, retries, resumable downloads
-│   ├── catalog.py          crawler + HTML parsers of the publication catalog
+│   ├── catalog.py          crawler + HTML parsers of the publication catalog and the census section
 │   ├── download.py         file downloader and manifest
 │   ├── filetypes.py        format detection by magic bytes
 │   ├── unpack.py           archive extraction, inventory of content files
@@ -118,6 +118,10 @@ versioned, `git diff data/catalog` shows exactly which publications and links ch
 
 - **Site markup changed** — fix the parsers in `catalog.py`; tests in `tests/test_catalog.py`
   use saved HTML fixtures (update them from `data/raw/html`).
+- **Census volumes** (census results by marz and Yerevan, outside the catalog, see
+  [data.md](data.md#census-section)) — the results page of every census is listed in
+  `CENSUS_RESULTS` (`config.py`); add a new census there. A page holding a volume that is also a
+  catalog publication goes to `CENSUS_IN_CATALOG`, so it is not taken twice.
 - **Better extraction** — change `extract/*.py`, bump the version of the format family in
   `EXTRACTOR_VERSIONS` (`extract/run.py`) and run `armstat extract`: only files of that family
   extracted by an older version are re-processed. A file missing on disk is skipped and keeps

@@ -365,7 +365,7 @@ frequency = "irregular"
 kind = "census"
 title_regex = 'results of (?:the )?(?:\d{4} )?(?:ra |population )+census'
 series_db = true
-note = "Series database: population by sex, communities, cities and Yerevan districts (2022 census tables 1.1.1 and 1.1.2, with 2001 and 2011 in the boundaries of 2022)."
+note = "Series database: population by sex, communities, cities and Yerevan districts (2022 census tables 1.1.1 and 1.1.2, with 2001 and 2011 in the boundaries of 2022). The volumes by marz and Yerevan of the 2001, 2011 and 2022 censuses come from the census section of the site (pub_id = 1,000,000 + page nid)."
 
 [[series]]
 code = "sbs"

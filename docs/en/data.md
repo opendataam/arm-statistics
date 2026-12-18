@@ -46,6 +46,40 @@ Every publication page has a table with one row per section of the publication
 - On the English site version section labels are sometimes shown in Russian (the site falls
   back to Russian when there is no English label).
 
+### Census section
+
+The results of the population censuses by marz and Yerevan are published only in the
+*Population census* section of the site, outside the publications catalog. Each volume (one per marz,
+Yerevan or the whole country) is a page with a list of file links. The crawler reads them from
+the page of the results of each census (`CENSUS_RESULTS` in `src/armstat/config.py`):
+
+| Census | Results page | Volumes | Files | Languages |
+|---|---|---|---|---|
+| 2001 | `?nid=22` | `?nid=188`–`198`, `?nid=6` (Armavir), `?nid=748` (Republic of Armenia) | one PDF per chapter 1–8 and the introductory chapters | the hy, ru and en pages link the same files |
+| 2011 | `?nid=187` | `?nid=533`–`543` | one PDF per table: title page, contents, chapter headings, tables 1.1–8.12 | Armenian only (the ru/en pages say the information is not available) |
+| 2022 | `?nid=944` (image map) | `?nid=945`–`957` | contents (PDF) and one 7z archive per chapter 1–9 | Armenian only |
+
+Chapter 5 of every volume is the ethnic composition of the population (2011 and 2022 also mother
+tongue, other languages and religion). The national volumes of 2011 (`?nid=532`) and 2022 are
+catalog publications 1512 and 2623 and are not taken twice. The pages `?nid=664` (2001) redirect
+to docs.armstat.am, which does not answer; they are not crawled.
+
+In the registry every volume is a publication:
+
+- `pub_id` = 1,000,000 + the nid of the page (1000533 = 2011, Yerevan), so it never meets a
+  catalog id (the crawler stops if a catalog id ever reaches 1,000,000);
+- the title joins the title of the results with the page heading, *The Results of 2011 Population
+  Census of RA (Figures of Yerevan city)* (as for catalog publication 1512), so the volume belongs to
+  the series `population_census` and its period is the census year; `year` and `published_date`
+  are empty (the site does not give them), `in_year_listing` is false and `url_*` are the census pages;
+- every file link is an item (`publication_items`) with the labels of the language versions that
+  link the file (matched by the order of the links) and `section_code` = the number of the table or
+  chapter (`Աղյուսակ 5.1 …` → `5.1`, `ԲԱԺԻՆ 5. …` → `5`);
+- every link is a resource per language version of the page that links it (2011 and 2022: `hy`
+  only; 2001: `hy`, `en` and `ru` for the same file), with the format from the file extension.
+
+The volume pages are cached like publication pages; the results pages are re-fetched like the listings.
+
 ## Report series
 
 Publications are recurring **report series**: the monthly bulletin *Socio-economic situation of
