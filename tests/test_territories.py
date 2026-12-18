@@ -9,7 +9,14 @@ import pytest
 from armstat.config import SQL_DIR, Paths, get_paths
 from armstat.series.build import Dimension, Indicator, Obs, SeriesBuilder, _create_series_view, _write
 from armstat.series.phrases import find_periods
-from armstat.series.territorial import MarzesBuilder, PopulationCensusBuilder, norm_col
+from armstat.series.territorial import (
+    MarzesBuilder,
+    PopulationCensusBuilder,
+    ethnicity_group,
+    ethnicity_of,
+    norm_col,
+    parse_count,
+)
 from armstat.territories import (
     TerritoryIndex,
     area_of,
@@ -206,6 +213,153 @@ def test_census_table():
     assert ("AM-AG.city.ashtarak", "rural", "total") not in got
 
 
+# --------------------------------------------------------------------------- census: ethnicity
+
+@pytest.mark.parametrize("label,code", [
+    ("Հայ", "armenian"), ("հայեր", "armenian"), ("եզդի- ներ", "yezidi"), ("Եզդի Yezidi Eзиды", "yezidi"),
+    ("Асси- рийцы", "assyrian"), ("Украин- цы", "ukrainian"), ("ուկրաի- նացիներ", "ukrainian"),
+    ("հույ- ներ", "greek"), ("Քուրդ Kurd Курды", "kurdish"), ("քրդեր", "kurdish"), ("Другие", "other"),
+    ("Այլ Other Другие", "other"), ("Հրաժարվել են պատասխանել Refused to answer Отказались ответить", "refused"),
+    ("Հայերեն", None), ("Армянский", None), ("ՀՀ", None), ("Ընդամենը", None), ("Տղամարդ", None),
+])
+def test_ethnicity_of(label, code):
+    assert ethnicity_of(label) == code
+
+
+def test_ethnicity_groups_and_counts():
+    assert ethnicity_group("Տղամարդ Men Мужчины") == ("sex", "male")
+    assert ethnicity_group("Կին") == ("sex", "female")
+    assert ethnicity_group("Ք ա ղ ա ք U r b a n Город") == ("area", "urban")
+    assert ethnicity_group("Գ յ ու ղ") == ("area", "rural")
+    assert ethnicity_group("Հայ") is None
+    assert parse_count({"text": "3,018,854", "number": None}, True) == 3018854
+    assert parse_count({"text": "387,501", "number": 387.501}, True) == 387501
+    assert parse_count({"text": "387,501", "number": 387.501}, False) is None  # not a count
+    assert parse_count({"text": "2 932 731", "number": 2932731.0}, False) == 2932731
+    assert parse_count({"text": "...", "number": None}, False) is None
+
+
+def _grid(rows: list[list], spans: dict | None = None) -> list[dict]:
+    """Cells of a table given as rows of texts (None: no cell); spans: {(row, col): col_span}."""
+    out = []
+    for r, row in enumerate(rows):
+        for c, text in enumerate(row):
+            if text is None:
+                continue
+            num = float(text.replace(" ", "")) if text.replace(" ", "").isdigit() else None
+            out.append({"row": r, "col": c, "row_span": 1, "col_span": (spans or {}).get((r, c), 1),
+                        "text": text, "number": num})
+    return out
+
+
+def _eth_table(**kw) -> dict:
+    t = {"title": "", "pub_id": 1, "sha256": "x", "sheet_name": None, "table_no": 1, "format": "docx",
+         "text_script": "hy", "pub_title_hy": "", "pub_title_en": "", "published_date": date(2024, 12, 17)}
+    t.update(kw)
+    return t
+
+
+def test_ethnicity_by_marz_in_columns():
+    """A handbook table without the census year: ethnicities in the rows, the marzes in the columns."""
+    b = PopulationCensusBuilder()
+    cells = _grid([["Ազգային կազմը", "ՀՀ RA", "այդ թվում՝ ըստ ք.Երևանի/մարզերի", None, "Ethnicity"],
+                   [None, None, "ք. Երևան c.Yerevan", "Արագա-ծոտն/ Aragatsotn", None],
+                   ["Ընդամենը ՀՀ", "2 932 731", "1 086 677", "128 941", "Total RA"],
+                   ["Հայ", "2 875 697", "1 070 090", "120 878", "Armenian"],
+                   ["Եզդի", "31 079", "4 078", "5 723", "Yezidi"],
+                   ["Ռուս", "14 076", "8 712", "82", "Russian"],
+                   ["Ասորի", "2 755", "162", "6", "Assyrian"]], spans={(0, 2): 2})
+    got = {(o.dims["territory"], o.dims["ethnicity"]): o.value for o in b._ethnicity_table(_eth_table(), cells, {})}
+    assert got[("AM", "total")] == 2932731
+    assert got[("AM-ER", "yezidi")] == 4078
+    assert got[("AM-AG", "russian")] == 82
+    o = next(b._ethnicity_table(_eth_table(), cells, {}))
+    assert o.period_end == date(2022, 10, 13)  # the last census before the 2024 handbook
+    assert o.dims["area"] == o.dims["sex"] == "total"
+
+
+def test_ethnicity_by_marz_in_rows():
+    """The 2001 annex: ethnicities in the columns, the marzes in the rows."""
+    b = PopulationCensusBuilder()
+    cells = _grid([["Մարզերը", "Ընդա- մենը", "այդ թվում` ըստ ազգությունների", None, None, None],
+                   [None, None, "հայեր", "ասորի- ներ", "եզդի- ներ", "հույ- ներ"],
+                   ["Հայաստանի Հանրապե- տություն", "3213011", "3145354", "3409", "40620", "1176"],
+                   ["ք.Երևան", "1103488", "1088389", "239", "4733", "308"],
+                   ["Արագածոտն", "138301", "130678", "6", "6405", "3"],
+                   ["Վայոց ձոր", "55997", "55877", "4", "0", "..."]], spans={(0, 2): 4})
+    t = _eth_table(title="Հավելված 2 ... ըստ ազգությունների (ՀՀ 2001թ. մարդահամարի արդյունքներով)", format="pdf")
+    got = {(o.dims["territory"], o.dims["ethnicity"]): o.value for o in b._ethnicity_table(t, cells, {})}
+    assert got[("AM", "total")] == 3213011
+    assert got[("AM-AG", "yezidi")] == 6405
+    assert got[("AM-VD", "yezidi")] == 0
+    assert ("AM-VD", "greek") not in got  # "..."
+    assert next(b._ethnicity_table(t, cells, {})).period_end == date(2001, 10, 10)
+
+
+def test_ethnicity_census_volume_pages():
+    """Table 5.1 of the 2011 volume, one page per group: "3,018,854"; the age groups say it is the whole
+    population; a page of men under the urban page is urban men."""
+    b = PopulationCensusBuilder()
+    head = [["Ազգությունը , սեռը", "Ընդամենը Total Всего", "Տ ա ր ի ք ը Age Возраст", None],
+            [None, None, "0 - 9 10 - 19", None]]
+    t = _eth_table(pub_title_en="THE RESULTS OF 2011 POPULATION CENSUS OF THE REPUBLIC OF ARMENIA", format="pdf",
+                   text_script="mixed")
+    state: dict = {}
+    pages = [
+        head + [["ՀՀ RA РА", "3,018,854", "387,501", "411,712"], ["Հայ Armenian Армяне", "2,961,801", "1", "2"],
+                ["Եզդի Yezidi Eзиды", "35,308", "1", "2"], ["Ռուս Russian Русские", "11,911", "1", "2"],
+                ["Ասորի Assyrian Ассирийцы", "2,769", "1", "2"]],
+        head + [["Ք ա ղ ա ք U r b a n Город", "1,911,287", "1", "2"], ["Հայ Armenian Армяне", "1,892,991", "1", "2"],
+                ["Եզդի Yezidi Eзиды", "5,443", "1", "2"], ["Ռուս Russian Русские", "8,095", "1", "2"],
+                ["Ասորի Assyrian Ассирийцы", "481", "1", "2"]],
+        head + [["Տղամարդ Men Мужчины", "895,372", "1", "2"], ["Հայ Armenian Армяне", "888,485", "1", "2"],
+                ["Եզդի Yezidi Eзиды", "2,641", "1", "2"], ["Ռուս Russian Русские", "2,378", "1", "2"],
+                ["Ասորի Assyrian Ассирийцы", "214", "1", "2"]],
+    ]
+    got = {}
+    for page in pages:
+        for o in b._ethnicity_table(t, _grid(page, spans={(0, 2): 2, (1, 2): 2}), state):
+            got[(o.dims["area"], o.dims["sex"], o.dims["ethnicity"])] = o.value
+            assert o.dims["territory"] == "AM" and o.period_end == date(2011, 10, 12)
+    assert got[("total", "total", "total")] == 3018854
+    assert got[("total", "total", "armenian")] == 2961801
+    assert got[("urban", "total", "yezidi")] == 5443
+    assert got[("urban", "male", "assyrian")] == 214
+    assert len(got) == 15  # the age columns are not read
+
+
+def test_ethnicity_marz_volume():
+    """Table 5.1 of a marz volume (census section): the total column is the marz named in the title."""
+    b = PopulationCensusBuilder()
+    cells = _grid([["Ազգությունը, սեռը (քաղաք, գյուղ)", "Ընդամենը", "Տարիքը", None],
+                   [None, None, "0 - 9", "10 - 19"],
+                   ["Լոռու մարզ", "235537", "1", "2"], ["Հայ", "231000", "1", "2"], ["Եզդի", "800", "1", "2"],
+                   ["Ռուս", "2500", "1", "2"], ["Հույն", "137", "1", "2"], ["Այլ", "1100", "1", "2"],
+                   ["Ք ա ղ ա ք", "120000", "1", "2"], ["Հայ", "117000", "1", "2"], ["Եզդի", "300", "1", "2"],
+                   ["Ռուս", "1900", "1", "2"], ["Հույն", "100", "1", "2"], ["Այլ", "700", "1", "2"],
+                   ["Գյուղական / Rural / Сельское", "115537", "1", "2"], ["Հայեր / Armenians / Армяне", "114000", "1", "2"]],
+                  spans={(0, 2): 2})
+    t = _eth_table(pub_title_hy="ՀՀ Լոռու մարզի ցուցանիշները", pub_title_en="Figures of marz of Lori, census 2022",
+                   format="xlsx")
+    got = {(o.dims["territory"], o.dims["area"], o.dims["ethnicity"]): o.value
+           for o in b._ethnicity_table(t, cells, {})}
+    assert got[("AM-LO", "total", "total")] == 235537
+    assert got[("AM-LO", "urban", "yezidi")] == 300
+    assert got[("AM-LO", "rural", "total")] == 115537
+    assert got[("AM-LO", "rural", "armenian")] == 114000
+    assert {k[0] for k in got} == {"AM-LO"}
+
+
+def test_ethnicity_table_of_a_part_of_the_population_is_skipped():
+    b = PopulationCensusBuilder()
+    cells = _grid([["Ազգությունը", "Ընդամենը", "Ամուսնացած", "Այրի"],
+                   ["ՀՀ", "2400000", "1300000", "200000"], ["Հայ", "2350000", "1270000", "190000"],
+                   ["Եզդի", "25000", "15000", "2000"], ["Ռուս", "12000", "7000", "3000"], ["Ասորի", "2000", "1000", "100"]])
+    t = _eth_table(title="ՀՀ 15 և բարձր տարիքի մշտական բնակչությունն ըստ ազգության և ամուսնական կարգավիճակի")
+    assert list(b._ethnicity_table(t, cells, {})) == []
+    assert b.stats["ethnicity_tables_not_whole_population"] == 1
+
+
 def _rule_table(title: str, **kw) -> dict:
     t = {"eff_title": title, "part": None, "pub_id": 2696, "sha256": "x", "sheet_name": "Sheet4", "table_no": 4,
          "unit": None, "period_end": date(2024, 12, 31), "published_date": date(2024, 11, 20)}
@@ -381,6 +535,32 @@ def test_built_census_adds_up():
             WHERE m.territory LIKE 'AM-__' AND m.territory <> 'AM-ER'
             GROUP BY ALL HAVING abs(m.value - sum(c.value)) > 0.5""").fetchall()
         assert bad == []  # a marz = the sum of its communities
+    finally:
+        con.close()
+
+
+@pytest.mark.skipif(not CENSUS_DB.exists(), reason="data/series/population_census.duckdb not built")
+def test_built_census_ethnicity_adds_up():
+    con = duckdb.connect(str(CENSUS_DB), read_only=True)
+    try:
+        if not con.execute("SELECT count(*) FROM indicators WHERE indicator_code = 'population_by_ethnicity'").fetchone()[0]:
+            pytest.skip("population_census.duckdb built before population_by_ethnicity")
+        cover = dict(con.execute("""
+            SELECT year(period_end), count(DISTINCT territory) FROM v_series
+            WHERE indicator_code = 'population_by_ethnicity' AND area = 'total' AND sex = 'total' GROUP BY 1""").fetchall())
+        assert cover == {2001: 12, 2011: 1, 2022: 12}  # the country, Yerevan, 10 marzes (2011: the country)
+        bad = con.execute("""
+            WITH e AS (SELECT * FROM v_series WHERE indicator_code = 'population_by_ethnicity')
+            SELECT t.territory, t.area, t.sex, t.period_end, t.value, sum(p.value)
+            FROM e t JOIN e p USING (territory, area, sex, period_end, pub_id)
+            WHERE t.ethnicity = 'total' AND p.ethnicity <> 'total'
+            GROUP BY ALL HAVING abs(t.value - sum(p.value)) > 0.5""").fetchall()
+        assert bad == []  # the ethnicities add up to the total
+        bad = con.execute("""
+            SELECT e.territory, e.value, p.value FROM v_series e JOIN v_series p USING (territory, area, sex, period_end)
+            WHERE e.indicator_code = 'population_by_ethnicity' AND e.ethnicity = 'total'
+              AND p.indicator_code = 'population_permanent' AND year(e.period_end) = 2022 AND e.value <> p.value""").fetchall()
+        assert bad == []  # = table 1.1.2 of the census
     finally:
         con.close()
 

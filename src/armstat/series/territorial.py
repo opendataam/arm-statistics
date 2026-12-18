@@ -9,13 +9,17 @@ other databases:
   1.1.2 (permanent population) of the 2022 census: population by sex for the country, the
   marzes, Yerevan and its districts, the 70 communities with their cities and rural settlements,
   as of the census dates of 2001, 2011 and 2022 (2001 and 2011 recomputed for the boundaries of
-  2022);
+  2022); and the permanent population by ethnicity (``population_by_ethnicity``): the country by
+  sex and urban / rural part from table 5.1 of the census volumes (2011, 2022), Yerevan and the
+  marzes from the tables of other series that distribute the census population by ethnicity and
+  marz (2001: annex 2 of the 2004 monthly bulletin; 2022: table 8.8 of the 2024 demographic
+  handbook);
 * :class:`MarzesBuilder` (``marzes_in_figures``) and :class:`HousingBuilder` (``housing``) - rule
   driven: a :class:`Measure` names an indicator, the tables (title) and the columns it is read from.
 
 Dimensions: ``territory`` (a code of the reference), ``area`` (total / urban / rural) and, in the
-census, ``sex``. Values are converted to the unit of the indicator (thousand persons -> persons);
-the published text stays in ``value_text``.
+census, ``sex`` and ``ethnicity``. Values are converted to the unit of the indicator (thousand
+persons -> persons); the published text stays in ``value_text``.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 
+from ..extract.numbers import parse_number
 from ..territories import AREA_NAMES, TerritoryIndex, area_of, parse_label
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
 from .bulletin import repair_armscii, split_bilingual
@@ -128,13 +133,133 @@ _SEX = (
     (re.compile(r"ընդամենը|total|всего", re.I), "total"),
 )
 
+# Ethnicity as published in the census tables (code, names en / hy / ru, pattern). The patterns
+# match a label in lower case with words hyphenated over lines joined ("ասորի- ներ"), whole or
+# one script of a trilingual label ("Եզդի Yezidi Eзиды"). "Other" is what the table does not list:
+# 2001 counts Indians, Persians and Georgians there.
+ETHNICITIES = (
+    ("armenian", "Armenians", "Հայեր", "Армяне", r"հայ(?:եր)?|armenians?|армяне"),
+    ("yezidi", "Yezidis", "Եզդիներ", "Езиды", r"եզդի(?:ներ)?|yezidis?|yazidis?|езиды"),
+    ("russian", "Russians", "Ռուսներ", "Русские", r"ռուս(?:ներ)?|russians?|русские"),
+    ("assyrian", "Assyrians", "Ասորիներ", "Ассирийцы", r"ասորի(?:ներ)?|assyrians?|асс?ирийцы"),
+    ("kurdish", "Kurds", "Քրդեր", "Курды", r"քուրդ|քրդեր|kurds?|курды"),
+    ("ukrainian", "Ukrainians", "Ուկրաինացիներ", "Украинцы", r"ուկրաինացի(?:ներ)?|ukrainians?|украинцы"),
+    ("greek", "Greeks", "Հույներ", "Греки", r"հույն|հույներ|greeks?|греки"),
+    ("georgian", "Georgians", "Վրացիներ", "Грузины", r"վրացի(?:ներ)?|georgians?|грузины"),
+    ("persian", "Persians", "Պարսիկներ", "Персы", r"պարսիկ(?:ներ)?|persians?|персы"),
+    ("indian", "Indians", "Հնդիկներ", "Индийцы", r"հնդիկ(?:ներ)?|indians?|индийцы"),
+    ("other", "Other ethnicities", "Այլ", "Другие", r"այլ(?:ք|եր)?|others?|другие|другое"),
+    ("refused", "Refused to answer", "Հրաժարվել են պատասխանել", "Отказались отвечать",
+     r"հրաժարվել են պատասխանել|refused to answer|отказались (?:отвечать|ответить)"),
+)
+_ETHNICITY_RES = tuple((code, re.compile(p)) for code, _en, _hy, _ru, p in ETHNICITIES)
+# a row heading the rows below it: "Տղամարդ Men Мужчины", "Ք ա ղ ա ք" (letters spaced out)
+_ETHNICITY_GROUPS = (
+    (re.compile(r"տղամարդ|\bmen\b|\bmales?\b|мужчин"), "sex", "male"),
+    (re.compile(r"\bկին\b|կանայք|\bwomen\b|\bfemales?\b|женщин"), "sex", "female"),
+    (re.compile(r"^քաղաք(?:ային|ներ)?\b|^urban\b|^город"), "area", "urban"),  # "Քաղաքային / Urban / Городское"
+    (re.compile(r"^գյուղ(?:ական|եր)?\b|^rural\b|^сел[оь]"), "area", "rural"),
+)
+_ETH_TOTAL_RE = re.compile(r"ընդամենը|\btotal\b|всего")
+_AGE_FROM_ZERO_RE = re.compile(r"(?<![\d-])0\s*-\s*[49](?!\d)")  # an age group "0 - 9": the whole population
+_LETTER_HYPHEN_RE = re.compile(r"(?<=[^\W\d_])[-\u00ad]\s*(?=[^\W\d_])")
+_COMMA_THOUSANDS_RE = re.compile(r"\d{1,3}(?:,\d{3})+")
+_LABEL_TAIL_RE = re.compile(r"[\s\d*.,:;()\[\]/]+$")
+# series whose tables are searched for the population by ethnicity (population_census_marz: the
+# volumes of the marzes and Yerevan from the census section of the site); the SQL filter keeps the
+# tables with a Yezidi row or column (every census table by ethnicity has one)
+ETHNICITY_SERIES = ("population_census", "population_census_marz", "demographic_handbook", "sv")
+_ETHNICITY_SQL = ("t.n_numbers > 0 AND regexp_matches(lower(coalesce(t.title, '') || ' ' || coalesce(t.header_text, '')"
+                  " || ' ' || coalesce(t.row_labels, '')), 'եզդի|yezid|(^|[^а-яёa-z])[еe]зид')")  # not "президент"
+
+
+def _script(ch: str) -> str | None:
+    o = ord(ch)
+    if 0x531 <= o <= 0x58F:
+        return "hy"
+    if 0x400 <= o <= 0x4FF:
+        return "ru"
+    if ch.isascii() and ch.isalpha():
+        return "en"
+    return None
+
+
+def _unspace(text: str) -> str:
+    """Join letters spaced out in a heading: "Ք ա ղ ա ք U r b a n Город" -> "Քաղաք Urban Город"."""
+    out: list[str] = []
+    run: list[str] = []
+
+    def flush() -> None:
+        out.extend(["".join(run)] if len(run) >= 3 else run)
+        run.clear()
+
+    for tok in text.split():
+        s = _script(tok[0]) if len(tok) <= 2 and tok.isalpha() else None
+        if s and run and _script(run[0][0]) != s:
+            flush()
+        if s:
+            run.append(tok)
+        else:
+            flush()
+            out.append(tok)
+    flush()
+    return " ".join(out)
+
+
+def eth_norm(label: str | None) -> str:
+    """A label of an ethnicity table in lower case, hyphenated words and spaced letters joined."""
+    t = unicodedata.normalize("NFC", label or "").lower()
+    t = _LETTER_HYPHEN_RE.sub("", t)
+    t = re.sub(r"e(?=[а-яё])", "е", _unspace(t))  # "Eзиды": a Latin E
+    return _LABEL_TAIL_RE.sub("", " ".join(t.split()))
+
+
+def ethnicity_of(label: str | None) -> str | None:
+    """Code of an ethnicity row or column label ("եզդի- ներ", "Եզդի Yezidi Eзиды"), or None."""
+    t = eth_norm(label)
+    if not t:
+        return None
+    parts: dict[str, list[str]] = {}
+    for tok in t.split():
+        s = next((_script(c) for c in tok if _script(c)), None)
+        if s:
+            parts.setdefault(s, []).append(tok)
+    for cand in (t, *(" ".join(v) for v in parts.values())):
+        for code, rx in _ETHNICITY_RES:
+            if rx.fullmatch(cand):
+                return code
+    return None
+
+
+def ethnicity_group(label: str | None) -> tuple[str, str] | None:
+    """("sex", "male") / ("area", "urban") ... for a row heading a group of ethnicity rows."""
+    t = eth_norm(label)
+    for rx, dim, value in _ETHNICITY_GROUPS:
+        if rx.search(t):
+            return dim, value
+    return None
+
+
+def parse_count(cell: dict, comma_thousands: bool) -> float | None:
+    """A count of persons from a cell: "2 932 731", "3,018,854" (with ``comma_thousands``)."""
+    text = (cell.get("text") or "").strip()
+    if comma_thousands and _COMMA_THOUSANDS_RE.fullmatch(text):
+        return float(text.replace(",", ""))
+    v = cell.get("number")
+    if v is None:
+        v = parse_number(text)
+    return v if v is not None and float(v).is_integer() and v >= 0 else None
+
 
 class PopulationCensusBuilder(TerritorialBuilder):
-    """Population by sex and communities: tables 1.1.1 / 1.1.2 of the 2022 census."""
+    """Population by sex and communities: tables 1.1.1 / 1.1.2 of the 2022 census; the population
+    by ethnicity of the country, Yerevan and the marzes."""
 
     code = "population_census"
     DIMS = ("territory", "area", "sex")
-    dimensions = TERRITORY_DIMS + (Dimension("sex", "Sex", "Սեռ", "Пол"),)
+    dimensions = TERRITORY_DIMS + (Dimension("sex", "Sex", "Սեռ", "Пол"),
+                                   Dimension("ethnicity", "Ethnicity (nationality) declared at the census",
+                                             "Ազգություն", "Национальность"))
     indicators = (
         Indicator("population_permanent", "Permanent (de jure) population, persons", "Մշտական բնակչության թվաքանակ",
                   "Численность постоянного населения", unit="persons", measure="level", frequency="irregular",
@@ -142,6 +267,13 @@ class PopulationCensusBuilder(TerritorialBuilder):
         Indicator("population_present", "Present (de facto) population, persons", "Առկա բնակչության թվաքանակ",
                   "Численность наличного населения", unit="persons", measure="level", frequency="irregular",
                   dimensions=DIMS, description_en="Census table 1.1.1; as of the census date (period_end)."),
+        Indicator("population_by_ethnicity", "Permanent (de jure) population by ethnicity, persons",
+                  "Մշտական բնակչությունն ըստ ազգության", "Постоянное население по национальности",
+                  unit="persons", measure="level", frequency="irregular", dimensions=(*DIMS, "ethnicity"),
+                  description_en="Census results as of the census date (period_end): the country by sex and "
+                                 "urban / rural part (table 5.1 of the census volumes), Yerevan and the marzes "
+                                 "(tables of the bulletin and the demographic handbook). ethnicity = total is the "
+                                 "population of the table; 'other' covers what the table does not list."),
     )
     TABLES = {"1": "population_present", "2": "population_permanent"}
 
@@ -150,6 +282,10 @@ class PopulationCensusBuilder(TerritorialBuilder):
         for code, en, hy, ru in (("total", "Both sexes", "Ընդամենը", "Оба пола"), ("male", "Male", "Տղամարդ", "Мужчины"),
                                  ("female", "Female", "Կին", "Женщины")):
             self.add_dim_value("sex", code, name_en=en, name_hy=hy, name_ru=ru)
+        self.add_dim_value("ethnicity", "total", name_en="All ethnicities", name_hy="Ընդամենը",
+                           name_ru="Все национальности")
+        for code, en, hy, ru, _p in ETHNICITIES:
+            self.add_dim_value("ethnicity", code, name_en=en, name_hy=hy, name_ru=ru)
 
     def collect(self, ctx: Context) -> Iterator[Obs]:
         tables = []
@@ -164,6 +300,152 @@ class PopulationCensusBuilder(TerritorialBuilder):
             cells[o["table_id"]].append(o)
         for t in tables:
             yield from self._table(t, cells.get(t["table_id"], []))
+        yield from self._ethnicity(ctx)
+
+    # ---------------------------------------------------------------- population by ethnicity
+    def _ethnicity(self, ctx: Context) -> Iterator[Obs]:
+        """The tables with a Yezidi row or column in :data:`ETHNICITY_SERIES`, read from their cells
+        (the census volume of 2011 writes "3,018,854", which the observations miss)."""
+        tables = [t for s in ETHNICITY_SERIES for t in ctx.tables(_ETHNICITY_SQL, series_code=s)]
+        cells: dict[int, list[dict]] = defaultdict(list)
+        for c in ctx.staging_cells(tables) if tables else []:
+            cells[c["table_id"]].append(c)
+        # one value per release: Word / Excel before PDF, the Armenian file before a translation
+        best: dict[tuple, tuple[tuple, Obs]] = {}
+        state: dict = {}
+        prev: tuple | None = None
+        for t in sorted(tables, key=lambda x: (x["sha256"], x["table_no"])):
+            if prev != (t["sha256"], t["table_no"] - 1):
+                state = {}  # groups ("Տղամարդ" / "Քաղաք") continue on the next page of the same file only
+            prev = (t["sha256"], t["table_no"])
+            obs = list(self._ethnicity_table(t, cells.get(t["table_id"], []), state))
+            if obs:
+                self.count("ethnicity_tables")
+            rank = (t["format"] == "pdf", t["text_script"] not in ("hy", "mixed"))
+            for ob in obs:
+                key = (tuple(sorted(ob.dims.items())), ob.period_end, ob.pub_id)
+                if key not in best or rank < best[key][0]:
+                    best[key] = (rank, ob)
+        for code in {ob.dims["territory"] for _r, ob in best.values()}:
+            self.territory_value(code)
+        self.count("obs_population_by_ethnicity", len(best))
+        yield from (ob for _r, ob in best.values())
+
+    def _census_date(self, t: dict) -> date | None:
+        """The census of a table: a census year in its title or the title of its publication,
+        otherwise the last census before the publication (a handbook table without the year)."""
+        for text in (t["title"], t.get("pub_title_hy"), t.get("pub_title_en")):
+            for y in _YEAR_RE.findall(text or ""):
+                if int(y) in CENSUS_DATES:
+                    return CENSUS_DATES[int(y)]
+        published = t.get("published_date")
+        before = [y for y in CENSUS_DATES if published and y < published.year]
+        return CENSUS_DATES[max(before)] if before else None
+
+    def _volume_territory(self, t: dict) -> str:
+        """The territory of a census volume: a marz or Yerevan named in the publication title
+        (the volumes of the marzes), otherwise the country."""
+        titles = " ".join(x for x in (t.get("pub_title_hy"), t.get("pub_title_en")) if x).lower()
+        found = {m.code for m in self.idx.territories if m.type in ("marz", "capital")
+                 if any(n and n.lower() in titles for n in (m.name_hy, m.name_en, m.name_ru))}
+        return found.pop() if len(found) == 1 else "AM"
+
+    def _ethnicity_table(self, t: dict, cells: list[dict], state: dict) -> Iterator[Obs]:
+        """Observations of one table: ethnicities in the rows and territories (or the total of a
+        census volume) in the columns, or ethnicities in the columns and territories in the rows."""
+        if not cells:
+            return
+        grid = {(c["row"], c["col"]): c for c in cells}
+        texts = [c.get("text") or "" for c in cells if c["col"] > 0]
+        # "387,501" is 387 501 when no number of the table has a decimal comma ("38,9")
+        comma = (any(_COMMA_THOUSANDS_RE.fullmatch(x.strip()) for x in texts)
+                 and not any(re.fullmatch(r"\d+,(?:\d{1,2}|\d{4,})", x.strip()) for x in texts))
+        numeric_rows = Counter(r for (r, col), c in grid.items() if col > 0 and parse_count(c, comma) is not None)
+        data_rows = [r for r, n in numeric_rows.items() if n >= 2]
+        if not data_rows:
+            return
+        first = min(data_rows)
+        # the lowest header cell above each column ("ք. Երևան c.Yerevan" under "of which by marzes")
+        header: dict[int, tuple[int, str]] = {}
+        for (r, col), c in grid.items():
+            if r >= first or not (c.get("text") or "").strip():
+                continue
+            for cc in range(col, col + max(c.get("col_span") or 1, 1)):
+                if cc not in header or r > header[cc][0]:
+                    header[cc] = (r, c["text"])
+        data_cols = sorted({col for (r, col), c in grid.items() if r >= first and col > 0
+                            and parse_count(c, comma) is not None})
+        col_label = {col: header.get(col, (0, ""))[1] for col in data_cols}
+        row_label = {r: (grid[(r, 0)].get("text") or "") for r in range(first, max(r for r, _c in grid) + 1)
+                     if (r, 0) in grid}
+        eth_rows = {r: e for r, lbl in row_label.items() if (e := ethnicity_of(lbl))}
+        eth_cols = {col: e for col, lbl in col_label.items() if (e := ethnicity_of(lbl))}
+        d = self._census_date(t)
+        if d is None:
+            self.count("ethnicity_tables_without_census")
+            return
+        src = (t["pub_id"], t["sha256"], t["sheet_name"] or str(t["table_no"]))
+
+        def obs(r: int, col: int, dims: dict) -> Obs | None:
+            c = grid.get((r, col))
+            v = parse_count(c, comma) if c else None
+            if v is None:
+                return None
+            return Obs("population_by_ethnicity", dims, "date", d, d, v, src[0], src[1], src[2], r, col, c.get("text"))
+
+        if len(eth_rows) >= 4 and len(eth_cols) < 2:
+            terr_cols = {}
+            for col, lbl in col_label.items():
+                code = self.idx.resolve(norm_col(lbl))
+                if code and self.idx.get(code).type in ("country", "marz", "capital"):
+                    terr_cols[col] = code
+            volume = self._volume_territory(t)
+            if len(terr_cols) < 3:
+                totals = [col for col, lbl in col_label.items() if _ETH_TOTAL_RE.search(eth_norm(lbl))]
+                whole = any(_AGE_FROM_ZERO_RE.search(lbl) for _r, lbl in header.values())
+                if not (totals and whole):
+                    self.count("ethnicity_tables_not_whole_population")  # aged 6+, 15+ ...
+                    return
+                terr_cols = {totals[0]: volume}
+            for r, lbl in sorted(row_label.items()):
+                if r in eth_rows:
+                    eth = eth_rows[r]
+                elif grp := ethnicity_group(lbl):
+                    if grp[0] == "area":
+                        state.update(area=grp[1], sex="total")
+                    else:
+                        state["sex"] = grp[1]
+                    eth = "total"
+                elif _ETH_TOTAL_RE.search(eth_norm(lbl)) or self.idx.resolve(norm_col(lbl)) in ("AM", volume):
+                    state.update(area="total", sex="total")
+                    eth = "total"
+                else:
+                    self.count("ethnicity_rows_unknown")
+                    continue
+                for col, code in terr_cols.items():
+                    ob = obs(r, col, {"territory": code, "area": state.get("area", "total"),
+                                      "sex": state.get("sex", "total"), "ethnicity": eth})
+                    if ob:
+                        yield ob
+        elif len(eth_cols) >= 4 and len(eth_rows) < 2:
+            for col, lbl in col_label.items():
+                if col not in eth_cols and _ETH_TOTAL_RE.search(eth_norm(lbl)):
+                    eth_cols[col] = "total"
+            before = self.stats.get("rows_not_territory", 0)
+            rows = list(self.walk_rows([(r, norm_col(lbl)) for r, lbl in sorted(row_label.items())], None))
+            # rows of the tables by ethnicity (years of births, deaths ...) apart from the census tables
+            self.count("ethnicity_rows_not_territory", self.stats.get("rows_not_territory", 0) - before)
+            self.stats["rows_not_territory"] = before
+            if len(rows) < 3:
+                self.count("ethnicity_tables_without_territories")
+                return
+            for r, code, area, _rural in rows:
+                for col, eth in eth_cols.items():
+                    ob = obs(r, col, {"territory": code, "area": area, "sex": "total", "ethnicity": eth})
+                    if ob:
+                        yield ob
+        else:
+            self.count("ethnicity_tables_unclear")
 
     def _table(self, t: dict, obs: list[dict]) -> Iterator[Obs]:
         cols: dict[int, tuple[str, date]] = {}
