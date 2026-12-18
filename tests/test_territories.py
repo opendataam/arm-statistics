@@ -350,6 +350,51 @@ def test_ethnicity_marz_volume():
     assert {k[0] for k in got} == {"AM-LO"}
 
 
+def test_ethnicity_page_without_header():
+    """A stream PDF page: the header went into the title, "Հրաժարվել են | պատասխանել" is wrapped over
+    two rows, "Այլ ազգություն"; the first column is the total as the sum of the age groups."""
+    b = PopulationCensusBuilder()
+    cells = _grid([["Ընդամենը", "235,537", "30,080", "205,457"], ["Հայ", "231,066", "29,553", "201,513"],
+                   ["Ռուս", "3,152", "389", "2,763"], ["Այլ ազգություն", "1,307", "136", "1,171"],
+                   ["Հրաժարվել են", None, None, None], ["պատասխանել", "12", "2", "10"],
+                   ["Ք ա ղ ա ք", "137,784", "17,587", "120,197"], ["Հայ", "136,129", "17,433", "118,696"],
+                   ["Ռուս", "1,655", "154", "1,501"]])
+    t = _eth_table(title="Տ ա ր ի ք ը Ազգությունը , սեռը Ընդամենը (քաղաք, գյուղ) 0 - 9 10 - 19",
+                   pub_title_en="Figures of marz of Lori, census 2011", format="pdf")
+    got = {(o.dims["area"], o.dims["ethnicity"]): o.value for o in b._ethnicity_table(t, cells, {})}
+    assert got[("total", "total")] == 235537
+    assert got[("total", "other")] == 1307
+    assert got[("total", "refused")] == 12
+    assert got[("urban", "russian")] == 1655
+    assert len(got) == 8  # the age columns are not read
+
+
+class _EthCtx:
+    def __init__(self, tables: dict[str, list[dict]], cells: dict[int, list[dict]]):
+        self._tables, self._cells = tables, cells
+
+    def tables(self, extra_where: str = "true", series_code: str | None = None) -> list[dict]:
+        return self._tables.get(series_code, [])
+
+    def staging_cells(self, tables: list[dict]) -> list[dict]:
+        return [{**c, "table_id": t["table_id"]} for t in tables for c in self._cells[t["table_id"]]]
+
+
+def test_ethnicity_groups_must_add_up():
+    """A group whose ethnicities do not add up to its total (a row lost) is dropped, the others stay."""
+    b = PopulationCensusBuilder()
+    cells = _grid([["Ազգությունը", "Ընդամենը", "0 - 9", "10 +"],
+                   ["Ընդամենը", "1000", "100", "900"], ["Հայ", "950", "95", "855"], ["Եզդի", "30", "3", "27"],
+                   ["Ռուս", "15", "1", "14"], ["Այլ", "5", "1", "4"],
+                   ["Տղամարդ", "500", "50", "450"], ["Հայ", "470", "47", "423"], ["Ռուս", "10", "1", "9"]])
+    t = _eth_table(table_id=7, pub_title_en="Figures of marz of Lori, census 2022", format="xlsx")
+    obs = list(b._ethnicity(_EthCtx({"population_census_marz": [t]}, {7: cells})))
+    got = {(o.dims["sex"], o.dims["ethnicity"]): o.value for o in obs}
+    assert got[("total", "yezidi")] == 30
+    assert not any(sex == "male" for sex, _e in got)  # 470 + 10 <> 500
+    assert b.stats["ethnicity_groups_not_adding_up"] == 1
+
+
 def test_ethnicity_table_of_a_part_of_the_population_is_skipped():
     b = PopulationCensusBuilder()
     cells = _grid([["Ազգությունը", "Ընդամենը", "Ամուսնացած", "Այրի"],

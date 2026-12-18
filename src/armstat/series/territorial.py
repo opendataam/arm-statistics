@@ -148,7 +148,9 @@ ETHNICITIES = (
     ("georgian", "Georgians", "Վրացիներ", "Грузины", r"վրացի(?:ներ)?|georgians?|грузины"),
     ("persian", "Persians", "Պարսիկներ", "Персы", r"պարսիկ(?:ներ)?|persians?|персы"),
     ("indian", "Indians", "Հնդիկներ", "Индийцы", r"հնդիկ(?:ներ)?|indians?|индийцы"),
-    ("other", "Other ethnicities", "Այլ", "Другие", r"այլ(?:ք|եր)?|others?|другие|другое"),
+    ("other", "Other ethnicities", "Այլ", "Другие",
+     r"այլ(?:ք|եր)?(?: ազգություն(?:ներ)?)?|others?(?: ethnicit(?:y|ies)| nationalit(?:y|ies))?|"
+     r"другие(?: национальности)?|другое"),
     ("refused", "Refused to answer", "Հրաժարվել են պատասխանել", "Отказались отвечать",
      r"հրաժարվել են պատասխանել|refused to answer|отказались (?:отвечать|ответить)"),
 )
@@ -167,10 +169,14 @@ _COMMA_THOUSANDS_RE = re.compile(r"\d{1,3}(?:,\d{3})+")
 _LABEL_TAIL_RE = re.compile(r"[\s\d*.,:;()\[\]/]+$")
 # series whose tables are searched for the population by ethnicity (population_census_marz: the
 # volumes of the marzes and Yerevan from the census section of the site); the SQL filter keeps the
-# tables with a Yezidi row or column (every census table by ethnicity has one)
+# tables with a Yezidi row or column, or with rows "Հայ" and "Ռուս" (the marzes of 2011 where only
+# Armenians, Russians and others are listed)
 ETHNICITY_SERIES = ("population_census", "population_census_marz", "demographic_handbook", "sv")
-_ETHNICITY_SQL = ("t.n_numbers > 0 AND regexp_matches(lower(coalesce(t.title, '') || ' ' || coalesce(t.header_text, '')"
-                  " || ' ' || coalesce(t.row_labels, '')), 'եզդի|yezid|(^|[^а-яёa-z])[еe]зид')")  # not "президент"
+_ETH_TEXT = "lower(coalesce(t.title, '') || ' ' || coalesce(t.header_text, '') || ' ' || coalesce(t.row_labels, ''))"
+_ETHNICITY_SQL = (
+    f"t.n_numbers > 0 AND (regexp_matches({_ETH_TEXT}, 'եզդի|yezid|(^|[^а-яёa-z])[еe]зид')"  # not "президент"
+    f" OR (regexp_matches({_ETH_TEXT}, '(^|[^ա-և])հայ(եր)?([^ա-և]|$)|\\barmenians?\\b|армяне')"
+    f" AND regexp_matches({_ETH_TEXT}, '(^|[^ա-և])ռուս(ներ)?([^ա-և]|$)|\\brussians?\\b|русские')))")
 
 
 def _script(ch: str) -> str | None:
@@ -310,8 +316,9 @@ class PopulationCensusBuilder(TerritorialBuilder):
         cells: dict[int, list[dict]] = defaultdict(list)
         for c in ctx.staging_cells(tables) if tables else []:
             cells[c["table_id"]].append(c)
-        # one value per release: Word / Excel before PDF, the Armenian file before a translation
-        best: dict[tuple, tuple[tuple, Obs]] = {}
+        # a group (territory x area x sex of one file) is kept when its ethnicities add up to its
+        # total: a page lost, a row not recognised or a header lost by the extraction drops it
+        groups: dict[tuple, dict[str, tuple[tuple, Obs]]] = defaultdict(dict)
         state: dict = {}
         prev: tuple | None = None
         for t in sorted(tables, key=lambda x: (x["sha256"], x["table_no"])):
@@ -323,6 +330,17 @@ class PopulationCensusBuilder(TerritorialBuilder):
                 self.count("ethnicity_tables")
             rank = (t["format"] == "pdf", t["text_script"] not in ("hy", "mixed"))
             for ob in obs:
+                g = (t["sha256"], ob.pub_id, ob.period_end, ob.dims["territory"], ob.dims["area"], ob.dims["sex"])
+                groups[g].setdefault(ob.dims["ethnicity"], (rank, ob))
+        # one value per release: Word / Excel before PDF, the Armenian file before a translation
+        best: dict[tuple, tuple[tuple, Obs]] = {}
+        for members in groups.values():
+            total = members.get("total")
+            parts = sum(ob.value for e, (_r, ob) in members.items() if e != "total")
+            if total is None or abs(total[1].value - parts) > 2:
+                self.count("ethnicity_groups_not_adding_up")
+                continue
+            for rank, ob in members.values():
                 key = (tuple(sorted(ob.dims.items())), ob.period_end, ob.pub_id)
                 if key not in best or rank < best[key][0]:
                     best[key] = (rank, ob)
@@ -350,6 +368,22 @@ class PopulationCensusBuilder(TerritorialBuilder):
                  if any(n and n.lower() in titles for n in (m.name_hy, m.name_en, m.name_ru))}
         return found.pop() if len(found) == 1 else "AM"
 
+    @staticmethod
+    def _first_col_is_sum(grid: dict, data_cols: list[int], comma: bool, first: int) -> bool:
+        """True when, in the rows with a value in every data column, the first column is the sum of
+        the others (the total of a table whose header went into its title)."""
+        if len(data_cols) < 3:
+            return False
+        checked = 0
+        for r in sorted({r for r, _c in grid if r >= first}):
+            vals = [parse_count(grid[(r, c)], comma) if (r, c) in grid else None for c in data_cols]
+            if any(v is None for v in vals):
+                continue
+            if abs(vals[0] - sum(vals[1:])) > 1:
+                return False
+            checked += 1
+        return checked >= 2
+
     def _ethnicity_table(self, t: dict, cells: list[dict], state: dict) -> Iterator[Obs]:
         """Observations of one table: ethnicities in the rows and territories (or the total of a
         census volume) in the columns, or ethnicities in the columns and territories in the rows."""
@@ -366,18 +400,32 @@ class PopulationCensusBuilder(TerritorialBuilder):
             return
         first = min(data_rows)
         # the lowest header cell above each column ("ք. Երևան c.Yerevan" under "of which by marzes")
-        header: dict[int, tuple[int, str]] = {}
+        header: dict[int, tuple[int, str, int, int]] = {}
         for (r, col), c in grid.items():
             if r >= first or not (c.get("text") or "").strip():
                 continue
-            for cc in range(col, col + max(c.get("col_span") or 1, 1)):
+            span = max(c.get("col_span") or 1, 1)
+            for cc in range(col, col + span):
                 if cc not in header or r > header[cc][0]:
-                    header[cc] = (r, c["text"])
+                    header[cc] = (r, c["text"], col, span)
         data_cols = sorted({col for (r, col), c in grid.items() if r >= first and col > 0
                             and parse_count(c, comma) is not None})
-        col_label = {col: header.get(col, (0, ""))[1] for col in data_cols}
-        row_label = {r: (grid[(r, 0)].get("text") or "") for r in range(first, max(r for r, _c in grid) + 1)
-                     if (r, 0) in grid}
+        # a lowest header spanning several columns names the first one only ("Հայեր" over the
+        # columns of all ethnicities when the extraction lost the other headers)
+        col_label = {col: h[1] if h[3] == 1 or h[2] == col else ""
+                     for col in data_cols for h in [header.get(col, (0, "", col, 1))]}
+        row_label: dict[int, str] = {}
+        carry = ""
+        for r in range(first, max(r for r, _c in grid) + 1):
+            if (r, 0) not in grid:
+                continue
+            lbl = f"{carry} {grid[(r, 0)].get('text') or ''}".strip()
+            carry = ""
+            if (not numeric_rows.get(r) and lbl and not ethnicity_of(lbl) and not ethnicity_group(lbl)
+                    and not _ETH_TOTAL_RE.search(eth_norm(lbl))):
+                carry = lbl  # "Հրաժարվել են" | "պատասխանել": a label wrapped over two rows
+                continue
+            row_label[r] = lbl
         eth_rows = {r: e for r, lbl in row_label.items() if (e := ethnicity_of(lbl))}
         eth_cols = {col: e for col, lbl in col_label.items() if (e := ethnicity_of(lbl))}
         d = self._census_date(t)
@@ -402,7 +450,13 @@ class PopulationCensusBuilder(TerritorialBuilder):
             volume = self._volume_territory(t)
             if len(terr_cols) < 3:
                 totals = [col for col, lbl in col_label.items() if _ETH_TOTAL_RE.search(eth_norm(lbl))]
-                whole = any(_AGE_FROM_ZERO_RE.search(lbl) for _r, lbl in header.values())
+                # a page whose header went into the title ("Տ ա ր ի ք ը ... Ընդամենը ... 0 - 9 ...") or
+                # lost "Ընդամենը": the first column is the total when it is the sum of the age groups
+                heads = [h[1] for h in header.values()] + [t["title"] or ""]
+                whole = any(_AGE_FROM_ZERO_RE.search(lbl) for lbl in heads)
+                if not totals and whole and self._first_col_is_sum(grid, data_cols, comma, first):
+                    totals = data_cols[:1]
+                    self.count("ethnicity_total_column_by_sum")
                 if not (totals and whole):
                     self.count("ethnicity_tables_not_whole_population")  # aged 6+, 15+ ...
                     return

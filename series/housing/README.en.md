@@ -32,9 +32,12 @@ codes are used by every series database, see [Territories](../../docs/en/series.
   come from tables of other series: 2001 from annex 2 of the January–March 2004 bulletin, in the
   boundaries of 2001 (Aragatsotn and Kotayk differ from table 1.1.2 by 1,627 persons), and 2022
   from table 8.8 of the 2024 demographic handbook (no year in the title: the last census before
-  the publication). `ethnicity = total` is the population of the table, and the ethnicities add
-  up to it. `other` is whatever the table does not list, so in 2001 it includes Indians, Persians
-  and Georgians. Communities by ethnicity are not published.
+  the publication). `ethnicity = total` is the population of the table. A group (territory ×
+  area × sex of one file) is kept only if its ethnicities add up to its total (±2 persons), so a
+  page, row or header lost by the extraction drops the group instead of leaving it incomplete.
+  When a PDF page has lost its header, the first column is taken as the total if it is the sum of
+  the age groups. `other` is whatever the table does not list, so in 2001 it includes Indians,
+  Persians and Georgians. Communities by ethnicity are not published.
 - **Handbooks** (`marzes_in_figures`, `housing`): measures are defined by rules on the table
   title and the column headers (`Measure` in `territorial.py`); only Excel and Word files are
   read, PDF tables are skipped. A table is skipped when fewer than half of its rows are
