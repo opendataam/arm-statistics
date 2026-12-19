@@ -360,6 +360,16 @@ kind = "census"
 title_regex = 'agricultural census'
 
 [[series]]
+code = "population_census_marz"
+name_hy = "Հայաստանի Հանրապետության մարդահամարի արդյունքներն ըստ մարզերի և Երևանի"
+name_ru = "Итоги переписи населения Республики Армения по марзам и Еревану"
+name_en = "Results of the population census of the Republic of Armenia by marz and Yerevan"
+frequency = "irregular"
+kind = "census"
+title_regex = 'census of ra \((?:figures|indicators) of (?:marz|yerevan)'
+note = "Volumes by marz and Yerevan of the 2001, 2011 and 2022 censuses from the census section of the site, outside the publications catalog (pub_id = 1,000,000 + page nid); chapter 5 is the ethnic composition."
+
+[[series]]
 code = "population_census"
 name_hy = "Հայաստանի Հանրապետության մարդահամարի արդյունքները"
 name_ru = "Итоги переписи населения Республики Армения"
@@ -368,7 +378,7 @@ frequency = "irregular"
 kind = "census"
 title_regex = 'results of (?:the )?(?:\d{4} )?(?:ra |population )+census'
 series_db = true
-note = "Series database: population by sex, communities, cities and Yerevan districts (2022 census tables 1.1.1 and 1.1.2, with 2001 and 2011 in the boundaries of 2022)."
+note = "Series database: population by sex, communities, cities and Yerevan districts (2022 census tables 1.1.1 and 1.1.2, with 2001 and 2011 in the boundaries of 2022); population by ethnicity of the country, Yerevan and the marzes (2001, 2022; 2011: the country), also from tables of the bulletin and the demographic handbook."
 
 [[series]]
 code = "sbs"

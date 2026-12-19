@@ -81,7 +81,7 @@ What is linked:
 | Database | Territory dimension | Linked |
 |---|---|---|
 | `population` | `item` (row labels) | country, marzes, Yerevan districts, 48 cities, 37 regions, 70 communities (from 1 January 2023); `variable` gives the area |
-| `population_census` | `territory` (codes) | census 2022 tables 1.1.1 / 1.1.2: present and permanent population by sex, communities with their cities and rural settlements, as of 10.10.2001, 12.10.2011 and 13.10.2022 (2022 boundaries) |
+| `population_census` | `territory` (codes) | census 2022 tables 1.1.1 / 1.1.2: present and permanent population by sex, communities with their cities and rural settlements, as of 10.10.2001, 12.10.2011 and 13.10.2022 (2022 boundaries); population by ethnicity of the country, Yerevan and the marzes (2001, 2022; 2011: the country) |
 | `marzes_in_figures` | `territory` (codes) | cities: permanent population as of 1 January, average market price of 1 m² of apartments, street gas network and gasified dwellings; districts of Yerevan (prices) |
 | `housing` | `territory` (codes) | marzes with their urban and rural parts and cities: housing stock, apartments of multi-apartment buildings, detached houses, gas network and gasified dwellings, apartment prices |
 | `cpi` | `city` | the observed cities |
@@ -131,14 +131,14 @@ Limitations:
 | Source | Linked territories | Values in `territory_values` |
 |---|---|---|
 | `agri_machinery` | 11 | 4,575 |
-| `agri_realization` | 10 | 16,835 |
-| `construction` | 51 | 5,374 |
+| `agri_realization` | 10 | 17,443 |
+| `construction` | 51 | 6,400 |
 | `cpi` | 18 | 669,943 |
 | `crop_harvest` | 12 | 47,898 |
-| `fsp` | 12 | 69,993 |
+| `fsp` | 12 | 69,990 |
 | `housing` | 71 | 10,259 |
 | `marzes_in_figures` | 71 | 4,621 |
-| `population_census` | 142 | 4,194 |
+| `population_census` | 142 | 4,614 |
 | `population` | 179 | 24,023 |
-| `sv` | 128 | 1,085,262 |
+| `sv` | 108 | 1,066,949 |
 

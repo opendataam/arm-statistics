@@ -108,14 +108,14 @@
         }
       },
       "publications": {
-        "en": "Official publications (bulletins, reports, yearbooks, ...) listed in the 'Publications by year' section of armstat.am. One row per publication.",
-        "ru": "Официальные публикации (бюллетени, доклады, ежегодники и др.) из раздела «Публикации по годам» сайта armstat.am. Одна строка на публикацию.",
-        "hy": "Պաշտոնական հրապարակումներ (տեղեկագրեր, զեկույցներ, տարեգրքեր և այլն) armstat.am կայքի «Հրապարակումներ ըստ տարիների» բաժնից։ Մեկ տող՝ մեկ հրապարակման համար։",
+        "en": "Official publications (bulletins, reports, yearbooks, ...) listed in the 'Publications by year' section of armstat.am, and the population census results volumes of the site's census section. One row per publication.",
+        "ru": "Официальные публикации (бюллетени, доклады, ежегодники и др.) из раздела «Публикации по годам» сайта armstat.am и тома итогов переписей населения из раздела переписей сайта. Одна строка на публикацию.",
+        "hy": "Պաշտոնական հրապարակումներ (տեղեկագրեր, զեկույցներ, տարեգրքեր և այլն) armstat.am կայքի «Հրապարակումներ ըստ տարիների» բաժնից և մարդահամարների արդյունքների հատորները կայքի մարդահամարների բաժնից։ Մեկ տող՝ մեկ հրապարակման համար։",
         "columns": {
           "pub_id": {
-            "en": "Publication identifier on armstat.am (id parameter). Primary key.",
-            "ru": "Идентификатор публикации на armstat.am (параметр id). Первичный ключ.",
-            "hy": "Հրապարակման նույնացուցիչը armstat.am-ում (id պարամետրը)։ Առաջնային բանալի։"
+            "en": "Publication identifier on armstat.am (id parameter); for census volumes 1,000,000 + the nid of the census page (1000533 = ?nid=533). Primary key.",
+            "ru": "Идентификатор публикации на armstat.am (параметр id); для томов переписей — 1 000 000 + nid страницы раздела переписей (1000533 = ?nid=533). Первичный ключ.",
+            "hy": "Հրապարակման նույնացուցիչը armstat.am-ում (id պարամետրը). մարդահամարների հատորների համար՝ 1 000 000 + մարդահամարների բաժնի էջի nid-ը (1000533 = ?nid=533)։ Առաջնային բանալի։"
           },
           "series_code": {
             "en": "Report series, see series.",
@@ -123,14 +123,14 @@
             "hy": "Զեկույցների շարքը, տե՛ս series։"
           },
           "year": {
-            "en": "Year under which the publication is listed (year of release).",
-            "ru": "Год, под которым публикация размещена на сайте (год выпуска).",
-            "hy": "Տարին, որի ներքո հրապարակումը տեղադրված է կայքում (թողարկման տարի)։"
+            "en": "Year under which the publication is listed (year of release); NULL for census volumes (not given on the site).",
+            "ru": "Год, под которым публикация размещена на сайте (год выпуска); NULL для томов переписей (на сайте не указан).",
+            "hy": "Տարին, որի ներքո հրապարակումը տեղադրված է կայքում (թողարկման տարի). NULL՝ մարդահամարների հատորների համար (կայքում նշված չէ)։"
           },
           "published_date": {
-            "en": "Date of publication on the site.",
-            "ru": "Дата публикации на сайте.",
-            "hy": "Կայքում հրապարակման ամսաթիվը։"
+            "en": "Date of publication on the site; NULL for census volumes.",
+            "ru": "Дата публикации на сайте; NULL для томов переписей.",
+            "hy": "Կայքում հրապարակման ամսաթիվը. NULL՝ մարդահամարների հատորների համար։"
           },
           "period_type": {
             "en": "Type of the reporting period parsed from the title: month, ytd (January to month), quarter, half, year, years, date.",
@@ -173,24 +173,24 @@
             "hy": "Վերնագիրը անգլերեն։"
           },
           "url_hy": {
-            "en": "Publication page URL, Armenian site version.",
-            "ru": "URL страницы публикации, армянская версия сайта.",
-            "hy": "Հրապարակման էջի URL, կայքի հայերեն տարբերակ։"
+            "en": "Publication page URL, Armenian site version (census volumes: the page of the census section).",
+            "ru": "URL страницы публикации, армянская версия сайта (тома переписей: страница раздела переписей).",
+            "hy": "Հրապարակման էջի URL, կայքի հայերեն տարբերակ (մարդահամարների հատորներ՝ մարդահամարների բաժնի էջը)։"
           },
           "url_ru": {
-            "en": "Publication page URL, Russian site version.",
-            "ru": "URL страницы публикации, русская версия сайта.",
-            "hy": "Հրապարակման էջի URL, կայքի ռուսերեն տարբերակ։"
+            "en": "Publication page URL, Russian site version (census volumes: the page of the census section).",
+            "ru": "URL страницы публикации, русская версия сайта (тома переписей: страница раздела переписей).",
+            "hy": "Հրապարակման էջի URL, կայքի ռուսերեն տարբերակ (մարդահամարների հատորներ՝ մարդահամարների բաժնի էջը)։"
           },
           "url_en": {
-            "en": "Publication page URL, English site version.",
-            "ru": "URL страницы публикации, английская версия сайта.",
-            "hy": "Հրապարակման էջի URL, կայքի անգլերեն տարբերակ։"
+            "en": "Publication page URL, English site version (census volumes: the page of the census section).",
+            "ru": "URL страницы публикации, английская версия сайта (тома переписей: страница раздела переписей).",
+            "hy": "Հրապարակման էջի URL, կայքի անգլերեն տարբերակ (մարդահամարների հատորներ՝ մարդահամարների բաժնի էջը)։"
           },
           "in_year_listing": {
-            "en": "True if the publication appears in the by-year listing (false: found only via type/theme listings).",
-            "ru": "True, если публикация есть в списке по годам (false — найдена только в списках по типам/темам).",
-            "hy": "True, եթե հրապարակումը առկա է ըստ տարիների ցանկում (false՝ գտնվել է միայն ըստ տեսակների/թեմաների ցանկերում)։"
+            "en": "True if the publication appears in the by-year listing (false: found only via type/theme listings, or a census volume).",
+            "ru": "True, если публикация есть в списке по годам (false — найдена только в списках по типам/темам или это том переписи).",
+            "hy": "True, եթե հրապարակումը առկա է ըստ տարիների ցանկում (false՝ գտնվել է միայն ըստ տեսակների/թեմաների ցանկերում կամ մարդահամարի հատոր է)։"
           },
           "n_items": {
             "en": "Number of rows (sections) in the publication content table.",
@@ -208,9 +208,9 @@
             "hy": "Լեզուները (hy/ru/en), որոնցով տրամադրված են ֆայլերը։"
           },
           "file_formats": {
-            "en": "File formats according to site icons (pdf, word, excel).",
-            "ru": "Форматы файлов по значкам на сайте (pdf, word, excel).",
-            "hy": "Ֆայլերի ձևաչափերը՝ ըստ կայքի պատկերակների (pdf, word, excel)։"
+            "en": "File formats according to site icons (pdf, word, excel); for census volumes by file extension (pdf, archive).",
+            "ru": "Форматы файлов по значкам на сайте (pdf, word, excel); для томов переписей — по расширению файла (pdf, archive).",
+            "hy": "Ֆայլերի ձևաչափերը՝ ըստ կայքի պատկերակների (pdf, word, excel). մարդահամարների հատորների համար՝ ըստ ֆայլի ընդլայնման (pdf, archive)։"
           }
         }
       },
@@ -232,9 +232,9 @@
         }
       },
       "publication_items": {
-        "en": "Rows of the publication content table (cover page, contents, chapters and sections) with labels in three languages.",
-        "ru": "Строки таблицы содержания публикации (титульный лист, содержание, главы и разделы) с подписями на трёх языках.",
-        "hy": "Հրապարակման բովանդակության աղյուսակի տողերը (տիտղոսաթերթ, բովանդակություն, գլուխներ և բաժիններ)՝ երեք լեզուներով անվանումներով։",
+        "en": "Rows of the publication content table (cover page, contents, chapters and sections) with labels in three languages; for census volumes one row per file link of the census page.",
+        "ru": "Строки таблицы содержания публикации (титульный лист, содержание, главы и разделы) с подписями на трёх языках; для томов переписей — одна строка на ссылку на файл страницы раздела переписей.",
+        "hy": "Հրապարակման բովանդակության աղյուսակի տողերը (տիտղոսաթերթ, բովանդակություն, գլուխներ և բաժիններ)՝ երեք լեզուներով անվանումներով. մարդահամարների հատորների համար՝ մեկ տող մարդահամարների բաժնի էջի յուրաքանչյուր ֆայլի հղման համար։",
         "columns": {
           "pub_id": {
             "en": "Publication, see publications.",
@@ -262,9 +262,9 @@
             "hy": "Բաժնի անվանումը կայքի անգլերեն տարբերակից. NULL, եթե թարգմանության փոխարեն կայքը ցույց է տալիս ռուսերեն կամ հայերեն տեքստ։"
           },
           "section_code": {
-            "en": "Section number parsed from the label, e.g. '1.2.1'.",
-            "ru": "Номер раздела, выделенный из подписи, напр. '1.2.1'.",
-            "hy": "Անվանումից առանձնացված բաժնի համարը, օր.՝ '1.2.1'։"
+            "en": "Section number parsed from the label, e.g. '1.2.1'; for census volumes the number of the table or chapter ('Աղյուսակ 5.2-1' -> '5.2-1').",
+            "ru": "Номер раздела, выделенный из подписи, напр. '1.2.1'; для томов переписей — номер таблицы или главы ('Աղյուսակ 5.2-1' -> '5.2-1').",
+            "hy": "Անվանումից առանձնացված բաժնի համարը, օր.՝ '1.2.1'. մարդահամարների հատորների համար՝ աղյուսակի կամ բաժնի համարը ('Աղյուսակ 5.2-1' -> '5.2-1')։"
           },
           "depth": {
             "en": "Nesting level derived from section_code (1 = chapter).",
@@ -299,9 +299,9 @@
             "hy": "Հղման հերթական համարը բաժնի տողում։"
           },
           "lang": {
-            "en": "Language column of the link: hy, en or ru.",
-            "ru": "Языковая колонка ссылки: hy, en или ru.",
-            "hy": "Հղման լեզվի սյունակը՝ hy, en կամ ru։"
+            "en": "Language column of the link: hy, en or ru (census volumes: the language version of the page that links the file).",
+            "ru": "Языковая колонка ссылки: hy, en или ru (тома переписей: языковая версия страницы со ссылкой на файл).",
+            "hy": "Հղման լեզվի սյունակը՝ hy, en կամ ru (մարդահամարների հատորներ՝ ֆայլին հղվող էջի լեզվական տարբերակը)։"
           },
           "url": {
             "en": "Absolute file URL.",
@@ -319,9 +319,9 @@
             "hy": "Ֆայլի ընդլայնումը URL-ից (փոքրատառ)։"
           },
           "icon_format": {
-            "en": "Format shown by the site icon: pdf, word, excel (archives are labelled by their content).",
-            "ru": "Формат по значку на сайте: pdf, word, excel (архивы помечены по содержимому).",
-            "hy": "Ձևաչափն ըստ կայքի պատկերակի՝ pdf, word, excel (արխիվները նշված են ըստ բովանդակության)։"
+            "en": "Format shown by the site icon: pdf, word, excel (archives are labelled by their content); census pages have no icons: by file extension (pdf, archive).",
+            "ru": "Формат по значку на сайте: pdf, word, excel (архивы помечены по содержимому); на страницах переписей значков нет — по расширению файла (pdf, archive).",
+            "hy": "Ձևաչափն ըստ կայքի պատկերակի՝ pdf, word, excel (արխիվները նշված են ըստ բովանդակության). մարդահամարների էջերում պատկերակներ չկան՝ ըստ ֆայլի ընդլայնման (pdf, archive)։"
           }
         }
       },

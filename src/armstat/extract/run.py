@@ -32,12 +32,12 @@ from tqdm import tqdm
 from ..config import Paths
 from ..filetypes import SPREADSHEETS
 from ..unpack import load_inventory
-from .grid import Grid, cell_record, normalise
+from .grid import Grid, apply_comma_thousands, cell_record, normalise
 
 log = logging.getLogger(__name__)
 
 # Extractor version per format family: bump one to re-process only those files.
-EXTRACTOR_VERSIONS = {"pdf": "10", "excel": "4", "word": "3"}
+EXTRACTOR_VERSIONS = {"pdf": "13", "excel": "6", "word": "5"}
 EXTRACTOR_VERSION = ",".join(f"{k}={v}" for k, v in sorted(EXTRACTOR_VERSIONS.items()))
 
 
@@ -90,6 +90,7 @@ def _now() -> str:
 
 def _tables_rows(sha: str, run_id: str, grids: list[Grid], out: dict[str, list[dict]]) -> None:
     for no, g in enumerate(grids, start=1):
+        apply_comma_thousands(g)  # before both the cells and the observations are taken
         try:
             n = normalise(g)
         except Exception as exc:  # never lose the raw table because of the heuristics

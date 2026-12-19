@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .numbers import is_year_like, parse_number
+from .numbers import comma_kind, is_year_like, parse_number, uses_comma_thousands
 
 _UNIT_RE = re.compile(
     r"(млн|млрд|тыс\.|тысяч|процент|%|драм|долл|тонн|человек|"  # ru
@@ -319,6 +319,20 @@ def cell_record(c: Cell) -> dict:
         "row_span": c.row_span,
         "col_span": c.col_span,
     }
+
+
+def apply_comma_thousands(grid: Grid) -> int:
+    """Read "387,501" as 387501 in a table that uses English thousand separators (decided by all
+    its cells, :func:`~armstat.extract.numbers.uses_comma_thousands`). The text stays as published.
+    Returns the number of cells read anew."""
+    if not uses_comma_thousands(c.text for c in grid.cells):
+        return 0
+    n = 0
+    for c in grid.cells:
+        if comma_kind(c.text) == "grouped":
+            c.number = parse_number(c.text, comma_thousands=True)
+            n += 1
+    return n
 
 
 def make_cell(row: int, col: int, raw: object, text: str | None = None, **kw) -> Cell:

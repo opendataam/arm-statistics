@@ -11,10 +11,11 @@ found in the tables into its code::
 
 Rules (see :func:`parse_label`):
 
-* footnote marks are dropped: ``[1]``, ``(2)``, ``*``, digits glued to the last word ("մարզ3");
+* footnote marks and bullets are dropped: ``[1]``, ``(2)``, ``*``, ``♦``, digits glued to the last
+  word ("մարզ3"), numbers before the name ("1 2 9 Արագածոտն", "15 Անի");
 * parenthesised notes are dropped ("(մարզկենտրոն)", "(marz centre)"), a note about rural
   settlements is kept as a flag;
-* "որից՝", "այդ թվում՝", "including:" at the end are dropped;
+* "որից՝", "այդ թվում՝", "including:" at the start or the end are dropped;
 * the kind of territory comes from a marker: "ք." / "c." / "t." / "town" / "քաղաք" (city),
   "մարզ" / "marz" (marz), "համայնք" / "community" (community), "տարածաշրջան" / "district"
   (region or district of Yerevan), "վարչական շրջան" (district of Yerevan), "գ." (village: not in the
@@ -23,12 +24,21 @@ Rules (see :func:`parse_label`):
   Ամասիայի), case-insensitively, hyphens and dots ignored;
 * a bare name is resolved by a preference of types: by default marz before district, city,
   community and region ("Արարատ" is the marz); a table of cities passes ``hint="city"``. A
-  ``within`` marz limits the candidates (rows under a marz heading).
+  ``within`` marz limits the candidates (rows under a marz heading);
+* an enlarged community needs its marker ("Ախուրյանի համայնք") or ``hint="community"``: the
+  tables of communities (census 2022, population bulletin) write the marker, while a bare
+  "Ախուրյան", "Արաքս" or "Տաթև" in the bulletins is a river, a reservoir, a weather station, a
+  village or the pre-reform region of that name. A bare name whose best match is a community is
+  not resolved, even when a region shares it;
+* the whole label must name the territory: a label that only starts with a name ("Արաքս 30
+  ք.Ագարակից 2.5 կմ հարավ-արևելք", a row of the water monitoring tables) is not resolved.
 
 The second half of the module is the territory layer: :func:`link_series_db` maps the dimension
 values of a series database to territory codes (table ``territory_map``, view
 ``v_territory_values``) and :func:`build_territories` collects all linked values in
-``data/territories.duckdb``.
+``data/territories.duckdb``. A row label of a bulletin that names a community is linked only when
+some of its values are dated after the first enlarged communities were formed (24 November 2015):
+before that a "համայնք" was one of the ~900 small pre-reform communities.
 """
 
 from __future__ import annotations
@@ -40,7 +50,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -115,7 +125,9 @@ _HY_RE = re.compile(r"[Ա-Ֆա-և]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
 _CYR_RE = re.compile(r"[А-Яа-яЁё]")
 
-_FOOTNOTE_RE = re.compile(r"\[\s*\d+\s*\]|\(\s*\d+\s*\)|[¹²³⁴⁵⁶⁷⁸⁹⁰*•∗]+")
+_FOOTNOTE_RE = re.compile(r"\[\s*\d+\s*\]|\(\s*\d+\s*\)|[¹²³⁴⁵⁶⁷⁸⁹⁰*•∗♦◆▪►]+")
+_LEAD_NUM_RE = re.compile(r"^(?:[\d.,…)\-–—]+\s+)+")  # "1 2 9 Արագածոտն", "15 Անի": row numbers before the name
+_HEAD_RE = re.compile(r"^(?:այդ\s+թվում|որից|including|of\s+which|в\s+том\s+числе|из\s+них)[\s՝:,`'’]*", re.I)
 _GLUED_DIGITS_RE = re.compile(r"(?<=[^\W\d_])\d{1,2}(?=\s|$|[,:;)\]՝։])")  # "մարզ3", "Marz3"
 _TRAILING_NUM_RE = re.compile(r"\s+\d{1,2}\s*$")
 _PAREN_RE = re.compile(r"\(([^()]*)\)?")  # also an unclosed "(Մեղրու" at the end
@@ -203,6 +215,7 @@ def parse_label(label: str) -> ParsedLabel:
     t = _PAREN_RE.sub(" ", t)
     t = _GLUED_DIGITS_RE.sub("", t)
     t = " ".join(t.split())
+    t = _HEAD_RE.sub("", _LEAD_NUM_RE.sub("", t))
     t = _TAIL_RE.sub("", t)
     t = _TRAILING_NUM_RE.sub("", t).strip(" ,;:՝։-")
     low = t.lower()
@@ -318,6 +331,8 @@ class TerritoryIndex:
             order = allowed
         for typ in order:
             of_type = [t for t in cands if t.type == typ]
+            if of_type and typ == "community" and p.kind is None and hint != "community":
+                return None  # a bare name is not an enlarged community: see the module docstring
             if len(of_type) == 1:
                 return of_type[0].code
             if len(of_type) > 1:
@@ -328,14 +343,17 @@ class TerritoryIndex:
     def resolve(self, label: str | None, hint: str | None = None, within: str | None = None) -> str | None:
         """Territory code of a row label, or None.
 
-        Tried in turn: the whole label; its Armenian words; its Latin words; a leading marz name
-        ("ԱՐԱԳԱԾՈՏՆ Աշտարակ", "Արագածոտն Աշտարակ") followed by a territory of that marz; the parts
-        of a label repeating a name with a marker ("Վաղարշապատ ք.Վաղարշապատ") when they agree.
+        Tried in turn: the whole label; its Armenian words and its Latin words, when the label has
+        both ("Կապան Kapan"); a leading marz name ("ԱՐԱԳԱԾՈՏՆ Աշտարակ", "Արագածոտն Աշտարակ")
+        followed by a territory of that marz; the parts of a label repeating a name with a marker
+        ("Վաղարշապատ ք.Վաղարշապատ") when every part names the same territory.
         """
         if not label or not label.strip():
             return None
         attempts = [label]
         hy, en = split_scripts(label)
+        if not (hy and re.search(r"[^\W\d_]", en)):  # "15 Անի": a number is not a second language
+            hy = en = ""
         if hy and en:
             attempts += [hy, en]
         for a in attempts:
@@ -358,9 +376,9 @@ class TerritoryIndex:
                         return code
         parts = [x for x in re.split(r"\s+(?=(?:ք|c|t)\s*\.)", hy or label) if x.strip()]
         if len(parts) > 1:
+            # every part: "Արաքս 30 ք.Ագարակից 2.5 կմ հարավ" is a river at a monitoring post
             codes = {self._pick(*self.candidates(x), hint, within) for x in parts}
-            codes.discard(None)
-            if len(codes) == 1:
+            if len(codes) == 1 and None not in codes:
                 return codes.pop()
         return None
 
@@ -374,6 +392,9 @@ class TerritoryIndex:
 # database city slugs ('city'), the generic bulletins row labels ('item')
 TERRITORY_DIMS = ("territory", "city", "item")
 AREA_DIMS = ("area", "variable")
+# the first enlarged communities (Tumanyan, Tatev, Dilijan) were formed by the law of 24 November 2015:
+# "Աշտարակի համայնք" in a table of the 2011 census (sv, 2013) is the pre-reform community of that name
+COMMUNITIES_ENLARGED = date(2015, 11, 24)
 
 
 def _dim_values(con: duckdb.DuckDBPyConnection, dim: str) -> list[tuple]:
@@ -399,6 +420,8 @@ def link_rows(con: duckdb.DuckDBPyConnection, idx: TerritoryIndex | None = None)
             terr = cities.get(code) or idx.resolve(hy or "", hint="city") or idx.resolve(en or "", hint="city")
             out.append((tdim, code, hy or en, terr, None, "slug" if code in cities else "name"))
     elif tdim == "item":
+        last = dict(con.execute(f"""SELECT t.dims['{tdim}'], max(o.period_end) FROM timeseries t
+                                    JOIN observations o USING (ts_id) GROUP BY 1""").fetchall())
         for code, hy, en, _ru in _dim_values(con, tdim):
             if "#" in code:  # a repeated row label inside one table: position, not a name
                 continue
@@ -406,6 +429,8 @@ def link_rows(con: duckdb.DuckDBPyConnection, idx: TerritoryIndex | None = None)
             method = "name_hy"
             if terr is None and en:
                 terr, method = idx.resolve(en), "name_en"
+            if terr and idx.get(terr).type == "community" and (last.get(code) or date.max) < COMMUNITIES_ENLARGED:
+                continue  # only values from before the reform: a pre-reform community
             if terr:
                 out.append((tdim, code, hy or en, terr, None, method))
     adim = next((d for d in AREA_DIMS if d in dims), None)
