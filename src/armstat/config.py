@@ -21,6 +21,15 @@ PUBLICATIONS_BY_YEAR_NID = 82
 PUBLICATIONS_BY_TYPE_NID = 80
 PUBLICATIONS_BY_THEME_NID = 81
 
+# Population census results published in the census section of the site, outside the publications
+# catalog: census year -> (page listing the volumes, page whose last breadcrumb names the results).
+# Every page linked from a listing (one volume per marz, Yerevan or the whole country) becomes a
+# publication with pub_id = CENSUS_PUB_ID_BASE + its nid, far above the ids of the catalog.
+CENSUS_RESULTS = {2001: (22, 748), 2011: (187, 187), 2022: (944, 944)}
+CENSUS_PUB_ID_BASE = 1_000_000
+# Census pages that hold a volume already in the publications catalog: nid -> catalog pub_id.
+CENSUS_IN_CATALOG = {532: 1512}
+
 USER_AGENT = "Mozilla/5.0 (compatible; armstat-opendata-collector/0.1)"
 
 

@@ -20,7 +20,7 @@ from pathlib import Path
 import duckdb
 import pyarrow as pa
 
-from ..config import SQL_DIR, Paths
+from ..config import CENSUS_RESULTS, SQL_DIR, Paths
 from ..extract.run import EXTRACTOR_VERSION
 from ..series.registry import publication_series, series_rows, table_template
 
@@ -61,7 +61,8 @@ def build_registry(paths: Paths) -> dict:
             "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "build_version": BUILD_VERSION,
             "extractor_version": EXTRACTOR_VERSION,
-            "source": "https://armstat.am/en/?nid=82",
+            "source": "https://armstat.am/en/?nid=82, census section "
+                      + ", ".join(f"?nid={index}" for index, _ in CENSUS_RESULTS.values()),
             **{f"rows.{k}": str(v) for k, v in stats.items()},
         }
         con.executemany("INSERT INTO build_info VALUES (?, ?)", list(info.items()))
@@ -111,13 +112,13 @@ def _load_catalog(con: duckdb.DuckDBPyConnection, cat: Path) -> None:
              columns={{pub_id:'INTEGER', year:'SMALLINT', published_date:'DATE', type_id:'INTEGER',
                        title_hy:'VARCHAR', title_ru:'VARCHAR', title_en:'VARCHAR',
                        page_title_hy:'VARCHAR', page_title_ru:'VARCHAR', page_title_en:'VARCHAR',
-                       not_in_year_listing:'BOOLEAN'}})
+                       url_hy:'VARCHAR', url_ru:'VARCHAR', url_en:'VARCHAR', not_in_year_listing:'BOOLEAN'}})
     """)
     con.execute(f"""
         CREATE TEMP TABLE _items AS
         SELECT * FROM read_json({jl('items.jsonl')}, format='newline_delimited',
              columns={{pub_id:'INTEGER', item_no:'INTEGER', label_hy:'VARCHAR', label_ru:'VARCHAR',
-                       label_en:'VARCHAR'}})
+                       label_en:'VARCHAR', section_code:'VARCHAR'}})
     """)
     con.execute(f"""
         CREATE TEMP TABLE _res AS
@@ -140,8 +141,11 @@ def _load_catalog(con: duckdb.DuckDBPyConnection, cat: Path) -> None:
                sc AS section_code,
                CASE WHEN sc IS NULL THEN NULL ELSE len(string_split(sc, '.')) END AS depth
         FROM (
-            SELECT *, nullif(regexp_extract(coalesce(nullif(label_ru, ''), label_hy, label_en),
-                                            '^\\s*(\\d+(\\.\\d+)*)\\.?\\s', 1), '') AS sc
+            -- census volumes carry the number of the table ("Աղյուսակ 5.2-1 ...") in the catalog
+            SELECT * EXCLUDE (section_code),
+                   coalesce(nullif(section_code, ''),
+                            nullif(regexp_extract(coalesce(nullif(label_ru, ''), label_hy, label_en),
+                                                  '^\\s*(\\d+(\\.\\d+)*)\\.?\\s', 1), '')) AS sc
             FROM _items)
         ORDER BY pub_id, item_no
     """)
@@ -161,9 +165,9 @@ def _load_catalog(con: duckdb.DuckDBPyConnection, cat: Path) -> None:
                ps.period_type, ps.period_start, ps.period_end, ps.period_label, p.type_id,
                coalesce(p.title_hy, p.page_title_hy), coalesce(p.title_ru, p.page_title_ru),
                coalesce(p.title_en, p.page_title_en),
-               'https://armstat.am/am/?nid=82&id=' || p.pub_id,
-               'https://armstat.am/ru/?nid=82&id=' || p.pub_id,
-               'https://armstat.am/en/?nid=82&id=' || p.pub_id,
+               coalesce(p.url_hy, 'https://armstat.am/am/?nid=82&id=' || p.pub_id),
+               coalesce(p.url_ru, 'https://armstat.am/ru/?nid=82&id=' || p.pub_id),
+               coalesce(p.url_en, 'https://armstat.am/en/?nid=82&id=' || p.pub_id),
                NOT coalesce(p.not_in_year_listing, false),
                (SELECT count(*) FROM _items i WHERE i.pub_id = p.pub_id),
                (SELECT count(*) FROM _res r WHERE r.pub_id = p.pub_id),
