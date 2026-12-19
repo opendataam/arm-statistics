@@ -32,7 +32,6 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
 
-from ..extract.numbers import parse_number
 from ..territories import AREA_NAMES, TerritoryIndex, area_of, parse_label
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
 from .bulletin import repair_armscii, split_bilingual
@@ -165,7 +164,6 @@ _ETHNICITY_GROUPS = (
 _ETH_TOTAL_RE = re.compile(r"ընդամենը|\btotal\b|всего")
 _AGE_FROM_ZERO_RE = re.compile(r"(?<![\d-])0\s*-\s*[49](?!\d)")  # an age group "0 - 9": the whole population
 _LETTER_HYPHEN_RE = re.compile(r"(?<=[^\W\d_])[-\u00ad]\s*(?=[^\W\d_])")
-_COMMA_THOUSANDS_RE = re.compile(r"\d{1,3}(?:,\d{3})+")
 _LABEL_TAIL_RE = re.compile(r"[\s\d*.,:;()\[\]/]+$")
 # series whose tables are searched for the population by ethnicity (population_census_marz: the
 # volumes of the marzes and Yerevan from the census section of the site); the SQL filter keeps the
@@ -246,14 +244,10 @@ def ethnicity_group(label: str | None) -> tuple[str, str] | None:
     return None
 
 
-def parse_count(cell: dict, comma_thousands: bool) -> float | None:
-    """A count of persons from a cell: "2 932 731", "3,018,854" (with ``comma_thousands``)."""
-    text = (cell.get("text") or "").strip()
-    if comma_thousands and _COMMA_THOUSANDS_RE.fullmatch(text):
-        return float(text.replace(",", ""))
+def parse_count(cell: dict) -> float | None:
+    """A count of persons from a cell: its number when whole and not negative. The extraction reads
+    "2 932 731" and the comma thousand separators of "3,018,854" and "387,501" (2011 volume)."""
     v = cell.get("number")
-    if v is None:
-        v = parse_number(text)
     return v if v is not None and float(v).is_integer() and v >= 0 else None
 
 
@@ -369,14 +363,14 @@ class PopulationCensusBuilder(TerritorialBuilder):
         return found.pop() if len(found) == 1 else "AM"
 
     @staticmethod
-    def _first_col_is_sum(grid: dict, data_cols: list[int], comma: bool, first: int) -> bool:
+    def _first_col_is_sum(grid: dict, data_cols: list[int], first: int) -> bool:
         """True when, in the rows with a value in every data column, the first column is the sum of
         the others (the total of a table whose header went into its title)."""
         if len(data_cols) < 3:
             return False
         checked = 0
         for r in sorted({r for r, _c in grid if r >= first}):
-            vals = [parse_count(grid[(r, c)], comma) if (r, c) in grid else None for c in data_cols]
+            vals = [parse_count(grid[(r, c)]) if (r, c) in grid else None for c in data_cols]
             if any(v is None for v in vals):
                 continue
             if abs(vals[0] - sum(vals[1:])) > 1:
@@ -390,11 +384,7 @@ class PopulationCensusBuilder(TerritorialBuilder):
         if not cells:
             return
         grid = {(c["row"], c["col"]): c for c in cells}
-        texts = [c.get("text") or "" for c in cells if c["col"] > 0]
-        # "387,501" is 387 501 when no number of the table has a decimal comma ("38,9")
-        comma = (any(_COMMA_THOUSANDS_RE.fullmatch(x.strip()) for x in texts)
-                 and not any(re.fullmatch(r"\d+,(?:\d{1,2}|\d{4,})", x.strip()) for x in texts))
-        numeric_rows = Counter(r for (r, col), c in grid.items() if col > 0 and parse_count(c, comma) is not None)
+        numeric_rows = Counter(r for (r, col), c in grid.items() if col > 0 and parse_count(c) is not None)
         data_rows = [r for r, n in numeric_rows.items() if n >= 2]
         if not data_rows:
             return
@@ -409,7 +399,7 @@ class PopulationCensusBuilder(TerritorialBuilder):
                 if cc not in header or r > header[cc][0]:
                     header[cc] = (r, c["text"], col, span)
         data_cols = sorted({col for (r, col), c in grid.items() if r >= first and col > 0
-                            and parse_count(c, comma) is not None})
+                            and parse_count(c) is not None})
         # a lowest header spanning several columns names the first one only ("Հայեր" over the
         # columns of all ethnicities when the extraction lost the other headers)
         col_label = {col: h[1] if h[3] == 1 or h[2] == col else ""
@@ -436,7 +426,7 @@ class PopulationCensusBuilder(TerritorialBuilder):
 
         def obs(r: int, col: int, dims: dict) -> Obs | None:
             c = grid.get((r, col))
-            v = parse_count(c, comma) if c else None
+            v = parse_count(c) if c else None
             if v is None:
                 return None
             return Obs("population_by_ethnicity", dims, "date", d, d, v, src[0], src[1], src[2], r, col, c.get("text"))
@@ -454,7 +444,7 @@ class PopulationCensusBuilder(TerritorialBuilder):
                 # lost "Ընդամենը": the first column is the total when it is the sum of the age groups
                 heads = [h[1] for h in header.values()] + [t["title"] or ""]
                 whole = any(_AGE_FROM_ZERO_RE.search(lbl) for lbl in heads)
-                if not totals and whole and self._first_col_is_sum(grid, data_cols, comma, first):
+                if not totals and whole and self._first_col_is_sum(grid, data_cols, first):
                     totals = data_cols[:1]
                     self.count("ethnicity_total_column_by_sum")
                 if not (totals and whole):

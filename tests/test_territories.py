@@ -7,6 +7,7 @@ import duckdb
 import pytest
 
 from armstat.config import SQL_DIR, Paths, get_paths
+from armstat.extract.grid import Grid, apply_comma_thousands, make_cell
 from armstat.series.build import Dimension, Indicator, Obs, SeriesBuilder, _create_series_view, _write
 from armstat.series.phrases import find_periods
 from armstat.series.territorial import (
@@ -271,24 +272,23 @@ def test_ethnicity_groups_and_counts():
     assert ethnicity_group("Ք ա ղ ա ք U r b a n Город") == ("area", "urban")
     assert ethnicity_group("Գ յ ու ղ") == ("area", "rural")
     assert ethnicity_group("Հայ") is None
-    assert parse_count({"text": "3,018,854", "number": None}, True) == 3018854
-    assert parse_count({"text": "387,501", "number": 387.501}, True) == 387501
-    assert parse_count({"text": "387,501", "number": 387.501}, False) is None  # not a count
-    assert parse_count({"text": "2 932 731", "number": 2932731.0}, False) == 2932731
-    assert parse_count({"text": "...", "number": None}, False) is None
+    assert parse_count({"text": "3,018,854", "number": 3018854.0}) == 3018854
+    assert parse_count({"text": "2 932 731", "number": 2932731.0}) == 2932731
+    assert parse_count({"text": "38,9", "number": 38.9}) is None  # not a count
+    assert parse_count({"text": "...", "number": None}) is None
 
 
 def _grid(rows: list[list], spans: dict | None = None) -> list[dict]:
-    """Cells of a table given as rows of texts (None: no cell); spans: {(row, col): col_span}."""
-    out = []
+    """Cells of a table given as rows of texts (None: no cell), with the numbers the extraction
+    stores ("3,018,854" and "387,501" as thousands); spans: {(row, col): col_span}."""
+    g = Grid(source="pdf")
     for r, row in enumerate(rows):
         for c, text in enumerate(row):
-            if text is None:
-                continue
-            num = float(text.replace(" ", "")) if text.replace(" ", "").isdigit() else None
-            out.append({"row": r, "col": c, "row_span": 1, "col_span": (spans or {}).get((r, c), 1),
-                        "text": text, "number": num})
-    return out
+            if text is not None:
+                g.cells.append(make_cell(r, c, text, text, col_span=(spans or {}).get((r, c), 1)))
+    apply_comma_thousands(g)
+    return [{"row": c.row, "col": c.col, "row_span": c.row_span, "col_span": c.col_span, "text": c.text,
+             "number": c.number} for c in g.cells]
 
 
 def _eth_table(**kw) -> dict:
