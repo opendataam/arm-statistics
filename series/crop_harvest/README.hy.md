@@ -1,13 +1,13 @@
 # Գյուղատնտեսական մշակաբույսերի ցանքատարածությունները, համախառն բերքը և միջին բերքատվությունը (`crop_harvest`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:57:17+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:11:11+00:00
 
 Մասնագրում և նշումներ՝ [`series/crop_harvest/`](.)։ Բազա՝ `data/series/crop_harvest.duckdb`։
 
 **Ինչպես է կառուցված բազան։** Շարքը կառուցված է տեղեկագրերի ունիվերսալ կառուցիչով
 (`src/armstat/series/bulletin.py`), նույնով, ինչ *Սոցիալ-տնտեսական վիճակը* ամսական տեղեկագիրը.
 չափումները (`section`, `table`, `item`, `variable`, `unit`), ցուցանիշները (`value`, `pct_yoy`,
-`pct_prev`, `pct_dec`, `pct_ref`, `share`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
+`pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
 աղյուսակի համադրումը տարբեր թողարկումներում նկարագրված են
 [`series/sv/README.hy.md`](../sv/README.hy.md)-ում։ Տարբերությունները `sv`-ից.
 
@@ -48,12 +48,14 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | annual | section, table, item, variable, unit | 9,939 | 63,581 | 2004-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | annual | section, table, item, variable, unit | 9,264 | 63,581 | 2004-01 – 2025-12 |
 
 ## Չափումներ
 
@@ -62,9 +64,9 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `item` | Աղյուսակի տող | 488 |
 | `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 83 |
+| `table` | Աղյուսակ | 81 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 117 |
+| `variable` | Սյունակի փոփոխական | 108 |
 
 Օգտագործված թողարկումներ: 21 (2006-04-13 – 2026-03-30)
 
@@ -72,15 +74,16 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 83 |
-| collisions_column_position | 1181 |
-| collisions_full_text | 1181 |
+| clusters_pass1 | 81 |
+| collisions_column_position | 1239 |
+| collisions_full_text | 1239 |
 | obs_value | 63581 |
 | ru_table_none | 776 |
-| table_clusters | 83 |
+| table_clusters | 81 |
 | tables | 776 |
+| tables_continued_header_carried | 16 |
 | tables_mixed_script | 80 |
 | territory_links | 207 |
-| unit_merged_scale | 172 |
-| unit_not_merged | 43 |
+| unit_merged_scale | 171 |
+| unit_not_merged | 31 |
 

@@ -1,13 +1,13 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (2-նիշ), ըստ մարզերի (`ind_nace2_marz`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:35:10+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T13:54:53+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_nace2_marz/`](.)։ Բազա՝ `data/series/ind_nace2_marz.duckdb`։
 
 **Ինչպես է կառուցված բազան։** Շարքը կառուցված է տեղեկագրերի ունիվերսալ կառուցիչով
 (`src/armstat/series/bulletin.py`), նույնով, ինչ *Սոցիալ-տնտեսական վիճակը* ամսական տեղեկագիրը.
 չափումները (`section`, `table`, `item`, `variable`, `unit`), ցուցանիշները (`value`, `pct_yoy`,
-`pct_prev`, `pct_dec`, `pct_ref`, `share`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
+`pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
 աղյուսակի համադրումը տարբեր թողարկումներում նկարագրված են
 [`series/sv/README.hy.md`](../sv/README.hy.md)-ում։ Տարբերությունները `sv`-ից.
 
@@ -48,40 +48,45 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | semiannual | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | semiannual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | semiannual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | semiannual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | semiannual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | semiannual | section, table, item, variable, unit | 386 | 1,488 | 2022-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | semiannual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | semiannual | section, table, item, variable, unit | 149,701 | 488,074 | 2002-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | semiannual | section, table, item, variable, unit | 133,851 | 465,263 | 2001-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 4,264 |
+| `item` | Աղյուսակի տող | 4,391 |
 | `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 375 |
+| `table` | Աղյուսակ | 408 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 32 |
+| `variable` | Սյունակի փոփոխական | 29 |
 
-Օգտագործված թողարկումներ: 95 (2002-04-30 – 2026-11-05)
+Օգտագործված թողարկումներ: 97 (2002-04-30 – 2026-11-05)
 
 ## Կառուցման վիճակագրություն
 
 | key | value |
 |---|---|
-| clusters_pass1 | 388 |
-| clusters_stitched | 13 |
-| collisions_column_position | 77565 |
-| collisions_full_text | 77565 |
+| clusters_pass1 | 466 |
+| clusters_stitched | 44 |
+| collisions_column_position | 79002 |
+| collisions_full_text | 79002 |
 | obs_pct_yoy | 1488 |
-| obs_value | 498123 |
-| ru_table_none | 6799 |
+| obs_value | 511381 |
+| ru_table_none | 6479 |
+| skipped_after_issue_period | 2657 |
 | skipped_implausible_year | 24 |
-| table_clusters | 375 |
-| tables | 8267 |
+| table_clusters | 422 |
+| tables | 8679 |
+| tables_continued_header_carried | 1484 |
+| tables_continued_without_header | 238 |
 | tables_mixed_script | 0 |
-| tables_under_territory_heading | 8259 |
+| tables_under_territory_heading | 8671 |
 

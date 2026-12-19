@@ -1,13 +1,13 @@
 # Основные показатели промышленных организаций по видам деятельности (5 знаков) (`ind_nace5`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:40:33+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T13:58:09+00:00
 
 Спецификация и примечания: [`series/ind_nace5/`](.). База: `data/series/ind_nace5.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,23 +45,25 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,442 | 2,156 | 2010-12 – 2026-09 |
+| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,041 | 2,156 | 2009-01 – 2026-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 1,174 | 13,545 | 2022-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 142,823 | 537,176 | 2002-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 107,310 | 487,718 | 2001-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 30,138 |
+| `item` | Строка таблицы | 30,377 |
 | `reference` | Период сравнения | 18 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 544 |
+| `table` | Таблица | 548 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 42 |
+| `variable` | Показатель столбца | 34 |
 
 Использовано выпусков: 64 (2002-07-31 – 2026-11-05)
 
@@ -69,17 +71,21 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 849 |
-| clusters_stitched | 136 |
-| collisions_column_position | 1962 |
-| collisions_full_text | 1962 |
+| clusters_pass1 | 776 |
+| clusters_stitched | 137 |
+| collisions_column_position | 1867 |
+| collisions_full_text | 1867 |
 | obs_pct_ref | 2255 |
 | obs_pct_yoy | 13545 |
-| obs_value | 601406 |
-| ru_table_none | 4233 |
-| skipped_after_issue_period | 147 |
-| skipped_implausible_year | 12 |
-| table_clusters | 713 |
+| obs_value | 611724 |
+| ru_table_none | 4313 |
+| table_clusters | 639 |
 | tables | 4404 |
+| tables_continued_header_by_position | 165 |
+| tables_continued_header_carried | 3858 |
+| tables_continued_without_header | 1 |
 | tables_mixed_script | 112 |
+| unit_merged_overlap | 11 |
+| unit_merged_scale | 1 |
+| unit_not_merged | 18 |
 

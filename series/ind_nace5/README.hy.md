@@ -1,13 +1,13 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (5-նիշ) (`ind_nace5`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:40:33+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T13:58:09+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_nace5/`](.)։ Բազա՝ `data/series/ind_nace5.duckdb`։
 
 **Ինչպես է կառուցված բազան։** Շարքը կառուցված է տեղեկագրերի ունիվերսալ կառուցիչով
 (`src/armstat/series/bulletin.py`), նույնով, ինչ *Սոցիալ-տնտեսական վիճակը* ամսական տեղեկագիրը.
 չափումները (`section`, `table`, `item`, `variable`, `unit`), ցուցանիշները (`value`, `pct_yoy`,
-`pct_prev`, `pct_dec`, `pct_ref`, `share`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
+`pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
 աղյուսակի համադրումը տարբեր թողարկումներում նկարագրված են
 [`series/sv/README.hy.md`](../sv/README.hy.md)-ում։ Տարբերությունները `sv`-ից.
 
@@ -48,23 +48,25 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,442 | 2,156 | 2010-12 – 2026-09 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,041 | 2,156 | 2009-01 – 2026-09 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 1,174 | 13,545 | 2022-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 142,823 | 537,176 | 2002-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 107,310 | 487,718 | 2001-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 30,138 |
+| `item` | Աղյուսակի տող | 30,377 |
 | `reference` | Համեմատության ժամանակաշրջան | 18 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 544 |
+| `table` | Աղյուսակ | 548 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 42 |
+| `variable` | Սյունակի փոփոխական | 34 |
 
 Օգտագործված թողարկումներ: 64 (2002-07-31 – 2026-11-05)
 
@@ -72,17 +74,21 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 849 |
-| clusters_stitched | 136 |
-| collisions_column_position | 1962 |
-| collisions_full_text | 1962 |
+| clusters_pass1 | 776 |
+| clusters_stitched | 137 |
+| collisions_column_position | 1867 |
+| collisions_full_text | 1867 |
 | obs_pct_ref | 2255 |
 | obs_pct_yoy | 13545 |
-| obs_value | 601406 |
-| ru_table_none | 4233 |
-| skipped_after_issue_period | 147 |
-| skipped_implausible_year | 12 |
-| table_clusters | 713 |
+| obs_value | 611724 |
+| ru_table_none | 4313 |
+| table_clusters | 639 |
 | tables | 4404 |
+| tables_continued_header_by_position | 165 |
+| tables_continued_header_carried | 3858 |
+| tables_continued_without_header | 1 |
 | tables_mixed_script | 112 |
+| unit_merged_overlap | 11 |
+| unit_merged_scale | 1 |
+| unit_not_merged | 18 |
 

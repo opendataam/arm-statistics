@@ -1,13 +1,13 @@
 # Строительство в Республике Армения (`construction`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:50:00+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:05:19+00:00
 
 Спецификация и примечания: [`series/construction/`](.). База: `data/series/construction.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,23 +45,25 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
+| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 49 | 49 | 1999-01 – 2018-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 489 | 1,926 | 2006-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 545 | 726 | 1999-12 – 2010-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 19,588 | 76,435 | 1990-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 19,331 | 76,382 | 1990-01 – 2025-12 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
 | `item` | Строка таблицы | 3,666 |
-| `reference` | Период сравнения | 2 |
+| `reference` | Период сравнения | 3 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 374 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 196 |
+| `variable` | Показатель столбца | 191 |
 
 Использовано выпусков: 79 (2001-03-02 – 2026-02-05)
 
@@ -71,21 +73,21 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 |---|---|
 | clusters_pass1 | 401 |
 | clusters_stitched | 27 |
-| collisions_column_position | 582 |
-| collisions_full_text | 597 |
+| collisions_column_position | 592 |
+| collisions_full_text | 607 |
 | collisions_row_position | 1 |
-| obs_pct_ref | 44 |
+| obs_pct_ref | 49 |
 | obs_pct_yoy | 1956 |
 | obs_share | 726 |
-| obs_value | 79517 |
+| obs_value | 79512 |
 | ru_table_none | 1180 |
 | share_from_structure | 713 |
 | skipped_after_issue_period | 38 |
 | table_clusters | 374 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
-| territory_links | 166 |
+| territory_links | 172 |
 | unit_merged_overlap | 5 |
-| unit_merged_scale | 326 |
-| unit_not_merged | 563 |
+| unit_merged_scale | 328 |
+| unit_not_merged | 562 |
 

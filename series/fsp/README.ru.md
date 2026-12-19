@@ -1,13 +1,13 @@
 # Продовольственная безопасность и бедность (`fsp`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:47:46+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:03:48+00:00
 
 Спецификация и примечания: [`series/fsp/`](.). База: `data/series/fsp.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,23 +45,25 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 40 | 225 | 1998-01 – 2025-12 |
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
+| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 36 | 325 | 1998-01 – 2026-06 |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,370 | 1,596 | 2001-01 – 2022-03 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 84 | 389 | 1996-01 – 2025-12 |
-| `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 319 | 1,151 | 2001-01 – 2024-12 |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 36,896 | 293,574 | 1994-01 – 2026-06 |
+| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,372 | 1,574 | 2000-01 – 2022-03 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 67 | 568 | 1996-01 – 2026-06 |
+| `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 382 | 1,214 | 2001-01 – 2024-12 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 39,171 | 329,230 | 1994-01 – 2026-06 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 1,762 |
-| `reference` | Период сравнения | 22 |
+| `item` | Строка таблицы | 1,839 |
+| `reference` | Период сравнения | 23 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 302 |
+| `table` | Таблица | 299 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 1,563 |
+| `variable` | Показатель столбца | 1,619 |
 
 Использовано выпусков: 94 (2002-03-14 – 2026-08-25)
 
@@ -69,26 +71,26 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 379 |
-| clusters_stitched | 56 |
-| collisions_column_position | 5715 |
-| collisions_full_text | 5715 |
+| clusters_pass1 | 350 |
+| clusters_stitched | 50 |
+| collisions_column_position | 7553 |
+| collisions_full_text | 7553 |
 | collisions_row_position | 2 |
-| obs_pct_dec | 575 |
-| obs_pct_ref | 2340 |
-| obs_pct_yoy | 1085 |
-| obs_share | 5363 |
-| obs_value | 611716 |
-| ru_table_none | 7661 |
+| obs_pct_dec | 679 |
+| obs_pct_ref | 2366 |
+| obs_pct_yoy | 1269 |
+| obs_share | 5426 |
+| obs_value | 649885 |
+| ru_table_none | 7730 |
 | share_from_structure | 4630 |
-| skipped_after_issue_period | 30395 |
-| skipped_implausible_year | 8 |
-| skipped_unknown_reference | 2314 |
-| table_clusters | 323 |
-| tables | 7718 |
-| tables_mixed_script | 7096 |
-| territory_links | 77 |
-| unit_merged_overlap | 467 |
-| unit_merged_scale | 1083 |
-| unit_not_merged | 365 |
+| skipped_after_issue_period | 458 |
+| skipped_unknown_reference | 2508 |
+| table_clusters | 300 |
+| tables | 7732 |
+| tables_continued_header_carried | 22 |
+| tables_mixed_script | 7103 |
+| territory_links | 78 |
+| unit_merged_overlap | 442 |
+| unit_merged_scale | 1123 |
+| unit_not_merged | 428 |
 

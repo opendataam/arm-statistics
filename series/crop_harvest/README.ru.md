@@ -1,13 +1,13 @@
 # Посевные площади, валовой сбор и средняя урожайность сельскохозяйственных культур (`crop_harvest`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:57:17+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:11:11+00:00
 
 Спецификация и примечания: [`series/crop_harvest/`](.). База: `data/series/crop_harvest.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,12 +45,14 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Удельный вес в итоге, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 9,939 | 63,581 | 2004-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 9,264 | 63,581 | 2004-01 – 2025-12 |
 
 ## Измерения
 
@@ -59,9 +61,9 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `item` | Строка таблицы | 488 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 83 |
+| `table` | Таблица | 81 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 117 |
+| `variable` | Показатель столбца | 108 |
 
 Использовано выпусков: 21 (2006-04-13 – 2026-03-30)
 
@@ -69,15 +71,16 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 83 |
-| collisions_column_position | 1181 |
-| collisions_full_text | 1181 |
+| clusters_pass1 | 81 |
+| collisions_column_position | 1239 |
+| collisions_full_text | 1239 |
 | obs_value | 63581 |
 | ru_table_none | 776 |
-| table_clusters | 83 |
+| table_clusters | 81 |
 | tables | 776 |
+| tables_continued_header_carried | 16 |
 | tables_mixed_script | 80 |
 | territory_links | 207 |
-| unit_merged_scale | 172 |
-| unit_not_merged | 43 |
+| unit_merged_scale | 171 |
+| unit_not_merged | 31 |
 

@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության մարդահամարի արդյունքները (`population_census`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-18T17:53:21+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:11:46+00:00
 
 Մասնագրում և նշումներ՝ [`series/population_census/`](.)։ Բազա՝ `data/series/population_census.duckdb`։
 
@@ -54,7 +54,7 @@ Excel-ը՝ Word-ից առաջ)։
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
-| `population_by_ethnicity` | Մշտական բնակչությունն ըստ ազգության | persons | irregular | territory, area, sex, ethnicity | 256 | 420 | 2001-10 – 2022-10 |
+| `population_by_ethnicity` | Մշտական բնակչությունն ըստ ազգության | persons | irregular | territory, area, sex, ethnicity | 672 | 1,061 | 2001-10 – 2022-10 |
 | `population_permanent` | Մշտական բնակչության թվաքանակ | persons | irregular | territory, area, sex | 699 | 2,097 | 2001-10 – 2022-10 |
 | `population_present` | Առկա բնակչության թվաքանակ | persons | irregular | territory, area, sex | 699 | 2,097 | 2001-10 – 2022-10 |
 
@@ -67,20 +67,22 @@ Excel-ը՝ Word-ից առաջ)։
 | `sex` | Սեռ | 3 |
 | `territory` | Տարածք | 142 |
 
-Օգտագործված թողարկումներ: 5 (2004-04-30 – 2024-12-17)
+Օգտագործված թողարկումներ: 33 (2004-04-30 – 2024-12-17)
 
 ## Կառուցման վիճակագրություն
 
 | key | value |
 |---|---|
-| ethnicity_rows_not_territory | 150 |
+| ethnicity_rows_not_territory | 235 |
 | ethnicity_rows_unknown | 2 |
-| ethnicity_tables | 20 |
-| ethnicity_tables_not_whole_population | 27 |
-| ethnicity_tables_unclear | 101 |
-| ethnicity_tables_without_territories | 19 |
+| ethnicity_tables | 57 |
+| ethnicity_tables_not_whole_population | 156 |
+| ethnicity_tables_unclear | 166 |
+| ethnicity_tables_without_territories | 23 |
+| ethnicity_total_column_by_sum | 4 |
 | obs | 4194 |
-| obs_population_by_ethnicity | 444 |
+| obs_population_by_ethnicity | 1198 |
+| rows_area_without_parent | 6 |
 | rows_not_territory | 2 |
 | tables | 2 |
 | territory_links | 142 |

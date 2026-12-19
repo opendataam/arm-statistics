@@ -1,13 +1,13 @@
 # Արդյունաբերական կազմակերպություններում հիմնական արտադրատեսակների թողարկումը (բնեղեն արտահայտությամբ) (`ind_commodities`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:29:11+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T13:50:37+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_commodities/`](.)։ Բազա՝ `data/series/ind_commodities.duckdb`։
 
 **Ինչպես է կառուցված բազան։** Շարքը կառուցված է տեղեկագրերի ունիվերսալ կառուցիչով
 (`src/armstat/series/bulletin.py`), նույնով, ինչ *Սոցիալ-տնտեսական վիճակը* ամսական տեղեկագիրը.
 չափումները (`section`, `table`, `item`, `variable`, `unit`), ցուցանիշները (`value`, `pct_yoy`,
-`pct_prev`, `pct_dec`, `pct_ref`, `share`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
+`pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
 աղյուսակի համադրումը տարբեր թողարկումներում նկարագրված են
 [`series/sv/README.hy.md`](../sv/README.hy.md)-ում։ Տարբերությունները `sv`-ից.
 
@@ -48,12 +48,14 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,171 | 4,599 | 2004-01 – 2025-09 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 1,792 | 14,213 | 2002-01 – 2025-12 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 40 | 815 | 2002-01 – 2025-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 7,775 | 112,181 | 2002-01 – 2026-09 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,318 | 4,169 | 2004-01 – 2026-09 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 3,260 | 32,098 | 2002-01 – 2025-12 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 25 | 504 | 2001-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 5,668 | 85,419 | 2001-01 – 2026-09 |
 
 ## Չափումներ
 
@@ -64,7 +66,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `section` | Տեղեկագրի բաժին | 1 |
 | `table` | Աղյուսակ | 11 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 39 |
+| `variable` | Սյունակի փոփոխական | 29 |
 
 Օգտագործված թողարկումներ: 281 (2002-02-28 – 2026-11-05)
 
@@ -72,19 +74,22 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 22 |
-| clusters_stitched | 10 |
-| collisions_column_position | 245 |
-| collisions_full_text | 245 |
-| obs_pct_ref | 4599 |
-| obs_pct_yoy | 14213 |
-| obs_share | 815 |
-| obs_value | 112185 |
+| clusters_pass1 | 20 |
+| clusters_stitched | 8 |
+| collisions_column_position | 117 |
+| collisions_full_text | 117 |
+| obs_pct_ref | 4169 |
+| obs_pct_yoy | 32098 |
+| obs_share | 604 |
+| obs_value | 94952 |
 | ru_table_none | 679 |
-| skipped_after_issue_period | 1001 |
+| skipped_after_issue_period | 990 |
 | table_clusters | 12 |
 | tables | 680 |
+| tables_continued_header_carried | 398 |
+| tables_continued_without_header | 3 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 82 |
-| unit_not_merged | 34 |
+| unit_merged_overlap | 7 |
+| unit_merged_scale | 27 |
+| unit_not_merged | 13 |
 

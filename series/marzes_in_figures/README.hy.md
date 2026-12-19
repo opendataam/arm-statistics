@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության մարզերը և Երևան քաղաքը թվերով (`marzes_in_figures`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-17T06:36:34+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:10:17+00:00
 
 Մասնագրում և նշումներ՝ [`series/marzes_in_figures/`](.)։ Բազա՝ `data/series/marzes_in_figures.duckdb`։
 
@@ -59,7 +59,7 @@ Excel-ը՝ Word-ից առաջ)։
 | `gas_network_new_km` | Գործարկված գազի փողոցային ցանց, կմ | km | annual | territory, area | 59 | 501 | 2007-01 – 2024-12 |
 | `gasified_dwellings` | Գազաֆիկացված բնակարանների և բնակելի տների քանակը տարեվերջին | units | annual | territory, area | 59 | 604 | 2008-12 – 2024-12 |
 | `gasified_dwellings_new` | Տարվա ընթացքում գազաֆիկացված բնակարաններ և բնակելի տներ | units | annual | territory, area | 59 | 600 | 2008-01 – 2024-12 |
-| `population_permanent` | Մշտական բնակչության թվաքանակ | persons | annual | territory, area | 60 | 1,197 | 2006-01 – 2025-01 |
+| `population_permanent` | Մշտական բնակչության թվաքանակ | persons | annual | territory, area | 60 | 1,199 | 2006-01 – 2025-01 |
 
 ## Չափումներ
 
@@ -74,17 +74,16 @@ Excel-ը՝ Word-ից առաջ)։
 
 | key | value |
 |---|---|
-| columns_month_or_quarter | 953 |
-| columns_subject_by_block | 7 |
+| columns_month_or_quarter | 958 |
 | obs_apartment_price_m2 | 3530 |
 | obs_gas_network_km | 644 |
 | obs_gas_network_new_km | 529 |
 | obs_gasified_dwellings | 644 |
 | obs_gasified_dwellings_new | 640 |
-| obs_population_permanent | 4007 |
-| rows_not_territory | 427 |
-| tables_mostly_not_territories | 5 |
-| tables_read | 6461 |
-| tables_without_columns | 6296 |
+| obs_population_permanent | 4017 |
+| rows_not_territory | 257 |
+| tables_mostly_not_territories | 3 |
+| tables_read | 6460 |
+| tables_without_columns | 6295 |
 | territory_links | 71 |
 

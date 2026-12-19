@@ -1,6 +1,6 @@
 # Итоги переписи населения Республики Армения (`population_census`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-18T17:53:21+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:11:46+00:00
 
 Спецификация и примечания: [`series/population_census/`](.). База: `data/series/population_census.duckdb`.
 
@@ -51,7 +51,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `population_by_ethnicity` | Постоянное население по национальности | persons | irregular | territory, area, sex, ethnicity | 256 | 420 | 2001-10 – 2022-10 |
+| `population_by_ethnicity` | Постоянное население по национальности | persons | irregular | territory, area, sex, ethnicity | 672 | 1,061 | 2001-10 – 2022-10 |
 | `population_permanent` | Численность постоянного населения | persons | irregular | territory, area, sex | 699 | 2,097 | 2001-10 – 2022-10 |
 | `population_present` | Численность наличного населения | persons | irregular | territory, area, sex | 699 | 2,097 | 2001-10 – 2022-10 |
 
@@ -64,20 +64,22 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `sex` | Пол | 3 |
 | `territory` | Территория | 142 |
 
-Использовано выпусков: 5 (2004-04-30 – 2024-12-17)
+Использовано выпусков: 33 (2004-04-30 – 2024-12-17)
 
 ## Статистика сборки
 
 | key | value |
 |---|---|
-| ethnicity_rows_not_territory | 150 |
+| ethnicity_rows_not_territory | 235 |
 | ethnicity_rows_unknown | 2 |
-| ethnicity_tables | 20 |
-| ethnicity_tables_not_whole_population | 27 |
-| ethnicity_tables_unclear | 101 |
-| ethnicity_tables_without_territories | 19 |
+| ethnicity_tables | 57 |
+| ethnicity_tables_not_whole_population | 156 |
+| ethnicity_tables_unclear | 166 |
+| ethnicity_tables_without_territories | 23 |
+| ethnicity_total_column_by_sum | 4 |
 | obs | 4194 |
-| obs_population_by_ethnicity | 444 |
+| obs_population_by_ethnicity | 1198 |
+| rows_area_without_parent | 6 |
 | rows_not_territory | 2 |
 | tables | 2 |
 | territory_links | 142 |

@@ -1,13 +1,13 @@
 # Наличие и исправность сельскохозяйственной техники (`agri_machinery`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:56:38+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:10:47+00:00
 
 Спецификация и примечания: [`series/agri_machinery/`](.). База: `data/series/agri_machinery.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,23 +45,25 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Удельный вес в итоге, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 1,924 | 5,870 | 2006-01 – 2018-01 |
+| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 1,906 | 5,870 | 2006-01 – 2018-01 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 277 |
+| `item` | Строка таблицы | 268 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 21 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 8 |
+| `variable` | Показатель столбца | 5 |
 
 Использовано выпусков: 13 (2006-02-01 – 2018-02-12)
 
@@ -75,5 +77,5 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | table_clusters | 21 |
 | tables | 122 |
 | tables_mixed_script | 1 |
-| territory_links | 130 |
+| territory_links | 132 |
 

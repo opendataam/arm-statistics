@@ -1,13 +1,13 @@
 # Պարենային անվտանգություն և աղքատություն (`fsp`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:47:46+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:03:48+00:00
 
 Մասնագրում և նշումներ՝ [`series/fsp/`](.)։ Բազա՝ `data/series/fsp.duckdb`։
 
 **Ինչպես է կառուցված բազան։** Շարքը կառուցված է տեղեկագրերի ունիվերսալ կառուցիչով
 (`src/armstat/series/bulletin.py`), նույնով, ինչ *Սոցիալ-տնտեսական վիճակը* ամսական տեղեկագիրը.
 չափումները (`section`, `table`, `item`, `variable`, `unit`), ցուցանիշները (`value`, `pct_yoy`,
-`pct_prev`, `pct_dec`, `pct_ref`, `share`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
+`pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
 աղյուսակի համադրումը տարբեր թողարկումներում նկարագրված են
 [`series/sv/README.hy.md`](../sv/README.hy.md)-ում։ Տարբերությունները `sv`-ից.
 
@@ -48,23 +48,25 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
-| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 40 | 225 | 1998-01 – 2025-12 |
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
+| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 36 | 325 | 1998-01 – 2026-06 |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,370 | 1,596 | 2001-01 – 2022-03 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 84 | 389 | 1996-01 – 2025-12 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 319 | 1,151 | 2001-01 – 2024-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 36,896 | 293,574 | 1994-01 – 2026-06 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,372 | 1,574 | 2000-01 – 2022-03 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 67 | 568 | 1996-01 – 2026-06 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 382 | 1,214 | 2001-01 – 2024-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 39,171 | 329,230 | 1994-01 – 2026-06 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 1,762 |
-| `reference` | Համեմատության ժամանակաշրջան | 22 |
+| `item` | Աղյուսակի տող | 1,839 |
+| `reference` | Համեմատության ժամանակաշրջան | 23 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 302 |
+| `table` | Աղյուսակ | 299 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 1,563 |
+| `variable` | Սյունակի փոփոխական | 1,619 |
 
 Օգտագործված թողարկումներ: 94 (2002-03-14 – 2026-08-25)
 
@@ -72,26 +74,26 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 379 |
-| clusters_stitched | 56 |
-| collisions_column_position | 5715 |
-| collisions_full_text | 5715 |
+| clusters_pass1 | 350 |
+| clusters_stitched | 50 |
+| collisions_column_position | 7553 |
+| collisions_full_text | 7553 |
 | collisions_row_position | 2 |
-| obs_pct_dec | 575 |
-| obs_pct_ref | 2340 |
-| obs_pct_yoy | 1085 |
-| obs_share | 5363 |
-| obs_value | 611716 |
-| ru_table_none | 7661 |
+| obs_pct_dec | 679 |
+| obs_pct_ref | 2366 |
+| obs_pct_yoy | 1269 |
+| obs_share | 5426 |
+| obs_value | 649885 |
+| ru_table_none | 7730 |
 | share_from_structure | 4630 |
-| skipped_after_issue_period | 30395 |
-| skipped_implausible_year | 8 |
-| skipped_unknown_reference | 2314 |
-| table_clusters | 323 |
-| tables | 7718 |
-| tables_mixed_script | 7096 |
-| territory_links | 77 |
-| unit_merged_overlap | 467 |
-| unit_merged_scale | 1083 |
-| unit_not_merged | 365 |
+| skipped_after_issue_period | 458 |
+| skipped_unknown_reference | 2508 |
+| table_clusters | 300 |
+| tables | 7732 |
+| tables_continued_header_carried | 22 |
+| tables_mixed_script | 7103 |
+| territory_links | 78 |
+| unit_merged_overlap | 442 |
+| unit_merged_scale | 1123 |
+| unit_not_merged | 428 |
 

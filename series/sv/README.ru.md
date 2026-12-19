@@ -1,6 +1,6 @@
 # Социально-экономическое положение Республики Армения (`sv`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:15:25+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T13:45:29+00:00
 
 Спецификация и примечания: [`series/sv/`](.). База: `data/series/sv.duckdb`.
 
@@ -25,7 +25,8 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 Показатели — вид значения: `value` (уровень), `pct_yoy` (в % к соответствующему периоду
 предыдущего года), `pct_prev` (в % к предыдущему периоду), `pct_dec` (в % к декабрю
 предыдущего года), `pct_ref` (в % к другому периоду, измерение `reference`), `share` (доля в
-итоге, %). Проценты хранятся как опубликованы: 105,8 означает +5,8%. Тип периода (`month`,
+итоге, %), `abs_yoy` (абсолютное изменение к соответствующему периоду предыдущего года) и
+`abs_ref` (абсолютное изменение к другому периоду, измерение `reference`). Проценты хранятся как опубликованы: 105,8 означает +5,8%. Тип периода (`month`,
 `ytd` — с января по месяц, `quarter`, `half`, `year`) — в `observations.period_type`; ряд может
 содержать и месячные значения, и значения с начала года — фильтруйте по `period_type`.
 
@@ -39,6 +40,20 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 если значения общих периодов совпадают (или, без общих периодов, близки по величине). Доли хранятся
 как опубликованы: в структуре источников финансирования дефицита бывают значения больше 100 и
 меньше 0.
+
+**Абсолютные изменения.** Столбец «абсолютное изменение» («բացարձակ փոփոխությունը», «բացարձակ
+ցուցանիշի աճը / նվազումը») содержит разности, например −17,65 млн долларов, а не проценты: его
+значения — `abs_yoy`, если сравнение с тем же периодом предыдущего года, иначе `abs_ref` с
+периодом сравнения в `reference`; у обоих единица уровня. Заголовок называет оба периода (период
+сравнения — тот, за которым следует «նկատմամբ»: «2008թ. I կիսամյակի բացարձակ փոփոխությունը
+2007թ. I կիսամյակի նկատմամբ»), отношение («նախորդ տարվա նկատմամբ») или ни то ни другое; тогда
+оба периода дают два столбца уровней за одни и те же месяцы с разницей в год, если значения строк
+— их разности (платёжный баланс: январь–сентябрь 2019 к январю–сентябрю 2018), иначе
+`reference` = `-`. В таблицах с месяцами в строках каждый месяц сравнивается с тем же месяцем
+названного года. «Բացարձակ ցուցանիշի փոփոխությունը, %» демографических таблиц — изменение
+абсолютного числа в процентах, оно остаётся показателем `pct_*` (как и такой столбец без «%»,
+значения которого — отношения двух столбцов); «բացարձակ թվաքանակ» (абсолютная численность) —
+уровень.
 
 **Русские названия.** Русский файл раздела не совпадает с армянским по положению: примерно каждая
 пятая соответствующая таблица имеет другой номер, строки часто сдвинуты на строку заголовка.
@@ -95,23 +110,25 @@ IDF; строки, состоящие только из периодов (мес
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 4,158 | 34,896 | 1998-01 – 2026-09 |
-| `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 13,474 | 106,793 | 1991-01 – 2026-09 |
-| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 89,787 | 122,394 | 1988-01 – 2026-09 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 27,360 | 218,029 | 1991-01 – 2026-09 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 44,684 | 289,115 | 1992-01 – 2026-09 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,193,749 | 3,214,084 | 1990-01 – 2026-09 |
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | monthly | section, table, item, variable, unit, reference | 945 | 945 | 2001-01 – 2025-08 |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | monthly | section, table, item, variable, unit | 3,276 | 22,367 | 2000-01 – 2026-06 |
+| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 4,422 | 37,038 | 1998-01 – 2026-09 |
+| `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 13,196 | 108,439 | 1991-01 – 2026-09 |
+| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 84,705 | 121,176 | 1988-01 – 2026-09 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 29,211 | 241,385 | 1991-01 – 2026-09 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 44,521 | 295,452 | 1992-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,156,942 | 3,243,026 | 1990-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 46,249 |
-| `reference` | Период сравнения | 775 |
+| `item` | Строка таблицы | 46,315 |
+| `reference` | Период сравнения | 729 |
 | `section` | Раздел бюллетеня | 202 |
-| `table` | Таблица | 11,203 |
+| `table` | Таблица | 11,189 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 15,746 |
+| `variable` | Показатель столбца | 15,808 |
 
 Использовано выпусков: 323 (2000-02-14 – 2026-11-05)
 
@@ -119,35 +136,40 @@ IDF; строки, состоящие только из периодов (мес
 
 | key | value |
 |---|---|
-| clusters_pass1 | 12644 |
-| clusters_stitched | 1425 |
-| collisions_column_position | 201996 |
-| collisions_full_text | 206828 |
-| collisions_row_position | 32135 |
-| obs_pct_dec | 38744 |
-| obs_pct_prev | 155101 |
-| obs_pct_ref | 134464 |
-| obs_pct_yoy | 256899 |
-| obs_share | 347574 |
-| obs_value | 3797421 |
-| ru_cols_exact | 278356 |
-| ru_cols_offset | 5589 |
-| ru_cols_unmatched | 47859 |
-| ru_rows_exact | 1028149 |
-| ru_rows_offset | 13536 |
-| ru_rows_unmatched | 31258 |
-| ru_table_none | 3297 |
-| ru_table_other_no | 12995 |
-| ru_table_same_no | 54274 |
-| share_from_structure | 112284 |
-| skipped_after_issue_period | 211601 |
-| skipped_implausible_year | 5634 |
-| skipped_unknown_reference | 127937 |
-| table_clusters | 11219 |
-| tables | 70592 |
+| abs_periods_from_columns | 15547 |
+| abs_unknown_reference | 382 |
+| clusters_pass1 | 12629 |
+| clusters_stitched | 1432 |
+| collisions_column_position | 156033 |
+| collisions_full_text | 162779 |
+| collisions_row_position | 31684 |
+| obs_abs_ref | 1010 |
+| obs_abs_yoy | 22382 |
+| obs_pct_dec | 41802 |
+| obs_pct_prev | 161684 |
+| obs_pct_ref | 133693 |
+| obs_pct_yoy | 283899 |
+| obs_share | 355369 |
+| obs_value | 3828928 |
+| ru_cols_exact | 278892 |
+| ru_cols_offset | 5597 |
+| ru_cols_unmatched | 48205 |
+| ru_rows_exact | 1030038 |
+| ru_rows_offset | 13578 |
+| ru_rows_unmatched | 31195 |
+| ru_table_none | 3199 |
+| ru_table_other_no | 13037 |
+| ru_table_same_no | 54399 |
+| share_from_structure | 112609 |
+| skipped_after_issue_period | 119985 |
+| skipped_implausible_year | 5490 |
+| skipped_unknown_reference | 128632 |
+| table_clusters | 11197 |
+| tables | 70654 |
+| tables_continued_without_header | 5 |
 | tables_mixed_script | 0 |
-| territory_links | 1499 |
-| unit_merged_overlap | 5756 |
-| unit_merged_scale | 29285 |
-| unit_not_merged | 14658 |
+| territory_links | 989 |
+| unit_merged_overlap | 5879 |
+| unit_merged_scale | 27072 |
+| unit_not_merged | 13855 |
 

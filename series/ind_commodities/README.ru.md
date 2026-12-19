@@ -1,13 +1,13 @@
 # Выпуск основных видов продукции в промышленных организациях (в натуральном выражении) (`ind_commodities`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:29:11+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T13:50:37+00:00
 
 Спецификация и примечания: [`series/ind_commodities/`](.). База: `data/series/ind_commodities.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,12 +45,14 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,171 | 4,599 | 2004-01 – 2025-09 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 1,792 | 14,213 | 2002-01 – 2025-12 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 40 | 815 | 2002-01 – 2025-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 7,775 | 112,181 | 2002-01 – 2026-09 |
+| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,318 | 4,169 | 2004-01 – 2026-09 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 3,260 | 32,098 | 2002-01 – 2025-12 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 25 | 504 | 2001-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 5,668 | 85,419 | 2001-01 – 2026-09 |
 
 ## Измерения
 
@@ -61,7 +63,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 11 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 39 |
+| `variable` | Показатель столбца | 29 |
 
 Использовано выпусков: 281 (2002-02-28 – 2026-11-05)
 
@@ -69,19 +71,22 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 22 |
-| clusters_stitched | 10 |
-| collisions_column_position | 245 |
-| collisions_full_text | 245 |
-| obs_pct_ref | 4599 |
-| obs_pct_yoy | 14213 |
-| obs_share | 815 |
-| obs_value | 112185 |
+| clusters_pass1 | 20 |
+| clusters_stitched | 8 |
+| collisions_column_position | 117 |
+| collisions_full_text | 117 |
+| obs_pct_ref | 4169 |
+| obs_pct_yoy | 32098 |
+| obs_share | 604 |
+| obs_value | 94952 |
 | ru_table_none | 679 |
-| skipped_after_issue_period | 1001 |
+| skipped_after_issue_period | 990 |
 | table_clusters | 12 |
 | tables | 680 |
+| tables_continued_header_carried | 398 |
+| tables_continued_without_header | 3 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 82 |
-| unit_not_merged | 34 |
+| unit_merged_overlap | 7 |
+| unit_merged_scale | 27 |
+| unit_not_merged | 13 |
 

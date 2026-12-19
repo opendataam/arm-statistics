@@ -1,13 +1,13 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ աշխատողների թվաքանակով որոշվող չափերի (`ind_size`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:31:22+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T13:52:02+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_size/`](.)։ Բազա՝ `data/series/ind_size.duckdb`։
 
 **Ինչպես է կառուցված բազան։** Շարքը կառուցված է տեղեկագրերի ունիվերսալ կառուցիչով
 (`src/armstat/series/bulletin.py`), նույնով, ինչ *Սոցիալ-տնտեսական վիճակը* ամսական տեղեկագիրը.
 չափումները (`section`, `table`, `item`, `variable`, `unit`), ցուցանիշները (`value`, `pct_yoy`,
-`pct_prev`, `pct_dec`, `pct_ref`, `share`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
+`pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
 աղյուսակի համադրումը տարբեր թողարկումներում նկարագրված են
 [`series/sv/README.hy.md`](../sv/README.hy.md)-ում։ Տարբերությունները `sv`-ից.
 
@@ -48,23 +48,25 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | annual | section, table, item, variable, unit | 146 | 442 | 2022-01 – 2025-12 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | annual | section, table, item, variable, unit | 48,791 | 210,712 | 2002-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | annual | section, table, item, variable, unit | 37,364 | 193,332 | 2001-01 – 2025-12 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 5,505 |
+| `item` | Աղյուսակի տող | 5,623 |
 | `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 127 |
+| `table` | Աղյուսակ | 126 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 35 |
+| `variable` | Սյունակի փոփոխական | 24 |
 
 Օգտագործված թողարկումներ: 80 (2002-04-30 – 2026-08-31)
 
@@ -72,17 +74,20 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 222 |
-| clusters_stitched | 19 |
-| collisions_column_position | 1725 |
-| collisions_full_text | 1725 |
+| clusters_pass1 | 182 |
+| clusters_stitched | 20 |
+| collisions_column_position | 1685 |
+| collisions_full_text | 1685 |
 | obs_pct_yoy | 442 |
-| obs_value | 214729 |
-| ru_table_none | 1713 |
-| skipped_after_issue_period | 296 |
-| table_clusters | 203 |
-| tables | 1792 |
+| obs_value | 223693 |
+| ru_table_none | 1786 |
+| table_clusters | 162 |
+| tables | 1822 |
+| tables_continued_header_by_position | 72 |
+| tables_continued_header_carried | 1581 |
+| tables_continued_without_header | 1 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 739 |
-| unit_not_merged | 126 |
+| unit_merged_overlap | 34 |
+| unit_merged_scale | 115 |
+| unit_not_merged | 199 |
 

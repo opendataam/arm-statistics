@@ -1,6 +1,6 @@
 # Марзы Республики Армения и город Ереван в цифрах (`marzes_in_figures`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-17T06:36:34+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:10:17+00:00
 
 Спецификация и примечания: [`series/marzes_in_figures/`](.). База: `data/series/marzes_in_figures.duckdb`.
 
@@ -56,7 +56,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `gas_network_new_km` | Введено уличной газовой сети за год, км | km | annual | territory, area | 59 | 501 | 2007-01 – 2024-12 |
 | `gasified_dwellings` | Газифицированные квартиры и жилые дома на конец года | units | annual | territory, area | 59 | 604 | 2008-12 – 2024-12 |
 | `gasified_dwellings_new` | Газифицировано квартир и жилых домов за год | units | annual | territory, area | 59 | 600 | 2008-01 – 2024-12 |
-| `population_permanent` | Численность постоянного населения | persons | annual | territory, area | 60 | 1,197 | 2006-01 – 2025-01 |
+| `population_permanent` | Численность постоянного населения | persons | annual | territory, area | 60 | 1,199 | 2006-01 – 2025-01 |
 
 ## Измерения
 
@@ -71,17 +71,16 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| columns_month_or_quarter | 953 |
-| columns_subject_by_block | 7 |
+| columns_month_or_quarter | 958 |
 | obs_apartment_price_m2 | 3530 |
 | obs_gas_network_km | 644 |
 | obs_gas_network_new_km | 529 |
 | obs_gasified_dwellings | 644 |
 | obs_gasified_dwellings_new | 640 |
-| obs_population_permanent | 4007 |
-| rows_not_territory | 427 |
-| tables_mostly_not_territories | 5 |
-| tables_read | 6461 |
-| tables_without_columns | 6296 |
+| obs_population_permanent | 4017 |
+| rows_not_territory | 257 |
+| tables_mostly_not_territories | 3 |
+| tables_read | 6460 |
+| tables_without_columns | 6295 |
 | territory_links | 71 |
 
