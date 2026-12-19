@@ -43,6 +43,8 @@ Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаре
   английском) или `registry__publications.parquet`;
 - `SHA256SUMS` — контрольные суммы.
 
+Коды территорий совпадают с [arm-territories](https://github.com/opendataam/arm-territories) — общим справочником районов Еревана, общин и городов для всех репозиториев Open Data Armenia; там же изменения состава общин с датами и связи с кодами других источников.
+
 Файлы Parquet можно читать по ссылке, не скачивая:
 
 ```sql

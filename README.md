@@ -42,6 +42,8 @@ too large for git):
   values with dimension names in Armenian, Russian and English) or `registry__publications.parquet`;
 - `SHA256SUMS` — checksums.
 
+The territory codes are those of [arm-territories](https://github.com/opendataam/arm-territories), the shared directory of Yerevan districts, communities and cities for all Open Data Armenia repositories; it also records changes of the community composition (with dates) and links to the codes of other sources.
+
 Parquet files can be queried in place, without downloading:
 
 ```sql
