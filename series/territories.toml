@@ -44,7 +44,7 @@ territories = [
   { code = "AM-AG", type = "marz", parent = "AM", iso = "AM-AG", hy = "Արագածոտն", ru = "Арагацотн", en = "Aragatsotn", alt = ["Арагацотнская область"] },
   { code = "AM-AR", type = "marz", parent = "AM", iso = "AM-AR", hy = "Արարատ", ru = "Арарат", en = "Ararat", alt = ["Араратская область"] },
   { code = "AM-AV", type = "marz", parent = "AM", iso = "AM-AV", hy = "Արմավիր", ru = "Армавир", en = "Armavir", alt = ["Армавирская область"] },
-  { code = "AM-GR", type = "marz", parent = "AM", iso = "AM-GR", hy = "Գեղարքունիք", ru = "Гегаркуник", en = "Gegharkunik", alt = ["Gegharqunik", "Gegharkunik", "Гегаркуникская область"] },
+  { code = "AM-GR", type = "marz", parent = "AM", iso = "AM-GR", hy = "Գեղարքունիք", ru = "Гегаркуник", en = "Gegharkunik", alt = ["Gegharqunik", "Gegharkunik", "Гегаркуникская область", "Гехаркуник"] },
   { code = "AM-KT", type = "marz", parent = "AM", iso = "AM-KT", hy = "Կոտայք", ru = "Котайк", en = "Kotayk", alt = ["Kotayq", "Котайкская область"] },
   { code = "AM-LO", type = "marz", parent = "AM", iso = "AM-LO", hy = "Լոռի", ru = "Лори", en = "Lori", alt = ["Лорийская область"] },
   { code = "AM-SH", type = "marz", parent = "AM", iso = "AM-SH", hy = "Շիրակ", ru = "Ширак", en = "Shirak", alt = ["Ширакская область"] },
