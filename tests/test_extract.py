@@ -37,6 +37,77 @@ def test_parse_number():
     assert parse_number(7) == 7.0
 
 
+def test_parse_number_comma_thousands():
+    # several comma groups can only be English thousand separators
+    assert parse_number("3,018,854") == 3018854
+    assert parse_number("−1,504,962*") == -1504962
+    assert parse_number("1,234,5") is None
+    assert parse_number("102, 104,105") is None
+    # one comma is a decimal comma unless the table uses comma thousands
+    assert parse_number("387,501") == 387.501
+    assert parse_number("387,501", comma_thousands=True) == 387501
+    assert parse_number("12,5", comma_thousands=True) == 12.5
+    assert parse_number("0,255", comma_thousands=True) == 0.255
+    assert parse_number("2,871.1") == 2871.1
+
+
+def test_comma_kind():
+    from armstat.extract.numbers import comma_kind
+
+    assert comma_kind("3,018,854") == "thousands"
+    assert comma_kind("387,501") == comma_kind("-17,625¹") == "grouped"
+    for text in ("12,5", "0,255", "1,2345", "1 203,161", "1203,161"):
+        assert comma_kind(text) == "decimal", text
+    for text in ("2,871.1", "1 234", "0,2 մմ-ից ոչ ավել", "6,686\n949", "150,0 17", "102, 104", None, 7):
+        assert comma_kind(text) is None, text
+
+
+def test_uses_comma_thousands():
+    from armstat.extract.numbers import uses_comma_thousands
+
+    # English thousands: grouped numbers and no decimal comma, also next to decimal points
+    assert uses_comma_thousands(["Total", "387,501", "949", "12 345"])
+    assert uses_comma_thousands(["4,672", "1 174.1", "521.1"])
+    # a decimal comma anywhere in the table: "202,174" has three decimals
+    assert not uses_comma_thousands(["202,174", "13,2", "7,6", "2 667"])
+    assert not uses_comma_thousands(["1,48", "838,6", "0,852", "1 203,161"])
+    # a leading zero is a decimal comma ("0,255" misprinted in a table of decimal points)
+    assert not uses_comma_thousands(["0,255", "0.355", "992.2"])
+    assert not uses_comma_thousands(["12,5", "0.5", "-"])
+    # a number with several groups proves comma thousands next to percentages "21,6"
+    assert uses_comma_thousands(["1,504,962", "18,303", "21,6", "14,8"])
+    # one decimal comma per ten grouped numbers is a misprint
+    assert uses_comma_thousands(["17,625"] * 10 + ["5,06"])
+    assert not uses_comma_thousands(["17,625"] * 9 + ["5,06"])
+
+
+def test_comma_thousands_in_cells_and_observations():
+    from armstat.extract.run import _tables_rows
+
+    english = _grid([
+        ["De jure population", None, None],
+        [None, "2011", "2022"],
+        ["Republic of Armenia", "3,018,854", "2,932,731"],
+        ["Shirak", "251,941", "235,537"],
+        ["Vayots Dzor", "52,324", "47,369"],
+    ])
+    russian = _grid([
+        [None, "2024", "2025"],
+        ["Индекс", "101,234", "102,5"],
+    ])
+    out = {"tables": [], "cells": [], "observations": []}
+    _tables_rows("sha", "run", [english, russian], out)
+    cells = {(c["table_no"], c["text"]): c["number"] for c in out["cells"]}
+    assert cells[(1, "251,941")] == 251941
+    assert cells[(1, "3,018,854")] == 3018854
+    assert cells[(2, "101,234")] == 101.234
+    values = {(o["table_no"], o["row_label"], o["col_label"]): (o["value"], o["value_text"])
+              for o in out["observations"]}
+    assert values[(1, "Shirak", "2011")] == (251941, "251,941")
+    assert values[(1, "Republic of Armenia", "2011")] == (3018854, "3,018,854")
+    assert values[(2, "Индекс", "2024")] == (101.234, "101,234")
+
+
 def test_sniff():
     assert sniff_bytes(b"%PDF-1.4") == "pdf"
     assert sniff_bytes(b"7z\xbc\xaf\x27\x1c\x00") == "7z"
