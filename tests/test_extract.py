@@ -169,6 +169,44 @@ def test_title_spanning_header_is_not_header():
     assert n.observations[0]["col_label"] == "2024"
 
 
+def test_header_cells_merged_over_a_whole_row_keep_the_header():
+    """Row 2 has no cell of its own: every header cell above is merged down over it. The header
+    goes on above it; a row under one merged title cell still ends the header."""
+    g = Grid(source="pdf")
+    g.cells += [make_cell(0, 0, "Industrial output by activities", col_span=4, row_span=2),
+                make_cell(2, 0, "Activity", row_span=3), make_cell(2, 1, "Actual January-June", col_span=2),
+                make_cell(2, 3, "Growth, %", row_span=3), make_cell(3, 1, "2015", row_span=2),
+                make_cell(3, 2, "2014", row_span=2)]
+    g.cells += [make_cell(5, c, v) for c, v in enumerate(["Ա", 1, 2, 3])]
+    g.cells += [make_cell(6, c, v) for c, v in enumerate(["Mining", 120.5, 100.2, 120.3])]
+    n = normalise(g)
+    assert n.header_rows == [2, 3, 5]
+    assert n.title == "Industrial output by activities"
+    assert [o["col_label"] for o in n.observations] == [
+        "Actual January-June | 2015 | 1", "Actual January-June | 2014 | 2", "Growth, % | 3"]
+
+
+def test_text_drawn_again_inside_a_merged_header_cell_does_not_end_the_header():
+    """"Փաստացի հունվար մարտ" is merged over two rows and three columns; the PDF draws its word
+    "հունվար" once more as a cell of the second row. The header still goes up to the months."""
+    g = Grid(source="pdf")
+    g.cells += [make_cell(0, 0, "Activity", row_span=3), make_cell(0, 1, "Փաստացի հունվար մարտ", row_span=2,
+                                                                  col_span=3),
+                make_cell(0, 4, "Growth, %", row_span=3), make_cell(1, 2, "հունվար"),
+                make_cell(2, 1, "2011թ.", col_span=2), make_cell(2, 3, "2010թ.")]
+    g.cells += [make_cell(3, c, v) for c, v in ((0, "Ա"), (1, 1), (3, 2), (4, 3))]
+    g.cells += [make_cell(4, 0, "Mining"), make_cell(4, 1, 120.5, col_span=2), make_cell(4, 3, 100.2),
+                make_cell(4, 4, 120.3)]
+    n = normalise(g)
+    assert [o["col_label"] for o in n.observations] == [
+        "Փաստացի հունվար մարտ | 2011թ. | 1", "Փաստացի հունվար մարտ | 2010թ. | 2", "Growth, % | 3"]
+
+
+def test_unit_is_the_first_one_from_the_left():
+    g = _grid([["մլն դրամ", "mln drams", None, None], [None, None, 2024, 2025], ["Ընդամենը", "Total", 1.5, 2.5]])
+    assert normalise(g).unit == "մլն դրամ"
+
+
 def test_mixed_unicode_and_armscii():
     text, fix = fix_text("²ñï³¹ñանքÇ (³ßËատաÝքներÇ,Í³é³ÛáõÃÛáõÝներÇ) ծաí³ÉÁ")
     assert fix == "armscii"

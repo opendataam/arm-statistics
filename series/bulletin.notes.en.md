@@ -1,7 +1,7 @@
 **How the database is built.** This series is built by the generic bulletin builder
 (`src/armstat/series/bulletin.py`), the same one as the monthly *Socio-economic situation* bulletin
 — see [`series/sv/README.en.md`](../sv/README.en.md) for the dimensions (`section`, `table`, `item`,
-`variable`, `unit`), the indicators (`value`, `pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`),
+`variable`, `unit`), the indicators (`value`, `pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`),
 units and shares, and how the same table is matched across issues. Differences from `sv`:
 
 - **One section.** File names of this series carry no section codes (`2nish_1_06.pdf` is a 2006

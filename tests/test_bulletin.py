@@ -373,6 +373,27 @@ def test_a_heading_with_a_year_for_each_of_its_columns_dates_them_in_order():
     assert out[5.0][1] == out[4.0][1]  # one variable, not "#1" and "#2"
 
 
+
+def test_years_listed_in_a_top_header_cell():
+    """Editions of 2002-2009: the months take the first year of "… հունիս 2006թ. 2005թ.", and
+    the column of 2006 may repeat its year below the cell."""
+    b = SVBuilder()
+    b.section_names = {}
+    t = {"table_id": 1, "title": None, "caption": None, "unit": None, "period_start": date(2006, 1, 1),
+         "period_end": date(2006, 6, 30), "section": "121", "pub_id": 1, "sha256": "x", "sheet_name": None,
+         "table_no": 1}
+    top = "Փաստացի հունվար հունիս 2006թ. 2005թ."
+    out = periods_of(b, t, _obs([(5.0, 4.0, 125.0)], ["Արտադրանք"], 3, [f"{top} | 2006թ.", top, "Աճի տեմպը, %-ով"]))
+    assert out[5.0][2:] == (date(2006, 1, 1), date(2006, 6, 30))
+    assert out[4.0][2:] == (date(2005, 1, 1), date(2005, 6, 30))
+    years = SVBuilder._years_listed_in_top_cell
+    assert years({2: f"{top} | 2006թ. |", 3: f"{top} | 3"}) == {2: 2006, 3: 2005}  # a lost column number
+    # not a list: a comparison of two years over the columns of one measure
+    assert years({11: "2015թ. IV եռամսյակ | 2014թ. համապատասխան ժամանակաշրջանի նկատմամբ, % | շենքերի քանակը",
+                  12: "2015թ. IV եռամսյակ | 2014թ. համապատասխան ժամանակաշրջանի նկատմամբ, % | շենքերի քանակը"}) == {}
+    assert years({5: "%, 2023թ. / 2022թ. | ընդամենը", 6: "%, 2023թ. / 2022թ. | պետական"}) == {}
+    assert years({2: "2003թ. 2002թ. | 2004թ.", 3: "2003թ. 2002թ."}) == {}  # a column below naming another year
+
 def test_a_year_alone_in_an_issue_ending_before_december_is_its_months():
     """"2011թ." and "2010թ." over the columns of the January-June 2011 issue, the line of months
     lost to the title: January-June of each year, not the whole years."""
@@ -388,6 +409,73 @@ def test_a_year_alone_in_an_issue_ending_before_december_is_its_months():
     t2 = {**t, "period_type": "year", "period_start": date(2011, 1, 1), "period_end": date(2011, 12, 31)}
     out = periods_of(b, t2, _obs([(5.0, 4.0)], ["Արտադրանք"], 3, ["2011թ.", "2010թ."]))
     assert out[4.0][2:] == (date(2010, 1, 1), date(2010, 12, 31))
+    # two years compared in a monthly issue: the month of each year
+    t3 = {**t, "period_type": "month", "period_start": date(2023, 9, 1), "period_end": date(2023, 9, 30)}
+    out = periods_of(b, t3, _obs([(250000.0, 112.5)], ["Ընդամենը"], 3, ["Ընդամենը, դրամ", "%, 2023թ. / 2022թ. | ընդամենը"]))
+    assert out[112.5][0] == "pct_yoy" and out[112.5][2:] == (date(2023, 9, 1), date(2023, 9, 30))
+    out = periods_of(b, t3, _obs([(250000.0, -1250.0)], ["Ընդամենը"], 3,
+                                 ["Ընդամենը, դրամ", "2023թ. բացարձակ փոփոխությունը 2022թ. նկատմամբ"]))
+    assert out[-1250.0][0] == "abs_yoy" and out[-1250.0][2:] == (date(2023, 9, 1), date(2023, 9, 30))
+
+
+def test_absolute_changes_are_differences_not_percentages():
+    """"Բացարձակ փոփոխությունը" (absolute change) is a difference in the unit of the level, stored as
+    abs_yoy (against the same period of the previous year) or abs_ref (against the period in
+    `reference`), never as pct_*; "բացարձակ ցուցանիշի փոփոխությունը, %" (the change of the absolute
+    number, in %) stays a percentage and "բացարձակ թվաքանակ" (absolute number) a level."""
+    b = SVBuilder()
+    b.section_names = {}
+
+    def out(t, rows, labels, cols):
+        return {o.value: (o.indicator, o.period_start, o.period_end, o.dims.get("reference"), o.dims["unit"])
+                for o in b._table(t, Group(uid=1, section="420", code="420.t"), _obs(rows, labels, 3, cols),
+                                  None, None)}
+
+    t = {"table_id": 1, "title": "2019 թվականի հունվար-սեպտեմբերի ՀՀ վճարային հաշվեկշիռը", "caption": None,
+         "unit": "մլն. դոլար", "period_type": "ytd", "period_start": date(2019, 1, 1),
+         "period_end": date(2019, 11, 30), "section": "420", "pub_id": 1, "sha256": "x", "sheet_name": None,
+         "table_no": 1}
+    # the balance of payments: the difference of the level columns of the same months a year apart
+    bop = ["2018թ. հունվար-սեպտեմբեր", "2019թ. III եռամսյակ", "2019թ. հունվար-սեպտեմբեր", "Բացարձակ փոփոխությունը"]
+    got = out(t, [(4785.43, 2102.28, 5116.86, 331.43), (5550.35, 2345.39, 5844.39, 294.04)], ["Կրեդիտ", "Դեբետ"], bop)
+    assert got[331.43] == ("abs_yoy", date(2019, 1, 1), date(2019, 9, 30), None, "mln_usd")
+    assert got[5116.86][0] == "value"
+    # values that are not the differences of the pair: the periods stay unknown
+    got = out(t, [(4785.43, 2102.28, 5116.86, 12.5)], ["Կրեդիտ"], bop)
+    assert got[12.5][0] == "abs_ref" and got[12.5][3] == "-"
+    # both periods named, both in the genitive: the first is the target, the second the reference
+    got = out(t, [(-17.65,)], ["Ուղղակի ներդրումներ"],
+              ["2008թ. I կիսամյակի բացարձակ փոփոխությունը 2007թ. I կիսամյակի նկատմամբ"])
+    assert got[-17.65] == ("abs_yoy", date(2008, 1, 1), date(2008, 6, 30), None, "mln_usd")
+    # the target alone in the genitive: the reference is still the period "նկատմամբ" follows
+    got = out(t, [(0.3,)], ["Բանկեր"], ["2004թ. սեպտեմբերի վերջի բացարձակ փոփոխությունը 2004թ. հունիսի վերջի նկատմամբ"])
+    assert got[0.3] == ("abs_ref", date(2004, 9, 1), date(2004, 9, 30), "2004-06", "mln_usd")
+    got = out(t, [(5.01,)], ["Բանկեր"], ["2004թ. մարտի վերջի բացարձակ փոփոխու թյունը 2003թ. տարեվերջի նկատմամբ"])
+    assert got[5.01][1:4] == (date(2004, 3, 1), date(2004, 3, 31), "2003-01..2003-12")
+    # the relation named in words, the target from the title
+    got = out(t, [(2.5,)], ["Կրեդիտ"], ["Բացարձակ փոփոխությունը նախորդ տարվա նկատմամբ"])
+    assert got[2.5] == ("abs_yoy", date(2019, 1, 1), date(2019, 9, 30), None, "mln_usd")
+    # neither periods nor a pair of level columns: the reference is not named
+    got = out(t, [(1.25,)], ["Կրեդիտ"], ["Ընդամենը բացարձակ փոփոխությունը"])
+    assert got[1.25][0] == "abs_ref" and got[1.25][3] == "-"
+    # months in rows: each month against the same month of the year compared with
+    t3 = {**t, "title": "Միջին տոկոսադրույքները", "unit": "%", "period_type": "month",
+          "period_start": date(2004, 2, 1), "period_end": date(2004, 2, 29)}
+    got = out(t3, [(10.5, 12.0, -1.5), (10.0, 12.5, -2.5)], ["2004թ. հունվար", "փետրվար"],
+              ["2004թ.", "2003թ.", "2004թ. տվյալների բացարձակ փոփոխությունը 2003թ. տվյալների նկատմամբ"])
+    assert got[-2.5] == ("abs_yoy", date(2004, 2, 1), date(2004, 2, 29), None, "pct")
+    # demography: the change of the absolute number in % is a ratio; the absolute number a level
+    t2 = {**t, "title": "ՀՀ բնակչության բնական շարժը", "unit": None, "period_type": "year",
+          "period_start": date(2019, 1, 1), "period_end": date(2019, 12, 31)}
+    got = out(t2, [(38254.0, 97.9)], ["Ծնունդներ"],
+              ["Բացարձակ թվաքանակ, մարդ | 2019թ.", "Բացարձակ ցուցանիշի փոփոխությունը նախորդ տարվա նկատմամբ, %"])
+    assert got[38254.0][0] == "value" and got[97.9][0] == "pct_yoy"
+    # ... also when the heading lost its "%" and the values are the ratios of the pair
+    got = out(t2, [(14273.0, 13122.0, 91.9), (169.0, 189.0, 111.8)], ["Ծնվածներ", "Մեռելածիններ"],
+              ["Բացարձակ թվաքանակ, մարդ | 2018թ.", "Բացարձակ թվաքանակ, մարդ | 2019թ.",
+               "2019թ. բացարձակ ցուցանիշի փոփոխությունը"])
+    assert got[91.9] == ("pct_yoy", date(2019, 1, 1), date(2019, 12, 31), None, "-")
+    assert not {v for v in got.values() if v[0].startswith("abs")}
 
 
 def test_a_month_hyphenated_over_two_lines_is_still_a_month():

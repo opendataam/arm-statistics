@@ -126,7 +126,7 @@ WHERE dimension_code = 'product' AND value_code LIKE '01.1%' ORDER BY 1;
 
 База `sv` строится универсальным сборщиком бюллетеней: измерения `section`, `table` (одна и та
 же таблица в разных выпусках), `item` (строка), `variable` (столбец без периодов), `unit`;
-показатели `value`, `pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`; `period_type`
+показатели `value`, `pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`; `period_type`
 различает месяцы, значения с начала года, кварталы и годы.
 
 ```sql

@@ -134,7 +134,7 @@ WHERE dimension_code = 'product' AND value_code LIKE '01.1%' ORDER BY 1;
 `sv` բազան կառուցվում է տեղեկագրերի ունիվերսալ կառուցիչով՝ չափումներ `section`, `table`
 (նույն աղյուսակը տարբեր թողարկումներում), `item` (տող), `variable` (սյունակ՝ առանց
 ժամանակաշրջանների), `unit`. ցուցանիշներ՝ `value`, `pct_yoy`, `pct_prev`, `pct_dec`,
-`pct_ref`, `share`. `period_type`-ը տարբերակում է ամիսները, տարեսկզբից արժեքները,
+`pct_ref`, `share`, `abs_yoy`, `abs_ref`. `period_type`-ը տարբերակում է ամիսները, տարեսկզբից արժեքները,
 եռամսյակները և տարիները։
 
 ```sql
