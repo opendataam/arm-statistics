@@ -25,6 +25,13 @@ def test_series_classification():
     assert classify("Main Indicators of Industrial Organizations by Economic Activities (5-digit code)") == "ind_nace5"
     assert classify("Main Indicators of Industrial Organizations by Economic Activities (two-digit code), "
                     "by Marzes and Yerevan city") == "ind_nace2_marz"
+    # a marz edition whose English title leaves out the marzes: the Armenian title tells
+    two_digit = "Main Indicators of Industrial Organizations by Economic Activities (two-digit code), for March 2012"
+    assert classify(two_digit) == "ind_nace2"
+    assert classify(two_digit, "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական "
+                               "գործունեության երկնիշ դասակարգման, ըստ մարզերի և ք. Երևանի") == "ind_nace2_marz"
+    assert classify(two_digit, "Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական "
+                               "գործունեության երկնիշ դասակարգման") == "ind_nace2"
     assert classify("Social Situation of RA in 2025") == "social_situation"
     assert classify("Report on Ageing Survey in RA") == "other"
 

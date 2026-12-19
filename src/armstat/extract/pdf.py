@@ -2,8 +2,10 @@
 
 * Text is assembled span by span so legacy-font fragments (ArmSCII-8, cp1251, Mac-Cyrillic) can
   be repaired individually (see :mod:`armstat.extract.textfix`).
-* Tables are detected with ``page.find_tables()`` (ruling-line strategy). Older PDFs
-  without ruling lines yield text only.
+* Tables are detected with ``page.find_tables()`` (ruling-line strategy). On pages where no
+  ruled table holds data, tables set as aligned text without ruling lines are read from the
+  words of the page (:mod:`armstat.extract.stream`); ruled header strips without data inside
+  such a table (a row of column numbers) become part of it.
 * Scanned pages (no text layer) are flagged; no OCR is performed.
 """
 
@@ -13,7 +15,8 @@ import logging
 import statistics
 from pathlib import Path
 
-from .grid import Grid, make_cell
+from .grid import Grid, make_cell, normalise
+from .stream import StreamCell, StreamTable, _is_numbering, find_stream_tables
 from .textfix import (
     fix_cell_text,
     fix_mac_cyrillic,
@@ -27,6 +30,7 @@ from .textfix import (
 log = logging.getLogger(__name__)
 
 MAX_PAGES_FOR_TABLES = 400
+MIN_RULED_OBSERVATIONS = 4  # a ruled table with fewer numbers is a header strip, not data
 
 
 def _mac_cyrillic_doc(doc) -> bool:
@@ -144,6 +148,193 @@ def _table_to_grid(tab, page_no: int, caption: str | None, legacy: list[tuple] |
     return grid
 
 
+def _mend_rows(grid: Grid) -> None:
+    """Rows of a ruled grid as they read: see :func:`_drop_covered_rows`, :func:`_fold_split_rows`."""
+    _drop_covered_rows(grid)
+    _fold_split_rows(grid)
+
+
+def _drop_covered_rows(grid: Grid) -> None:
+    """Remove the rows without text that run through a merged cell above them.
+
+    ``find_tables`` makes a row for every horizontal line, also for a line under one heading
+    only: "2022թ. | 2021թ." under a merged "Փաստացի" close one column while their neighbours
+    span on, and a row with nothing of its own is left in between. The grid would read it as an
+    empty row, which ends the header at the row of column numbers below it.
+    """
+    starts = {c.row for c in grid.cells}
+    for r in range(grid.n_rows - 1, -1, -1):
+        if r in starts or not any(c.row < r < c.row + c.row_span for c in grid.cells):
+            continue
+        _remove_row(grid, r)
+
+
+def _remove_row(grid: Grid, r: int) -> None:
+    """Take row ``r`` out of the grid: the rows below move up, spans over it shrink."""
+    for c in grid.cells:
+        if c.row > r:
+            c.row -= 1
+        elif c.row + c.row_span > r:
+            c.row_span -= 1
+
+
+def _fold_split_rows(grid: Grid) -> None:
+    """Join a row of cells that all span down over the next row with the cells of that row,
+    which stand in the gaps between them: one line of text whose cells have their upper
+    lines at two heights. In the industry bulletins of 2016 the "2" of the row of column
+    numbers sits under a heading over two columns that closes lower than its neighbours
+    ("Ա 1 3 4" in one row, "2" in the next), and the header ended without it."""
+    r = 0
+    while r < grid.n_rows - 1:
+        upper = [c for c in grid.cells if c.row == r]
+        lower = [c for c in grid.cells if c.row == r + 1]
+        taken = {k for c in upper for k in range(c.col, c.col + c.col_span)}
+        taken |= {k for c in grid.cells if c.row < r < c.row + c.row_span for k in range(c.col, c.col + c.col_span)}
+        if (upper and lower and all(c.row_span >= 2 for c in upper)
+                and not any(k in taken for c in lower for k in range(c.col, c.col + c.col_span))):
+            for c in lower:
+                c.row = r
+                c.row_span += 1  # moved up a row, it keeps its bottom until row r + 1 goes
+            _remove_row(grid, r + 1)
+            continue
+        r += 1
+
+
+def _caption(page, bbox, legacy: list[tuple]) -> str | None:
+    """Text in the 60pt above a table."""
+    try:
+        clip = (0, max(0, bbox[1] - 60), page.rect.width, bbox[1])
+        above = " ".join(page.get_text("text", clip=clip).split())
+        return fix_cell_text(above, _spans_in(legacy, clip)) or None
+    except Exception:
+        return None
+
+
+def _decode(raw: str, bbox, legacy: list[tuple]) -> str:
+    spans = _spans_in(legacy, bbox) if legacy else []
+    if spans:  # page words may keep the ligatures "ﬂ" and "ﬁ" that the legacy spans expand
+        raw = raw.replace("\ufb02", "fl").replace("\ufb01", "fi")
+    return (fix_cell_text(raw, spans) if spans else fix_text(raw)[0]).strip()
+
+
+def _stream_to_grid(t: StreamTable, page_no: int, legacy: list[tuple]) -> Grid:
+    caption = _decode(t.caption, t.caption_bbox, legacy) or None if t.caption else None
+    grid = Grid(source="pdf", page_no=page_no, caption=caption)
+    for r, row in enumerate(t.rows):
+        for c in row:
+            text = c.text.strip() if c.decoded else _decode(c.text, c.bbox, legacy)
+            if text:
+                grid.cells.append(make_cell(r, c.col, text, text, row_span=c.row_span, col_span=c.col_span))
+    return grid
+
+
+def _has_data(grid: Grid) -> bool:
+    try:
+        return len(normalise(grid).observations) >= MIN_RULED_OBSERVATIONS
+    except Exception:
+        return True
+
+
+def _inside(inner: tuple, outer: tuple) -> bool:
+    """``inner`` lies mostly (60% of its area) in ``outer``."""
+    w = min(inner[2], outer[2]) - max(inner[0], outer[0])
+    h = min(inner[3], outer[3]) - max(inner[1], outer[1])
+    area = (inner[2] - inner[0]) * (inner[3] - inner[1])
+    return w > 0 and h > 0 and w * h >= 0.6 * max(area, 1e-6)
+
+
+def _layout(tab) -> tuple[list, list]:
+    """x-range of each column of a ruled table (median edges of its unmerged cells) and the
+    bbox of each of its rows."""
+    cols: list[tuple[float, float] | None] = []
+    for k in range(tab.col_count):
+        cells = [r.cells[k] for r in tab.rows if k < len(r.cells) and r.cells[k] is not None]
+        cols.append((statistics.median(c[0] for c in cells), statistics.median(c[2] for c in cells)) if cells else None)
+    return cols, [tuple(r.bbox) for r in tab.rows]
+
+
+def _is_header_strip(grid: Grid) -> bool:
+    """A ruled table without data that holds column headings (not only column numbers)."""
+    return any(sum(ch.isalpha() for ch in c.text) >= 2 for c in grid.cells)
+
+
+def _mid(row: list[StreamCell]) -> float:
+    return (min(c.bbox[1] for c in row) + max(c.bbox[3] for c in row)) / 2
+
+
+def _ruled_header(t: StreamTable, strip: tuple, grid: Grid, layout: tuple) -> None:
+    """Take the header of a stream table from the ruled header strip over its data (industry
+    bulletins 2007-2010: ruled headings, data without lines): the strip's cells with their
+    merges (a period over two columns) are set over the stream columns they cover. The rows of
+    the strip that hold data lines (the strip may close under the first of them) are left to
+    the stream table; its header lines above the strip (a legend of indicator codes) go."""
+    ranges, row_boxes = layout
+    body = t.rows[t.n_header:]
+    data_mids = [_mid(row) for row in body if row and not _is_numbering(row)]
+    n_head = 0
+    while n_head < len(row_boxes) and not any(row_boxes[n_head][1] < y < row_boxes[n_head][3] for y in data_mids):
+        n_head += 1
+    if not n_head:
+        return
+    top, bottom = row_boxes[0][1], row_boxes[n_head - 1][3]
+    rows: list[list[StreamCell]] = [[] for _ in range(n_head)]
+    for c in grid.cells:
+        if c.row >= n_head:
+            continue
+        r0, r1 = ranges[c.col], ranges[min(c.col + c.col_span, len(ranges)) - 1]
+        if r0 is None or r1 is None:
+            continue
+        x0, x1 = r0[0], r1[1]
+        hit = [j for j, (a, b) in enumerate(t.cols) if x0 - 1 <= (a + b) / 2 <= x1 + 1]
+        if hit:
+            rows[c.row].append(StreamCell(hit[0], c.text, (x0, top, x1, bottom), col_span=hit[-1] - hit[0] + 1,
+                                          row_span=min(c.row_span, n_head - c.row), decoded=True))
+    for row in rows:
+        row.sort(key=lambda c: c.col)
+    below = [row for row in t.rows[:t.n_header] if row and min(c.bbox[1] for c in row) >= bottom - 1]
+    body = [row for row in body if not row or not top - 1 <= _mid(row) <= bottom + 1]  # column numbers
+    t.rows = rows + below + body
+    t.n_header = len(rows) + len(below)
+    t.bbox = (min(t.bbox[0], strip[0]), top, max(t.bbox[2], strip[2]), t.bbox[3])
+
+
+def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid, list]], legacy: list[tuple]) -> list[Grid]:
+    """The ruled tables of a page, plus the tables without ruling lines when no ruled table holds
+    data. A ruled table without data inside a stream table (its header strip) is dropped.
+    While header strips are read, a ruled grid has a row for every row box of its table; the
+    grids given out have their rows mended (:func:`_mend_rows`)."""
+    out = _ruled_or_stream(page, page_no, ruled, legacy)
+    for _, g, _ in ruled:
+        if any(g is o for o in out):
+            _mend_rows(g)
+    return out
+
+
+def _ruled_or_stream(page, page_no: int, ruled: list[tuple[tuple, Grid, list]], legacy: list[tuple]) -> list[Grid]:
+    if any(_has_data(g) for _, g, _ in ruled):
+        return [g for _, g, _ in ruled]
+    try:
+        stream = find_stream_tables(page)
+    except Exception as exc:
+        log.debug("stream tables failed on p%d: %s", page_no, exc)
+        stream = []
+    for t in stream:
+        if t.n_header >= len(t.rows):
+            continue
+        body_top = min(c.bbox[1] for c in t.rows[t.n_header])
+        strips = [(b, g, rg) for b, g, rg in ruled
+                  if _inside(b, t.bbox) and b[1] < body_top and _is_header_strip(g)]
+        if strips:
+            _ruled_header(t, *max(strips, key=lambda s: s[0][3]))
+    found = [(t.bbox, _stream_to_grid(t, page_no, legacy)) for t in stream]
+    found = [(b, g) for b, g in found if g.cells and _has_data(g)]
+    if not found:
+        return [g for _, g, _ in ruled]
+    kept = [(b, g) for b, g, _ in ruled if not any(_inside(b, sb) for sb, _ in found)]
+    out = kept + found
+    return [g for _, g in sorted(out, key=lambda bg: (bg[0][1], bg[0][0]))]
+
+
 def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Grid], dict]:
     """Return (pages, tables, meta). pages: [{page_no, text, n_chars, text_fixes}]."""
     import pymupdf
@@ -172,17 +363,12 @@ def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Gri
                 except Exception as exc:  # broken drawings
                     log.debug("find_tables failed on %s p%d: %s", path, i + 1, exc)
                     continue
+                ruled: list[tuple[tuple, Grid, list]] = []
                 for tab in found.tables:
-                    caption = None
-                    try:
-                        clip = (0, max(0, tab.bbox[1] - 60), page.rect.width, tab.bbox[1])
-                        above = " ".join(page.get_text("text", clip=clip).split())
-                        caption = fix_cell_text(above, _spans_in(legacy, clip)) or None
-                    except Exception:
-                        pass
-                    grid = _table_to_grid(tab, i + 1, caption, legacy)
+                    grid = _table_to_grid(tab, i + 1, _caption(page, tab.bbox, legacy), legacy)
                     if grid.cells:
-                        grids.append(grid)
+                        ruled.append((tuple(tab.bbox), grid, _layout(tab)))
+                grids.extend(_with_stream_tables(page, i + 1, ruled, legacy))
         meta = {
             "n_pages": doc.page_count,
             "text_fixes": total_fixes,

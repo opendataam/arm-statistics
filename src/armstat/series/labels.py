@@ -21,7 +21,7 @@ _MONTH_RES = [
     for i in range(12)
 ]
 _ROMAN_RE = re.compile(r"(?<![\w.])(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i)(?![\w.])", re.I)
-_QUARTER_RE = re.compile(r"(?<![\w.])(iv|iii|ii|i|[1-4])\s*(?:-?ին\s*)?(?:եռամսյակ|quarter|квартал)", re.I)
+_QUARTER_RE = re.compile(r"(?<![\w.])(iv|iii|ii|i|[1-4])\s*(?:-?ին\s*)?(?:ե[ռո]ամսյակ|quarter|квартал)", re.I)
 
 
 def normalise_label(text: str | None) -> str:
@@ -44,7 +44,7 @@ def find_month(text: str) -> int | None:
         if rx.search(t):
             return num
     m = _ROMAN_RE.search(t)
-    if m and "quarter" not in t.lower() and "եռամսյակ" not in t.lower() and "квартал" not in t.lower():
+    if m and "quarter" not in t.lower() and not re.search("ե[ռո]ամսյակ", t.lower()) and "квартал" not in t.lower():
         return ROMAN_MONTHS.index(m.group(1).lower()) + 1
     return None
 

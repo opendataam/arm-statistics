@@ -18,6 +18,9 @@ numeric cell into an observation of a time series identified by
 The period of a value comes from the row label (tables with months in rows), the column header,
 the table title or - as a last resort - the reporting period of the issue. Values are stored as
 published (``pct_*`` indicators are "percent of the reference period", i.e. 105.8 = +5.8%).
+
+A PDF table continued over several pages repeats only its row of column numbers; the following
+pages take the column headers of the first page by number, and the numbers leave the headers.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ from statistics import median
 from ..extract.textfix import decode_armscii
 from .align import Candidates, TableCells, align_table
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
-from .labels import normalise_label
+from .labels import MONTHS_HY, normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
@@ -300,6 +303,17 @@ def repair_armscii(text: str | None) -> str | None:
     return " | ".join(levels)
 
 
+_SPLIT_WORD_RE = re.compile(r"([Ա-և]+)-\s+(?=[ա-և])")
+_MONTH_WORD_RE = re.compile(rf"^(?:{'|'.join(MONTHS_HY)})(?!յան|ուն)[Ա-և]*$", re.I)  # "օգոստոսը"
+
+
+def join_split_words(label: str) -> str:
+    """Join a word hyphenated at a line end of the header ("փետր- վար", "II եռամս- յակ"), which
+    the periods would miss. A month before the hyphen begins a range and stays
+    ("հունվար- դեկտեմ- բեր" is "հունվար- դեկտեմբեր")."""
+    return _SPLIT_WORD_RE.sub(lambda m: m.group(0) if _MONTH_WORD_RE.match(m.group(1)) else m.group(1), label)
+
+
 def _roman_of(label: str) -> int | None:
     """A header level that is only a Roman numeral ("2024 | IV")."""
     for part in (label or "").split("|"):
@@ -311,6 +325,65 @@ def _roman_of(label: str) -> int | None:
 
 def _code(*parts: str, n: int = 8) -> str:
     return hashlib.md5("|".join(parts).encode("utf-8")).hexdigest()[:n]
+
+
+_COL_NO_RE = re.compile(r"^\s*(\d{1,2})\s*$")
+# a cell without a value: "-", "X" (also with a footnote mark "X****)"), "...", an error such as "#Type!"
+_PLACEHOLDER_RE = re.compile(r"^\s*(?:[-–—xX×]+[*)]*|\.{2,}|…|#\w+!?)?\s*$")
+_TIMES_RE = re.compile(r"^\s*\d+(?:[.,]\d+)?\s*(?:անգամ|раза?)\s*$")  # a growth rate in words: "4.7 անգամ"
+_STUB_LETTER_RE = re.compile(r"^\s*[Ա-ՖA-Z]\s*$")  # the number of a stub column ("Ա | 1 | 2 | 3")
+
+
+def _levels(label: str | None) -> list[str]:
+    """The header levels of a column label, without placeholders: a data row of "-" and "X"
+    taken into the header ("3 | -") adds nothing."""
+    return [part.strip() for part in (label or "").split("|") if not _PLACEHOLDER_RE.match(part)]
+
+
+def _has_text(label: str | None) -> bool:
+    return any(ch.isalpha() for level in _levels(label) for ch in level)
+
+
+def _numbered(label: str | None) -> tuple[int, str] | None:
+    """(column number, the label without it) of a label from a header with a row of column
+    numbers: the number is its last level ("Փաստացի | 2022թ. | 2"), or its first one followed by
+    figures of a data row taken into the header ("3 | 2050 | 2000", "5 | - | 4.7 անգամ"), which
+    are no label."""
+    levels = _levels(label)
+    if levels and _COL_NO_RE.match(levels[-1]):
+        return int(levels[-1]), " | ".join(levels[:-1])
+    if levels and _COL_NO_RE.match(levels[0]) and not any(_has_text(v) and not _TIMES_RE.match(v)
+                                                          for v in levels[1:]):
+        return int(levels[0]), ""
+    return None
+
+
+def _follows(header: dict[int, str], numbers: list[int]) -> bool:
+    """A page of column numbers continues the table of ``header``: all its numbers are in the
+    header but one, or those that are not stand left of all the others (the code and count
+    columns, numbered on the following pages only)."""
+    known = [n for n in numbers if n in header]
+    unknown = [n for n in numbers if n not in header]
+    return bool(known) and (len(unknown) <= 1 or (len(known) >= 2 and max(unknown) < min(known)))
+
+
+def column_numbers(labels: dict[int, str]) -> dict[int, tuple[int, str]] | None:
+    """{col: (number, label without it)} when every labelled column carries its number from
+    the row of column numbers (see :func:`_numbered`), the numbers rising by one from left to
+    right; "2" alone on the following pages of a table. Columns without a label or with the
+    letter of a stub column ("Ա") are left out."""
+    nums = {}
+    for col, label in labels.items():
+        if not _levels(label) or _STUB_LETTER_RE.match(label):
+            continue
+        n = _numbered(label)
+        if n is None:
+            return None
+        nums[col] = n
+    vals = [nums[c][0] for c in sorted(nums)]
+    if not vals or any(b != a + 1 for a, b in zip(vals, vals[1:], strict=False)):
+        return None
+    return nums
 
 
 # --------------------------------------------------------------------------- builder
@@ -527,13 +600,17 @@ class BulletinBuilder(SeriesBuilder):
             for r in rows:
                 for f in ("row_label", "row_group", "col_label"):
                     r[f] = repair_armscii(r[f])
+            self._column_headers(batch, rows)
+            for r in rows:
                 if r["table_id"] in mixed:
                     self._split_cell_labels(r)
             ru_batch = [rt for key in {(t["pub_id"], t["section"]) for t in batch} for rt in ru_by_section.get(key, [])]
             ru_cells: dict[int, TableCells] = {}
             if ru_batch:
                 ru_obs: dict[int, list[dict]] = defaultdict(list)
-                for r in ctx.staging_observations(ru_batch):
+                ru_rows = ctx.staging_observations(ru_batch)
+                self._column_headers(ru_batch, ru_rows, count=False)
+                for r in ru_rows:
                     ru_obs[r["table_id"]].append(r)
                 ru_cells = {tid: TableCells.from_obs(o) for tid, o in ru_obs.items()}
             ru_meta_by_id = {rt["table_id"]: rt for rt in ru_batch}
@@ -612,6 +689,64 @@ class BulletinBuilder(SeriesBuilder):
                 if current is not None:
                     t["title"] = idx.get(current).name_hy
                     self.count("tables_under_territory_heading")
+
+    def _column_headers(self, tables: list[dict], rows: list[dict], count: bool = True) -> None:
+        """Column labels of tables continued over several pages, without the column numbers.
+
+        A PDF table that runs over several pages repeats only the row of column numbers on the
+        following pages ("Ա | 1 | 2 | 3 | 4"). Such a table takes the labels of the last table
+        before it in the same file whose labels end with the column numbers, column by column
+        by their number; numbers the header lacks (the code and count columns, numbered on the
+        following pages only) keep their labels. When that table's own labels have no numbers
+        but stand over the same columns, they are taken by position. A table with a header of
+        its own ends the carrying; a data row taken into the header ("3 | 2050 | 2000",
+        "4 | - | X") is none. The numbers then leave all
+        labels: the same column has another number in other issues ("Փաստացի" is column 3 in
+        2010 and column 2 in 2022).
+        """
+        def tally(what: str) -> None:
+            if count:
+                self.count(what)
+
+        obs_of: dict[int, list[dict]] = defaultdict(list)
+        for r in rows:
+            obs_of[r["table_id"]].append(r)
+        by_file: dict[str, list[dict]] = defaultdict(list)
+        for t in tables:
+            if t["source"] != "sheet":
+                by_file[t["sha256"]].append(t)
+        for file_tables in by_file.values():
+            header: dict[int, str] | None = None  # {column number: label without the number}
+            unnumbered: dict[int, str] | None = None  # {col: label} of a header without numbers
+            for t in sorted(file_tables, key=lambda x: x["table_no"]):
+                obs = obs_of.get(t["table_id"], [])
+                labels: dict[int, str] = {}
+                for o in obs:
+                    if not labels.get(o["col"]):
+                        labels[o["col"]] = o["col_label"] or ""
+                nums = column_numbers(labels)
+                bare = nums is not None and not any(rest for _, rest in nums.values())
+                if nums is None or (not bare and len(nums) < 2):
+                    own = {c: label for c, label in labels.items() if _has_text(label) and not _STUB_LETTER_RE.match(label)}
+                    if own:  # a header of its own (figures and dashes only are none)
+                        header, unnumbered = None, own if len(own) >= 2 else None
+                    continue
+                if not bare:
+                    header = {n: rest for n, rest in nums.values()}
+                    unnumbered = None
+                    labels_now = {c: rest for c, (_, rest) in nums.items()}
+                elif header is not None and _follows(header, [n for n, _ in nums.values()]):
+                    labels_now = {c: header[n] for c, (n, _) in nums.items() if n in header}
+                    tally("tables_continued_header_carried")
+                elif header is None and unnumbered is not None and set(unnumbered) == set(nums):
+                    labels_now = unnumbered
+                    tally("tables_continued_header_by_position")
+                else:
+                    tally("tables_continued_without_header")
+                    continue
+                for o in obs:
+                    if o["col"] in labels_now:
+                        o["col_label"] = labels_now[o["col"]]
 
     @staticmethod
     def _split_table_labels(t: dict) -> None:
@@ -698,14 +833,28 @@ class BulletinBuilder(SeriesBuilder):
         # columns: periods with years carried from left to right
         col_info: dict[int, tuple] = {}
         last_year = None
-        col_labels = {col: next((o["col_label"] for o in obs if o["col"] == col and o["col_label"]), "") or ""
+        col_labels = {col: join_split_words(next((o["col_label"] for o in obs if o["col"] == col and o["col_label"]), "")
+                                            or "")
                       for col in sorted({o["col"] for o in obs})}
         # standalone Roman numerals under a year: quarters (I-IV only) or months (up to XII)
         romans = {c: _roman_of(lbl) for c, lbl in col_labels.items()}
         roman_max = max((r for r in romans.values() if r), default=0)
+        # adjacent columns under one heading that names a year for each of them ("Փաստացի
+        # հունվար-ապրիլ 2006թ. 2005թ." over two columns whose own years were not split off):
+        # the years go to the columns in their order
+        own_year: dict[int, tuple[int, int]] = {}
+        shared: dict[str, list[int]] = defaultdict(list)
+        for col in sorted(col_labels):
+            shared[col_labels[col]].append(col)
+        for label, cols in shared.items():
+            years = [p.span for p in find_periods(label) if p.form == "year" and p.year]
+            if 2 <= len(cols) == len(years) and cols[-1] - cols[0] == len(cols) - 1:
+                own_year.update(zip(cols, years, strict=True))
         for col in sorted(col_labels):
             label = col_labels[col]
             ps = find_periods(label)
+            if col in own_year:
+                ps = [p for p in ps if p.form != "year" or p.span == own_year[col]]
             rn = romans[col]
             if rn and ps and all(p.form == "year" for p in ps):
                 y = ps[-1].year
@@ -714,20 +863,39 @@ class BulletinBuilder(SeriesBuilder):
                 else:
                     ps = [PeriodRef(y, rn, rn, ps[-1].span, "month")]
             filled = []
-            for p in ps:
+            for i, p in enumerate(ps):
                 if p.year:
                     last_year = p.year
-                filled.append(p if p.year else p.with_year(last_year or table_year))
+                    filled.append(p)
+                    continue
+                # months over the years of their columns ("հունվար-հունիս | 2021թ.") take the
+                # year below them, not the one of the column on the left; a year compared with
+                # ("… 2021թ. նկատմամբ") is not theirs
+                below = next((q.year for q in ps[i + 1:] if q.year and not self._is_reference(label, q)), None)
+                filled.append(p.with_year(below or last_year or table_year))
             col_info[col] = (label, filled)
+        self._bare_years_as_issue_months(t, col_info)
         # rows: a row is a "period row" (months in rows), a "measure row" ("in % to the previous
         # month" in the stub of a table with periods in columns) or an item row
         row_info: dict[int, dict] = {}
         current = table_year
+        last_group, in_heading = None, False
         dup: dict[str, int] = defaultdict(int)
         for r in sorted({o["row"] for o in obs}):
             label = next((o["row_label"] for o in obs if o["row"] == r), "") or ""
             inh = next((o["row_label_inherited"] for o in obs if o["row"] == r), False)
-            ps = find_periods(label)
+            # a year heading over a block of rows ("2000 թվական" over its months and quarters)
+            group = next((o["row_group"] for o in obs if o["row"] == r and o["row_group"]), None)
+            if group != last_group:
+                gps = find_periods(group) if group else []
+                heading = (gps[0].year if len(gps) == 1 and gps[0].form == "year" and "%" not in group
+                           and len(loose_key(strip_periods(group), stopwords=True)) <= 3 else None)
+                if heading:  # not a measure group such as "%, 2022թ. / 2021թ."
+                    current = heading
+                elif in_heading:  # the block of the year heading ends
+                    current = table_year
+                in_heading, last_group = heading is not None, group
+            ps = find_periods(join_split_words(label))
             filled = []
             for p in ps:
                 if p.year:
@@ -925,6 +1093,25 @@ class BulletinBuilder(SeriesBuilder):
             self.count(f"obs_{r['indicator']}")
             yield Obs(r["indicator"], dims, r["kind"], r["start"], r["end"], o["value"], t["pub_id"], t["sha256"],
                       t["sheet_name"] or str(t["table_no"]), o["row"], o["col"], o["value_text"])
+
+    @staticmethod
+    def _bare_years_as_issue_months(t: dict, col_info: dict[int, tuple]) -> None:
+        """A year alone over a column of an issue that ends before December ("2011թ." in the
+        issue of January-June 2011, the line of months under "Փաստացի" lost to the title) is
+        not the whole year, which has not ended, but the months of the issue; so is an earlier
+        year alone over the same variable ("2010թ." beside it)."""
+        start, end = t.get("period_start"), t.get("period_end")
+        if t.get("period_type") not in ("ytd", "month") or not start or not end or start.year != end.year:
+            return
+        if any(p.form != "year" for _, ps in col_info.values() for p in ps):
+            return  # the header names its months: a year alone there is something else
+        bare = {col: (label, ps[0]) for col, (label, ps) in col_info.items()
+                if len(ps) == 1 and ps[0].form == "year" and ps[0].year}
+        current = {_clean(strip_periods(label)) for label, p in bare.values() if p.year == end.year}
+        form = "month" if start.month == end.month else "range"
+        for col, (label, p) in bare.items():
+            if p.year <= end.year and _clean(strip_periods(label)) in current:
+                col_info[col] = (label, [PeriodRef(p.year, start.month, end.month, p.span, form)])
 
     # ------------------------------------------------------------------ measures
     @staticmethod

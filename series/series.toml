@@ -64,6 +64,9 @@ name_en = "Main indicators of industrial organizations by economic activity (2-d
 frequency = "semiannual"
 kind = "bulletin"
 title_regex = 'industrial organi[sz]ations.*marz'
+# some marz editions have an English title without the marzes ("... (two-digit code), for
+# January- March 2012"); the Armenian title says "ըստ մարզերի" (by marzes)
+title_hy_regex = 'Արդյունաբերական կազմակերպությունների.*ըստ մարզերի'
 series_db = true
 
 [[series]]

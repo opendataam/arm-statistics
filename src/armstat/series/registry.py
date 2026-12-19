@@ -31,28 +31,33 @@ def load_series(path: Path = SERIES_CONFIG) -> tuple[dict, ...]:
     for s in data["series"]:
         s = dict(s)
         s["_re"] = re.compile(s["title_regex"])
+        s["_re_hy"] = re.compile(s["title_hy_regex"]) if s.get("title_hy_regex") else None
         s.setdefault("series_db", False)
         s.setdefault("note", None)
         out.append(s)
     return tuple(out)
 
 
-def classify(title_en: str | None) -> str:
+def classify(title_en: str | None, title_hy: str | None = None) -> str:
+    """The first series whose ``title_regex`` matches the English title or whose
+    ``title_hy_regex`` (if any) matches the Armenian one."""
     t = " ".join((title_en or "").lower().split())
+    hy = " ".join((title_hy or "").split())
     for s in load_series():
-        if s["_re"].search(t):
+        if s["_re"].search(t) or (s["_re_hy"] and s["_re_hy"].search(hy)):
             return s["code"]
     return OTHER
 
 
 def publication_series(pubs: list[dict]) -> list[dict]:
-    """[{pub_id, title_en}] -> [{pub_id, series_code, period_type, period_start, period_end, period_label}]"""
+    """[{pub_id, title_en, title_hy}] -> [{pub_id, series_code, period_type, period_start, period_end,
+    period_label}]"""
     out = []
     for p in pubs:
         period = parse_title_period(p.get("title_en"))
         out.append({
             "pub_id": p["pub_id"],
-            "series_code": classify(p.get("title_en")),
+            "series_code": classify(p.get("title_en"), p.get("title_hy")),
             "period_type": period.type if period else None,
             "period_start": period.start if period else None,
             "period_end": period.end if period else None,
