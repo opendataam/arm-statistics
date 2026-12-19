@@ -91,8 +91,19 @@ class Context:
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
 
-    def tables(self, extra_where: str = "true") -> list[dict]:
-        """Tables of the series with publication, file and staging run information."""
+    def publications(self, pub_ids: list[int]) -> list[dict]:
+        """Publications of other series that a builder read, in the form of :meth:`releases`."""
+        if not pub_ids:
+            return []
+        cur = self.registry.execute("""
+            SELECT pub_id, published_date, period_label, period_start, period_end, title_hy, title_en, url_en
+            FROM publications WHERE list_contains(?, pub_id) ORDER BY published_date, pub_id""", [pub_ids])
+        cols = [d[0] for d in cur.description]
+        return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
+
+    def tables(self, extra_where: str = "true", series_code: str | None = None) -> list[dict]:
+        """Tables of the series (or of ``series_code``) with publication, file and staging run
+        information."""
         cur = self.registry.execute(f"""
             SELECT t.table_id, t.sha256, t.table_no, t.sheet_name, t.title, t.caption, t.unit, t.template_id,
                    t.source, t.pub_id, t.header_text, t.row_labels, t.n_numbers, t.is_primary, p.published_date, p.period_type, p.period_start, p.period_end,
@@ -103,9 +114,28 @@ class Context:
             JOIN publications p USING (pub_id)
             JOIN documents d USING (sha256)
             WHERE t.series_code = ? AND ({extra_where})
-            ORDER BY p.published_date, t.sha256, t.table_no""", [self.series_code])
+            ORDER BY p.published_date, t.sha256, t.table_no""", [series_code or self.series_code])
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
+
+    def staging_cells(self, tables: list[dict]) -> list[dict]:
+        """Raw cells (text, parsed number, spans) of the given tables, for tables whose headers or
+        numbers the normalised observations miss."""
+        keys = pa.Table.from_pylist(
+            [{"sha256": t["sha256"], "run_id": t["run_id"], "table_no": t["table_no"], "table_id": t["table_id"]}
+             for t in tables],
+            schema=pa.schema([("sha256", pa.string()), ("run_id", pa.string()), ("table_no", pa.int32()),
+                              ("table_id", pa.int64())]))
+        con = duckdb.connect()
+        con.register("_keys", keys)
+        glob = str(self.paths.staging / "cells" / "*.parquet")
+        rows = con.sql(f"""
+            SELECT k.table_id, c."row", c.col, c.row_span, c.col_span, c.text, c.number
+            FROM read_parquet('{glob}') c
+            JOIN _keys k USING (sha256, run_id, table_no)
+            ORDER BY k.table_id, c."row", c.col""").to_arrow_table().to_pylist()
+        con.close()
+        return rows
 
     def staging_observations(self, tables: list[dict]) -> list[dict]:
         """Heuristically normalised cells (row label x column header -> value) of the given tables."""
@@ -216,8 +246,11 @@ def build_series(paths: Paths, codes: list[str] | None = None) -> dict:
 def build_one(paths: Paths, builder: SeriesBuilder) -> dict:
     ctx = Context(paths, builder.code)
     try:
-        releases = ctx.releases()
         obs = list(builder.collect(ctx))
+        releases = ctx.releases()
+        # tables read from publications of other series (a handbook table in a census database)
+        own = {r["pub_id"] for r in releases}
+        releases += ctx.publications(sorted({o.pub_id for o in obs} - own))
     finally:
         ctx.close()
     paths.series_dbs.mkdir(parents=True, exist_ok=True)

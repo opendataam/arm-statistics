@@ -23,7 +23,7 @@ What is linked:
 | Database | Territory dimension | Linked |
 |---|---|---|
 | `population` | `item` (row labels) | country, marzes, Yerevan districts, 48 cities, 37 regions, 70 communities (from 1 January 2023); `variable` gives the area |
-| `population_census` | `territory` (codes) | census 2022 tables 1.1.1 / 1.1.2: present and permanent population by sex, communities with their cities and rural settlements, as of 10.10.2001, 12.10.2011 and 13.10.2022 (2022 boundaries) |
+| `population_census` | `territory` (codes) | census 2022 tables 1.1.1 / 1.1.2: present and permanent population by sex, communities with their cities and rural settlements, as of 10.10.2001, 12.10.2011 and 13.10.2022 (2022 boundaries); population by ethnicity of the country, Yerevan and the marzes (2001, 2022; 2011: the country) |
 | `marzes_in_figures` | `territory` (codes) | cities: permanent population as of 1 January, average market price of 1 m² of apartments, street gas network and gasified dwellings; districts of Yerevan (prices) |
 | `housing` | `territory` (codes) | marzes with their urban and rural parts and cities: housing stock, apartments of multi-apartment buildings, detached houses, gas network and gasified dwellings, apartment prices |
 | `cpi` | `city` | the observed cities |
