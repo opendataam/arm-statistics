@@ -13,11 +13,13 @@ numeric cell into an observation of a time series identified by
 * **unit**;
 * the **indicator** = kind of value: level, % of the same period of the previous year, % of the
   previous period, % of December of the previous year, % of another reference period, share in
-  total.
+  total, absolute change from the same period of the previous year or from another reference
+  period.
 
 The period of a value comes from the row label (tables with months in rows), the column header,
 the table title or - as a last resort - the reporting period of the issue. Values are stored as
-published (``pct_*`` indicators are "percent of the reference period", i.e. 105.8 = +5.8%).
+published (``pct_*`` indicators are "percent of the reference period", i.e. 105.8 = +5.8%;
+``abs_*`` indicators are differences in the unit of the level, i.e. -17.6 thousand).
 
 A PDF table continued over several pages repeats only its row of column numbers; the following
 pages take the column headers of the first page by number, and the numbers leave the headers.
@@ -125,7 +127,19 @@ _TOTAL_RE = re.compile(r"^\s*(?:ը\s*ն\s*դ\s*ա\s*մ\s*ե\s*ն\s*ը|ընդամ
 # "growth rate, %" columns of a structure table are not shares
 _GROWTH_RE = re.compile(r"աճի\s*տեմպ|темп\w*\s*(?:рост|прирост)|growth\s*rate", re.I)
 _PCT_UNIT_RE = re.compile(r"%|տոկոս|процент", re.I)
-_ABSOLUTE_RE = re.compile(r"բացարձակ|абсолютн|absolute", re.I)  # an absolute change, not a ratio
+# an absolute change ("բացարձակ փոփոխությունը", "բացարձակ ցուցանիշի աճը / նվազումը", "абсолютное
+# изменение"): a difference in the unit of the level, not a ratio. "Բացարձակ թվաքանակ" (absolute
+# number) is a level; "բացարձակ ցուցանիշի փոփոխությունը, %" is the change of the absolute number
+# in percent (of demographic rates beside it), a ratio.
+_ABS_CHANGE_RE = re.compile(
+    r"բացարձակ\S*(?:\s+\S+){0,3}?\s+(?:փոփոխ|փոխու|փոխութ|աճ(?![\u0531-\u0587])|աճը|նվազ)|"
+    r"абсолютн\w*\s+(?:\S+\s+)?(?:изменени|прирост|увеличени|уменьшени|снижени)|"
+    r"(?:изменени|прирост|увеличени|уменьшени|снижени)\w*\s+(?:\S+\s+){0,2}?абсолютн|"
+    r"absolute\s+(?:change|increase|decrease|growth)", re.I)
+_RATIO_RE = re.compile(r"%|տոկոսներով|в\s*процентах|\bper\s*cent\b|\bpercent\b", re.I)
+# the period compared with: followed by "նկատմամբ" / "համեմատ", maybe after one word ("2003թ. տարեվերջի
+# նկատմամբ", "2007թ. I կիսամ- յակի նկատմամբ")
+_COMPARED_WITH_RE = re.compile(r"^[\s|.,-]*(?:-?ի\s*)?(?:[\u0531-\u0587]+\s+)?(?:նկատ[-\s\u00ad]*մամբ|համե[-\s\u00ad]*մատ)")
 # a year with its abbreviation ("2003թ.", or "2003Ã." of a misread font); two or more in a row
 _YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
 _YEAR_LIST_RE = re.compile(r"(?<!\d)(?:(?:19|20)\d\d[^\d\s|]{0,2}\.?\s+)+(?:19|20)\d\d(?!\d)")
@@ -414,7 +428,7 @@ class BulletinBuilder(SeriesBuilder):
         Dimension("item", "Row of the table", "Աղյուսակի տող", "Строка таблицы"),
         Dimension("variable", "Column variable (without periods)", "Սյունակի փոփոխական", "Показатель столбца"),
         Dimension("unit", "Unit of measure", "Չափման միավոր", "Единица измерения"),
-        Dimension("reference", "Reference period of pct_ref values", "Համեմատության ժամանակաշրջան",
+        Dimension("reference", "Reference period of pct_ref and abs_ref values", "Համեմատության ժամանակաշրջան",
                   "Период сравнения"),
     )
     DIMS = ("section", "table", "item", "variable", "unit")
@@ -436,6 +450,14 @@ class BulletinBuilder(SeriesBuilder):
                   dimensions=DIMS + ("reference",)),
         Indicator("share", "Share in total, %", "Տեսակարար կշիռը ընդամենի մեջ, %", "Удельный вес в итоге, %",
                   unit="percent", measure="share_of_total", dimensions=DIMS),
+        Indicator("abs_yoy", "Absolute change from the same period of the previous year, in the unit of the level",
+                  "Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ",
+                  "Абсолютное изменение к соответствующему периоду предыдущего года", unit="see dimension unit",
+                  measure="absolute_change_from_same_period_previous_year", dimensions=DIMS),
+        Indicator("abs_ref", "Absolute change from another reference period (dimension 'reference'), in the unit "
+                  "of the level", "Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ",
+                  "Абсолютное изменение к другому периоду", unit="see dimension unit",
+                  measure="absolute_change_from_reference_period", dimensions=DIMS + ("reference",)),
     )
 
     def __init__(self) -> None:
@@ -951,6 +973,17 @@ class BulletinBuilder(SeriesBuilder):
                 "vkey": loose_key(variable, stopwords=True), "vkey_full": loose_key(variable),
                 "measure_unit_line": (self._unit_line_measure(label, cps, title, t_unit)
                                       if t_unit and tbl_unit is None and c_unit is None else None)}
+        # an absolute change without the periods it compares: those of two level columns beside it,
+        # when the values of the rows confirm the difference
+        level = [(col, ps[0]) for col, (_label, ps) in col_info.items()
+                 if ps and ps[0].year and len({(p.year, p.m1, p.m2) for p in ps}) == 1
+                 and col_cache[col]["measure"][0] == "level"]
+        values = {(o["row"], o["col"]): o["value"] for o in obs if o["value"] is not None}
+        for col, cc in col_cache.items():
+            m, tgt, _ref = cc["measure"]
+            cc["yoy_pair"] = None
+            if m == "abs" or (m == "abs_yoy" and tgt is None):
+                cc["yoy_pair"] = self._yoy_pair(level, tgt, values, col)
         recs: list[dict] = []
         for o in obs:
             v = o["value"]
@@ -964,7 +997,14 @@ class BulletinBuilder(SeriesBuilder):
                 # the period is in the row; the row may also carry the measure ("2014 to 2013, %")
                 if ri["measure"] != "level":
                     measure, ref = ri["measure"], ri["ref"]
-                target = ri["target"] or ri["periods"][0]
+                row_target = ri["target"] or ri["periods"][0]
+                if (measure == "abs_ref" and target is not None and ref is not None and target.year and ref.year
+                        and row_target.year and (target.m1, target.m2) == (ref.m1, ref.m2)):
+                    # "2004թ. տվյալների բացարձակ փոփոխությունը 2003թ. տվյալների նկատմամբ" over the months
+                    # of 2004 in rows: each month against the same month of 2003
+                    ref = PeriodRef(row_target.year - (target.year - ref.year), row_target.m1, row_target.m2,
+                                    ref.span, row_target.form)
+                target = row_target
             elif ri["kind"] == "measure":
                 measure, ref = ri["measure"], ri["ref"] or ref
                 if target is None:
@@ -972,6 +1012,9 @@ class BulletinBuilder(SeriesBuilder):
             else:
                 if measure == "level" and ri["measure"] != "level":
                     measure, ref = ri["measure"], ri["ref"]
+                elif cc["yoy_pair"] is not None:
+                    measure, target, ref = cc["yoy_pair"]
+                    self.count("abs_periods_from_columns" if measure == "abs_ref" else "abs_header_but_ratio_values")
                 if target is None:
                     target = self._default_target(ref, title_ps, pub_end, t)
             col_unit = cc["unit"]
@@ -996,6 +1039,9 @@ class BulletinBuilder(SeriesBuilder):
                 continue
             if measure == "ref_explicit":
                 measure = self._relation(target, ref)
+            elif measure.startswith("abs"):
+                ref = self._abs_reference(measure, target, ref)
+                measure = "abs_yoy" if ref is not None and ref.year and self._relation(target, ref) == "yoy" else "abs_ref"
             if target.year < pub_end.year - self.max_lookback_years:
                 self.count("skipped_implausible_year")
                 continue
@@ -1006,28 +1052,33 @@ class BulletinBuilder(SeriesBuilder):
             if end > issue_end:
                 self.count("skipped_after_issue_period")
                 continue
+            # levels and absolute changes have the unit of the level (percentage points of a rate in %)
+            lvl = measure in ("level", "abs_yoy", "abs_ref")
             unit = col_unit
             if unit is None and measure == "level" and "%" in label:
                 unit = "pct"  # "growth rate, %" in a table "thousand dollars"
             if unit is None:
                 unit = tbl_unit
-            if unit is None and measure == "level":
+            if unit is None and lvl:
                 unit, _ = find_unit(o["row_label"])  # "export, mln. dollars" in the stub
-            if unit is None and measure == "level":
+            if unit is None and lvl:
                 unit, _ = find_unit(o["row_group"])  # a group row "Export, thousand dollars"
-            if unit is None and measure == "level":
+            if unit is None and lvl:
                 unit = ttl_unit
-            if unit is None and measure == "level" and ("%" in label or unit_pct or pct_hint):
+            if unit is None and lvl and ("%" in label or unit_pct or pct_hint):
                 unit = "pct"
-            if measure != "level":
+            if not lvl:
                 unit = None  # percentages: the unit is implied by the indicator
             indicator = {"level": "value", "yoy": "pct_yoy", "prev": "pct_prev", "dec": "pct_dec",
-                         "share": "share"}.get(measure, "pct_ref")
+                         "share": "share", "abs_yoy": "abs_yoy", "abs_ref": "abs_ref"}.get(measure, "pct_ref")
             ref_code = None
-            if indicator == "pct_ref":
-                if ref is None:
-                    self.count("skipped_unknown_reference")
-                    continue
+            if indicator == "pct_ref" and ref is None:
+                self.count("skipped_unknown_reference")
+                continue
+            if indicator == "abs_ref" and (ref is None or ref.year is None):
+                ref_code = "-"  # not named by the table
+                self.count("abs_unknown_reference")
+            elif indicator in ("pct_ref", "abs_ref"):
                 rs, re_ = ref.dates()
                 ref_code = f"{rs:%Y-%m}..{re_:%Y-%m}" if rs != re_.replace(day=1) else f"{rs:%Y-%m}"
             recs.append({"o": o, "indicator": indicator, "item": item_code, "unit": unit or "-", "ref": ref_code,
@@ -1095,7 +1146,11 @@ class BulletinBuilder(SeriesBuilder):
                 self.add_dim_value("item", r["item"], note="repeated row label")
             dims = {"section": t["section"], "table": cluster.code, "item": r["item"], "variable": var_code,
                     "unit": r["unit"]}
-            if r["ref"]:
+            if r["ref"] == "-":
+                dims["reference"] = "-"
+                self.add_dim_value("reference", "-", name_en="not named by the table", name_hy="Աղյուսակում նշված չէ",
+                                   name_ru="Не указан в таблице")
+            elif r["ref"]:
                 dims["reference"] = r["ref"]
                 self.add_dim_value("reference", r["ref"], name_en=r["ref"], name_hy=r["ref"], name_ru=r["ref"])
             self.count(f"obs_{r['indicator']}")
@@ -1138,15 +1193,15 @@ class BulletinBuilder(SeriesBuilder):
         issue of January-June 2011, the line of months under "Փաստացի" lost to the title) is
         not the whole year, which has not ended, but the months of the issue; so is an earlier
         year alone over the same variable ("2010թ." beside it). The same goes for two years compared
-        ("%, 2023թ. / 2022թ." in the issue of September 2023: September of each year), but not an
-        absolute change between them ("բացարձակ փոփոխությունը"), which is no percentage."""
+        ("%, 2023թ. / 2022թ." in the issue of September 2023: September of each year), also by an
+        absolute change ("2023թ. բացարձակ փոփոխությունը 2022թ. նկատմամբ")."""
         start, end = t.get("period_start"), t.get("period_end")
         if t.get("period_type") not in ("ytd", "month") or not start or not end or start.year != end.year:
             return
         if any(p.form != "year" for _, ps in col_info.values() for p in ps):
             return  # the header names its months: a year alone there is something else
         bare = {col: (label, ps) for col, (label, ps) in col_info.items()
-                if all(p.year for p in ps) and (len(ps) == 1 or len(ps) == 2 and not _ABSOLUTE_RE.search(label))}
+                if all(p.year for p in ps) and len(ps) in (1, 2)}
         current = {_clean(strip_periods(label)) for label, ps in bare.values() if ps[0].year == end.year}
         form = "month" if start.month == end.month else "range"
         for col, (label, ps) in bare.items():
@@ -1176,6 +1231,8 @@ class BulletinBuilder(SeriesBuilder):
         targets = [p for p in cps if not self._is_reference(label, p)]
         refs = [p for p in cps if self._is_reference(label, p)]
         target = targets[0] if targets else None
+        if _ABS_CHANGE_RE.search(flat) and not _RATIO_RE.search(flat) and not _GROWTH_RE.search(flat):
+            return self._abs_measure(label, flat, cps, targets, refs)
         # "2025թ. համապատասխան ժամանակաշրջանի նկատմամբ": the same period of 2025
         for p in list(targets):
             after = label[p.span[1]:p.span[1] + 20].replace("|", " ").strip()
@@ -1203,6 +1260,84 @@ class BulletinBuilder(SeriesBuilder):
         if _REF_RE.search(flat):
             return "ref_explicit", target, None
         return "level", target, None
+
+    @staticmethod
+    def _abs_measure(label: str, flat: str, cps: list[PeriodRef], targets: list[PeriodRef],
+                     refs: list[PeriodRef]) -> tuple[str, PeriodRef | None, PeriodRef | None]:
+        """(measure, target, reference) of an absolute change. Two periods named: the reference is the
+        last one followed by "նկատմամբ" (else the last one), the target the first other one: in
+        "2008թ. I կիսամյակի բացարձակ փոփոխությունը 2007թ. I կիսամյակի նկատմամբ" both are in the
+        genitive, in "2004թ. մարտի վերջի բացարձակ փոփոխությունը 2003թ. տարեվերջի նկատմամբ" the
+        target only. Otherwise the words name the relation ("abs_yoy", "abs_prev", "abs_dec": the
+        reference follows from the target) or nothing ("abs": the other columns may give it)."""
+        if len(cps) >= 2:
+            compared = [p for p in cps if _COMPARED_WITH_RE.match(label[p.span[1]:p.span[1] + 40])]
+            ref = compared[-1] if compared else cps[-1]
+            return "abs_ref", next(p for p in cps if p is not ref), ref
+        target = targets[0] if targets else None
+        if _DEC_RE.search(flat):
+            return "abs_dec", target, None
+        if _YOY_RE.search(flat):
+            return "abs_yoy", target, None
+        if _PREV_RE.search(flat):
+            return "abs_prev", target, None
+        if refs:
+            return "abs_ref", None, refs[0]
+        return "abs", target, None
+
+    @staticmethod
+    def _abs_reference(measure: str, target: PeriodRef, ref: PeriodRef | None) -> PeriodRef | None:
+        """The reference period of an absolute change by its relation to the target."""
+        if measure == "abs_yoy":
+            return PeriodRef(target.year - 1, target.m1, target.m2, (0, 0), target.form)
+        if measure == "abs_dec":
+            return PeriodRef(target.year - 1, 12, 12, (0, 0), "month")
+        if measure == "abs_prev":
+            length = target.m2 - target.m1 + 1
+            idx = target.year * 12 + target.m1 - 1 - length
+            if idx % 12 + length > 12:  # over the turn of the year ("November-January")
+                return None
+            return PeriodRef(idx // 12, idx % 12 + 1, idx % 12 + length, (0, 0), target.form)
+        return ref if measure == "abs_ref" else None
+
+    @staticmethod
+    def _yoy_pair(level: list[tuple[int, PeriodRef]], target: PeriodRef | None, values: dict[tuple[int, int], float],
+                  col: int) -> tuple[str, PeriodRef, PeriodRef | None] | None:
+        """(measure, target, reference) of an absolute change column that does not name both periods:
+        those of two level columns of the same months a year apart, the latest such pair unless the
+        column names its target. In the balance of payments "Բացարձակ փոփոխությունը" stands beside
+        "2018թ. հունվար-սեպտեմբեր", "2019թ. I, II, III եռամսյակ" and "2019թ. հունվար-սեպտեմբեր":
+        January-September 2019 against January-September 2018. The values of the rows decide: the
+        differences of the two columns give "abs_ref"; their ratios in percent ("2024թ. բացարձակ
+        ցուցանիշի փոփոխությունը", the rest of the heading lost: 91.9 = 100 * 13122 / 14273) "yoy";
+        neither, no pair."""
+        by_period: dict[tuple, list[int]] = defaultdict(list)
+        for c, p in level:
+            by_period[(p.year, p.m1, p.m2)].append(c)
+        pairs = [p for c, p in level if (p.year - 1, p.m1, p.m2) in by_period
+                 and (target is None or (p.year, p.m1, p.m2) == (target.year, target.m1, target.m2))]
+        if not pairs:
+            return None
+        p = max(pairs, key=lambda q: (q.year, q.m2, q.m2 - q.m1))
+        rows = {r for r, c in values if c == col}
+        best = (0, 0)  # rows given by the difference only, by the ratio only
+        for tc in by_period[(p.year, p.m1, p.m2)]:
+            for rc in by_period[(p.year - 1, p.m1, p.m2)]:
+                diff = ratio = 0
+                for r in rows:
+                    v, a, b = values[(r, col)], values.get((r, tc)), values.get((r, rc))
+                    if a is None or b is None:
+                        continue
+                    is_diff = abs(v - (a - b)) <= 0.11 + 1e-4 * max(abs(a), abs(b))
+                    is_ratio = b != 0 and abs(v - 100 * a / b) <= 0.06 + 0.002 * abs(v)
+                    diff += is_diff and not is_ratio
+                    ratio += is_ratio and not is_diff
+                best = max(best, (diff, ratio), key=lambda dr: max(dr))
+        if best[0] > best[1]:
+            return "abs_ref", p, PeriodRef(p.year - 1, p.m1, p.m2, (0, 0), p.form)
+        if best[1] > best[0]:
+            return "yoy", p, None
+        return None
 
     def _unit_line_measure(self, label: str, cps: list[PeriodRef], title: str,
                            t_unit: str) -> tuple[str, PeriodRef | None, PeriodRef | None]:
