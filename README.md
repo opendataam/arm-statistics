@@ -5,7 +5,8 @@
 Collector and [DuckDB](https://duckdb.org) database of the official publications (bulletins,
 reports, yearbooks and other documents) of the **Statistical Committee of the Republic of
 Armenia** published at <https://armstat.am/en/?nid=82> in Armenian, Russian and English as PDF,
-MS Word and MS Excel files.
+MS Word and MS Excel files, and of the population census results by marz and Yerevan (2001, 2011,
+2022) from the census section of the site.
 
 Armstat publications are recurring **report series** (monthly socio-economic bulletin, consumer
 price index, industry, population, annual handbooks, …). The repository therefore produces:
