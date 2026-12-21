@@ -81,6 +81,14 @@ Inside one table, cells that would map to the same series and period are told ap
 column text, then by column/row position, so no value is silently dropped. Quality metrics:
 `uv run python scripts/series_metrics.py sv`.
 
+**Column headings.** A PDF or Word table continued on the next page repeats only the row of
+column numbers ("Ա | 1 | 2 | 3"); its columns take the headings of the last table before it in
+the same file that ends with those numbers, or that stands over the same columns without them.
+The column number then leaves the headings: the same column has another number in other editions.
+A month takes the year printed under it ("հունվար | 2017թ." is January 2017), and one heading
+cell over several columns that lists as many years one after another ("հունվար հունիս 2006թ.
+2005թ.") gives the i-th year to the i-th column.
+
 **Checks.** For flow indicators with both monthly and year-to-date values, the sum of the months
 equals the year-to-date value (±0.5%) in ≈86% of ≈16,600 checks; the differences are revisions
 (year-to-date values of later issues include revised earlier months).

@@ -1,13 +1,13 @@
 # Շինարարությունը Հայաստանի Հանրապետությունում (`construction`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-16T22:50:00+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:05:19+00:00
 
 Մասնագրում և նշումներ՝ [`series/construction/`](.)։ Բազա՝ `data/series/construction.duckdb`։
 
 **Ինչպես է կառուցված բազան։** Շարքը կառուցված է տեղեկագրերի ունիվերսալ կառուցիչով
 (`src/armstat/series/bulletin.py`), նույնով, ինչ *Սոցիալ-տնտեսական վիճակը* ամսական տեղեկագիրը.
 չափումները (`section`, `table`, `item`, `variable`, `unit`), ցուցանիշները (`value`, `pct_yoy`,
-`pct_prev`, `pct_dec`, `pct_ref`, `share`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
+`pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), միավորներն ու տեսակարար կշիռները, ինչպես նաև նույն
 աղյուսակի համադրումը տարբեր թողարկումներում նկարագրված են
 [`series/sv/README.hy.md`](../sv/README.hy.md)-ում։ Տարբերությունները `sv`-ից.
 
@@ -48,23 +48,25 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 49 | 49 | 1999-01 – 2018-09 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 489 | 1,926 | 2006-01 – 2025-12 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 545 | 726 | 1999-12 – 2010-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 19,588 | 76,435 | 1990-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 19,331 | 76,382 | 1990-01 – 2025-12 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
 | `item` | Աղյուսակի տող | 3,666 |
-| `reference` | Համեմատության ժամանակաշրջան | 2 |
+| `reference` | Համեմատության ժամանակաշրջան | 3 |
 | `section` | Տեղեկագրի բաժին | 1 |
 | `table` | Աղյուսակ | 374 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 196 |
+| `variable` | Սյունակի փոփոխական | 191 |
 
 Օգտագործված թողարկումներ: 79 (2001-03-02 – 2026-02-05)
 
@@ -74,21 +76,21 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|
 | clusters_pass1 | 401 |
 | clusters_stitched | 27 |
-| collisions_column_position | 582 |
-| collisions_full_text | 597 |
+| collisions_column_position | 592 |
+| collisions_full_text | 607 |
 | collisions_row_position | 1 |
-| obs_pct_ref | 44 |
+| obs_pct_ref | 49 |
 | obs_pct_yoy | 1956 |
 | obs_share | 726 |
-| obs_value | 79517 |
+| obs_value | 79512 |
 | ru_table_none | 1180 |
 | share_from_structure | 713 |
 | skipped_after_issue_period | 38 |
 | table_clusters | 374 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
-| territory_links | 166 |
+| territory_links | 172 |
 | unit_merged_overlap | 5 |
-| unit_merged_scale | 326 |
-| unit_not_merged | 563 |
+| unit_merged_scale | 328 |
+| unit_not_merged | 562 |
 

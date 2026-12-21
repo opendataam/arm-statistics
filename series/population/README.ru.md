@@ -1,13 +1,13 @@
 # Численность постоянного населения Республики Армения (`population`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:50:32+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:05:52+00:00
 
 Спецификация и примечания: [`series/population/`](.). База: `data/series/population.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,23 +45,25 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 7,141 | 24,071 | 2010-01 – 2026-10 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 7,320 | 29,469 | 2005-01 – 2026-10 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 239 |
+| `item` | Строка таблицы | 247 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 64 |
+| `table` | Таблица | 65 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 9 |
+| `variable` | Показатель столбца | 12 |
 
 Использовано выпусков: 88 (2005-06-10 – 2026-11-05)
 
@@ -69,15 +71,16 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 64 |
-| collisions_column_position | 1 |
-| collisions_full_text | 1 |
-| obs_value | 24071 |
-| ru_table_none | 261 |
-| table_clusters | 64 |
-| tables | 261 |
+| clusters_pass1 | 65 |
+| collisions_column_position | 13 |
+| collisions_full_text | 13 |
+| obs_value | 29651 |
+| ru_table_none | 361 |
+| table_clusters | 65 |
+| tables | 361 |
 | tables_mixed_script | 57 |
 | tables_other_script_skipped | 3 |
 | territory_links | 238 |
-| unit_merged_scale | 37 |
+| unit_merged_scale | 125 |
+| unit_not_merged | 1 |
 

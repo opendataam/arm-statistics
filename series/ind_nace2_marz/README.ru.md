@@ -1,13 +1,13 @@
 # Основные показатели промышленных организаций по видам деятельности (2 знака), по марзам (`ind_nace2_marz`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:35:10+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T13:54:53+00:00
 
 Спецификация и примечания: [`series/ind_nace2_marz/`](.). База: `data/series/ind_nace2_marz.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,40 +45,45 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | semiannual | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | semiannual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | semiannual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | semiannual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | semiannual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | semiannual | section, table, item, variable, unit | 386 | 1,488 | 2022-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | semiannual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | semiannual | section, table, item, variable, unit | 149,701 | 488,074 | 2002-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | semiannual | section, table, item, variable, unit | 133,851 | 465,263 | 2001-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 4,264 |
+| `item` | Строка таблицы | 4,391 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 375 |
+| `table` | Таблица | 408 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 32 |
+| `variable` | Показатель столбца | 29 |
 
-Использовано выпусков: 95 (2002-04-30 – 2026-11-05)
+Использовано выпусков: 97 (2002-04-30 – 2026-11-05)
 
 ## Статистика сборки
 
 | key | value |
 |---|---|
-| clusters_pass1 | 388 |
-| clusters_stitched | 13 |
-| collisions_column_position | 77565 |
-| collisions_full_text | 77565 |
+| clusters_pass1 | 466 |
+| clusters_stitched | 44 |
+| collisions_column_position | 79002 |
+| collisions_full_text | 79002 |
 | obs_pct_yoy | 1488 |
-| obs_value | 498123 |
-| ru_table_none | 6799 |
+| obs_value | 511381 |
+| ru_table_none | 6479 |
+| skipped_after_issue_period | 2657 |
 | skipped_implausible_year | 24 |
-| table_clusters | 375 |
-| tables | 8267 |
+| table_clusters | 422 |
+| tables | 8679 |
+| tables_continued_header_carried | 1484 |
+| tables_continued_without_header | 238 |
 | tables_mixed_script | 0 |
-| tables_under_territory_heading | 8259 |
+| tables_under_territory_heading | 8671 |
 

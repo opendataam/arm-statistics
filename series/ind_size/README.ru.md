@@ -1,13 +1,13 @@
 # Основные показатели промышленных организаций по размерам (численности работников) (`ind_size`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:31:22+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T13:52:02+00:00
 
 Спецификация и примечания: [`series/ind_size/`](.). База: `data/series/ind_size.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,23 +45,25 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | annual | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 146 | 442 | 2022-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 48,791 | 210,712 | 2002-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 37,364 | 193,332 | 2001-01 – 2025-12 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 5,505 |
+| `item` | Строка таблицы | 5,623 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 127 |
+| `table` | Таблица | 126 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 35 |
+| `variable` | Показатель столбца | 24 |
 
 Использовано выпусков: 80 (2002-04-30 – 2026-08-31)
 
@@ -69,17 +71,20 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 222 |
-| clusters_stitched | 19 |
-| collisions_column_position | 1725 |
-| collisions_full_text | 1725 |
+| clusters_pass1 | 182 |
+| clusters_stitched | 20 |
+| collisions_column_position | 1685 |
+| collisions_full_text | 1685 |
 | obs_pct_yoy | 442 |
-| obs_value | 214729 |
-| ru_table_none | 1713 |
-| skipped_after_issue_period | 296 |
-| table_clusters | 203 |
-| tables | 1792 |
+| obs_value | 223693 |
+| ru_table_none | 1786 |
+| table_clusters | 162 |
+| tables | 1822 |
+| tables_continued_header_by_position | 72 |
+| tables_continued_header_carried | 1581 |
+| tables_continued_without_header | 1 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 739 |
-| unit_not_merged | 126 |
+| unit_merged_overlap | 34 |
+| unit_merged_scale | 115 |
+| unit_not_merged | 199 |
 

@@ -1,13 +1,13 @@
 # Основные показатели промышленных организаций по видам деятельности (2 знака) (`ind_nace2`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-16T22:43:45+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:00:57+00:00
 
 Спецификация и примечания: [`series/ind_nace2/`](.). База: `data/series/ind_nace2.duckdb`.
 
 **Как построена база.** Серия построена универсальным сборщиком бюллетеней
 (`src/armstat/series/bulletin.py`), тем же, что и ежемесячный бюллетень *Социально-экономическое
 положение*: измерения (`section`, `table`, `item`, `variable`, `unit`), показатели (`value`,
-`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`), единицы и доли, а также сопоставление одной и
+`pct_yoy`, `pct_prev`, `pct_dec`, `pct_ref`, `share`, `abs_yoy`, `abs_ref`), единицы и доли, а также сопоставление одной и
 той же таблицы в разных выпусках описаны в [`series/sv/README.ru.md`](../sv/README.ru.md). Отличия от
 `sv`:
 
@@ -45,42 +45,48 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
+| `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 108 | 2,150 | 2002-01 – 2026-08 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 5 | 5 | 2002-01 – 2002-11 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 16,210 | 129,900 | 2002-01 – 2026-08 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 202 | 2,244 | 2002-01 – 2026-08 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 1 | 3 | 2001-01 – 2002-11 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 5,939 | 97,448 | 2001-01 – 2026-08 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 1,887 |
+| `item` | Строка таблицы | 1,691 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 360 |
+| `table` | Таблица | 35 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 36 |
+| `variable` | Показатель столбца | 27 |
 
-Использовано выпусков: 210 (2002-02-28 – 2026-10-05)
+Использовано выпусков: 208 (2002-02-28 – 2026-10-05)
 
 ## Статистика сборки
 
 | key | value |
 |---|---|
-| clusters_pass1 | 415 |
-| clusters_stitched | 17 |
-| collisions_column_position | 2399 |
-| collisions_full_text | 2399 |
-| obs_pct_yoy | 2150 |
-| obs_share | 5 |
-| obs_value | 134516 |
-| ru_table_none | 1438 |
-| skipped_after_issue_period | 56 |
-| table_clusters | 398 |
-| tables | 1479 |
+| clusters_pass1 | 62 |
+| clusters_stitched | 8 |
+| collisions_column_position | 494 |
+| collisions_full_text | 494 |
+| obs_pct_yoy | 2244 |
+| obs_share | 3 |
+| obs_value | 128152 |
+| ru_table_none | 1124 |
+| skipped_after_issue_period | 214 |
+| table_clusters | 54 |
+| tables | 1143 |
+| tables_continued_header_by_position | 30 |
+| tables_continued_header_carried | 860 |
+| tables_continued_without_header | 17 |
 | tables_mixed_script | 0 |
-| unit_merged_scale | 33 |
-| unit_not_merged | 23 |
+| unit_merged_overlap | 27 |
+| unit_merged_scale | 11 |
+| unit_not_merged | 24 |
 
