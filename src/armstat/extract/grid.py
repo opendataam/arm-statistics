@@ -32,6 +32,8 @@ _UNIT_RE = re.compile(
     re.I,
 )
 _NAV_RE = re.compile(r"^(back to contents|վերադառնալ|назад|к содержанию|բովանդակություն$)", re.I)
+_YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d\d(?!\d)")
+MAX_YEARS_APART = 15  # a table does not go further back or ahead from the years its title names
 _INCLUDING_RE = re.compile(r"^(այդ թվում|որից|в том числе|из них|including|of which|incl\.)", re.I)
 
 
@@ -120,6 +122,22 @@ def _is_column_numbering(nums: list[Cell]) -> bool:
     return all(b - a == 1 for a, b in zip(vals, vals[1:], strict=False))
 
 
+def _fills_a_block(dense: list[list[Cell | None]], data_rows: list[int], col: int) -> bool:
+    """Whether the column has a number in every row of a block of three or more data rows on end, and
+    not only small whole numbers, which may be codes."""
+    blocks: list[list[int]] = []
+    for r in data_rows:
+        if blocks and blocks[-1][-1] == r - 1:
+            blocks[-1].append(r)
+        else:
+            blocks.append([r])
+    for block in blocks:
+        values = [c.number for r in block if (c := dense[r][col]) is not None and c.number is not None]
+        if len(values) == len(block) >= 3 and any(v >= 1000 or not float(v).is_integer() for v in values):
+            return True
+    return False
+
+
 def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
     grid.clip_spans()
     n_rows, n_cols = grid.n_rows, grid.n_cols
@@ -130,19 +148,41 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
     dense = grid.dense()
     filled = grid.filled()
 
+    # years named above a row: by the title of the table and the text cells of the rows before it
+    named_years: list[set[int]] = []
+    named = set(map(int, _YEAR_RE.findall(grid.caption or "")))
+    for row in dense:
+        named_years.append(set(named))
+        named.update(int(y) for c in row if _is_texty(c) for y in _YEAR_RE.findall(c.text))
+
+    def is_heading(r: int, nums: list[Cell], texts: list[Cell]) -> bool:
+        """Years or 1, 2, 3 column numbering. The only number of a row with a label is a value when
+        it is far from every year named above and beside it ("Tour of Yerevan | 2100" under
+        "January-March 2026", but not "2024◊ | 2025◊ | 2026")."""
+        if _is_column_numbering(nums):
+            return True
+        # one of the years may be written as a figure ("2010 | 2 011 | 2012")
+        written = sum(is_year_like(c.number, c.text) for c in nums)
+        if not all(is_year_like(c.number) for c in nums) or 2 * written <= len(nums):
+            return False
+        years = named_years[r].union(int(y) for c in texts for y in _YEAR_RE.findall(c.text))
+        far = years and all(abs(nums[0].number - y) > MAX_YEARS_APART for y in years)
+        return not (len(nums) == 1 and texts and far)
+
     # 1. candidate data rows: rows with numbers that are not just years / column numbering
-    def classify(row: list[Cell | None], value_cols: set[int] | None) -> str:
+    def classify(r: int, value_cols: set[int] | None) -> str:
+        row = dense[r]
         nums = [c for c in _row_numbers(row) if value_cols is None or c.col in value_cols]
         texts = [c for c in row if _is_texty(c)]
         if not nums and not texts and not _row_numbers(row):
             return "empty"
         if not nums:
             return "text"
-        if all(is_year_like(c.number) for c in nums) or _is_column_numbering(nums):
+        if is_heading(r, nums, texts):
             return "header_numeric"  # years or 1,2,3 column numbering
         return "data"
 
-    row_kind = [classify(dense[r], None) for r in range(n_rows)]
+    row_kind = [classify(r, None) for r in range(n_rows)]
     data_rows = [r for r, k in enumerate(row_kind) if k == "data"]
     if not data_rows:
         return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], [], None, [], "none")
@@ -165,13 +205,16 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
             break
     if first_value is None:
         first_value = min(c.col for r in data_rows for c in _row_numbers(dense[r]))
+    # several small tables on one page: the first column of figures of each may be a different one
+    first_value = next((k for k in range((first_text or 0) + 1, first_value)
+                        if texty_frac[k] == 0 and num_frac[k] < 0.3 and _fills_a_block(dense, data_rows, k)), first_value)
     stub_cols = [k for k in range(first_value) if texty_frac[k] > 0 or num_frac[k] > 0]
     value_cols = {k for k in range(first_value, n_cols) if num_frac[k] > 0}
     last_value = max(value_cols) if value_cols else first_value
     right_stub_cols = [k for k in range(last_value + 1, n_cols) if texty_frac[k] >= 0.25]
 
     # re-classify rows considering numbers in value columns only
-    row_kind = [classify(dense[r], value_cols) for r in range(n_rows)]
+    row_kind = [classify(r, value_cols) for r in range(n_rows)]
     data_rows = [r for r, k in enumerate(row_kind) if k == "data"]
     if not data_rows:
         return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], stub_cols, None, [],
