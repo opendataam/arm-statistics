@@ -132,7 +132,8 @@ Specific features that the extraction handles:
 - **code columns** (COICOP, NACE codes) left of the names;
 - **bilingual tables**: Armenian stub on the left and English/Russian stub on the right;
 - **numbers stored as text** with spaces / non-breaking spaces as thousand separators,
-  decimal commas, footnote marks (`12.3*`) and symbols for missing values (`-`, `x`, `...`);
+  decimal commas, footnote marks (`12.3*`), the mark of a revised value (`793 602◊`, also as the
+  Symbol font leaves it) and symbols for missing values (`-`, `x`, `...`);
 - **English comma thousand separators**: `3,018,854` is always read as thousands; `387,501` is
   decided by its table: thousands when the table has no decimal comma (`12,5`, `0,255`,
   `1 203,161`) or has a number with several comma groups, otherwise a decimal comma

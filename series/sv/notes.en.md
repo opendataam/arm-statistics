@@ -89,8 +89,14 @@ A month takes the year printed under it ("հունվար | 2017թ." is January 2
 cell over several columns that lists as many years one after another ("հունվար հունիս 2006թ.
 2005թ.") gives the i-th year to the i-th column.
 
+**Revised values.** The bulletin marks a figure revised since the previous issue with a lozenge
+(`793 602◊`); it is read as a number, and `observations.value_text` keeps the mark. A year among
+the figures is left out only when it is one: a column of years or a heading repeated between the
+rows. Tables Armstat put into an issue by mistake are replaced by the right ones of the same issue,
+listed with the reason in [`series/corrections.toml`](../corrections.toml).
+
 **Checks.** For flow indicators with both monthly and year-to-date values, the sum of the months
-equals the year-to-date value (±0.5%) in ≈86% of ≈16,600 checks; the differences are revisions
+equals the year-to-date value (±0.5%) in ≈85% of ≈20,200 checks; the differences are revisions
 (year-to-date values of later issues include revised earlier months).
 
 **Limitations.** Matching is automatic: when a table or a row label changes substantially, a
