@@ -30,7 +30,7 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `catalogue` | Catalogue of statistical publications | annual | catalogue | 25 | 2002–2026 | 0 | 21 |  |
 | `armenia_in_figures` | Armenia in figures | annual | handbook | 24 | 2002–2025 | 10 | 406 |  |
 | `marzes_in_figures` | Marzes of the Republic of Armenia and Yerevan city in figures | annual | handbook | 24 | 2000–2025 | 10 | 599 | [`marzes_in_figures`](../../series/marzes_in_figures/README.en.md) |
-| `labour_market` | Labour market in Armenia | annual | handbook | 23 | 2004–2025 | 2 | 442 |  |
+| `labour_market` | Labour market in Armenia | annual | handbook | 23 | 2004–2025 | 2 | 442 | [`labour_market`](../../series/labour_market/README.en.md) |
 | `women_men` | Women and men in Armenia | annual | handbook | 23 | 2000–2025 | 8 | 373 |  |
 | `demographic_handbook` | The demographic handbook of Armenia | annual | handbook | 22 | 2005–2025 | 1 | 238 |  |
 | `livestock_census` | Sum totals of exhaustive livestock census | annual | census | 22 | 2006–2026 | 12 | 8 |  |
@@ -43,13 +43,13 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `environmental_statistics` | Environmental statistics of Armenia | annual | handbook | 9 | 2013–2021 | 6 | 47 |  |
 | `migration` | Migration snapshot of the Republic of Armenia | annual | handbook | 9 | 2019–2026 | 0 | 42 |  |
 | `statistics_for_schools` | Statistics for schools | annual | handbook | 9 | 2017–2025 | 0 | 43 |  |
-| `sme` | Small and medium entrepreneurship in the Republic of Armenia | annual | handbook | 8 | 2018–2025 | 2 | 88 |  |
+| `sme` | Small and medium entrepreneurship in the Republic of Armenia | annual | handbook | 8 | 2018–2025 | 2 | 88 | [`sme`](../../series/sme/README.en.md) |
 | `transport` | Transport and communication of the Republic of Armenia | irregular | handbook | 5 | 2000–2014 | 1 | 1 |  |
 | `agriculture` | Agriculture in the Republic of Armenia | irregular | handbook | 4 | 2001–2016 | 1 | 0 |  |
 | `industry_handbook` | Industry of the Republic of Armenia | irregular | handbook | 4 | 1999–2014 | 1 | 0 |  |
 | `population_census` | Results of the population census of the Republic of Armenia | irregular | census | 3 | 2013–2023 | 1 | 0 | [`population_census`](../../series/population_census/README.en.md) |
 | `trade_services` | Trade and services of the Republic of Armenia | irregular | handbook | 3 | 2007–2017 | 1 | 1 |  |
-| `sbs` | Structural business statistics in the Republic of Armenia | annual | handbook | 2 | 2025–2025 | 0 | 0 |  |
+| `sbs` | Structural business statistics in the Republic of Armenia | annual | handbook | 2 | 2025–2025 | 0 | 0 | [`sbs`](../../series/sbs/README.en.md) |
 
 ¹ Table templates found in at least 3 issues (primary format only).
 

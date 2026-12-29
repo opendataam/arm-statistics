@@ -24,7 +24,11 @@
   универсальный сборщик бюллетеней); тем же сборщиком построены ещё 11 бюллетеней: промышленность
   (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`, `ind_nace5`, `ind_size`), строительство,
   население, продовольственная безопасность и бедность (`fsp`) и сельское хозяйство
-  (`agri_realization`, `crop_harvest`, `agri_machinery`) — см. [series.md](docs/ru/series.md).
+  (`agri_realization`, `crop_harvest`, `agri_machinery`); три базы по видам экономической деятельности
+  (секции ВЭД, ред. 2): структурная статистика предприятий (`sbs`, 2023–2024), малое и среднее
+  предпринимательство (`sme`, 2017–2024: число, размер, оборот, создание и закрытие предприятий, налоги) и
+  рынок труда (`labour_market`, занятые по обследованию рабочей силы за 2012–2024, часы, расходы на труд) —
+  см. [series.md](docs/ru/series.md).
 
 Конвейер собирает каталог и все файлы, распаковывает архивы, извлекает текст и таблицы из PDF,
 Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаревшие армянские (ArmSCII-8) и
@@ -35,7 +39,8 @@ Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаре
 Собранные базы приложены к [релизам](https://github.com/opendataam/arm-statistics/releases/latest) репозитория (в git они не помещаются):
 
 - `registry.duckdb.zst`, по одному `<code>.duckdb.zst` на каждую базу серии (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — всего 16, см. [series.md](docs/ru/series.md)) и
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16 в выпуске от 19 декабря 2026 года; `sbs`, `sme` и
+  `labour_market` войдут в следующий, см. [series.md](docs/ru/series.md)) и
   `territories.duckdb.zst` (единый код территории во всех сериях) — базы DuckDB, сжатые
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, затем `duckdb sv.duckdb`;
 - `<база>__<таблица>.parquet` — каждая таблица и представление в Parquet, напр.

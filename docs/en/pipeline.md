@@ -80,6 +80,7 @@ arm-statistics/
 │   │   ├── build.py        framework of series databases (schema, revisions, summaries)
 │   │   ├── bulletin.py     generic builder of periodic bulletins (used for sv)
 │   │   ├── matching.py     matching the same table across issues (signatures, stitching)
+│   │   ├── activity.py     builders of the tables by economic activity (sbs, sme, labour_market)
 │   │   └── cpi.py          builder of the consumer price index series
 │   └── docs.py             generated documentation
 ├── series/                 specifications of report series (data, not code)

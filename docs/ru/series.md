@@ -30,7 +30,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `catalogue` | Каталог статистических публикаций | annual | catalogue | 25 | 2002–2026 | 0 | 21 |  |
 | `armenia_in_figures` | Армения в цифрах | annual | handbook | 24 | 2002–2025 | 10 | 406 |  |
 | `marzes_in_figures` | Марзы Республики Армения и город Ереван в цифрах | annual | handbook | 24 | 2000–2025 | 10 | 599 | [`marzes_in_figures`](../../series/marzes_in_figures/README.ru.md) |
-| `labour_market` | Рынок труда в Армении | annual | handbook | 23 | 2004–2025 | 2 | 442 |  |
+| `labour_market` | Рынок труда в Армении | annual | handbook | 23 | 2004–2025 | 2 | 442 | [`labour_market`](../../series/labour_market/README.ru.md) |
 | `women_men` | Женщины и мужчины Армении | annual | handbook | 23 | 2000–2025 | 8 | 373 |  |
 | `demographic_handbook` | Демографический сборник Армении | annual | handbook | 22 | 2005–2025 | 1 | 238 |  |
 | `livestock_census` | Итоги сплошного учёта скота | annual | census | 22 | 2006–2026 | 12 | 8 |  |
@@ -43,13 +43,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `environmental_statistics` | Экологическая статистика Армении | annual | handbook | 9 | 2013–2021 | 6 | 47 |  |
 | `migration` | Миграционная картина Республики Армения | annual | handbook | 9 | 2019–2026 | 0 | 42 |  |
 | `statistics_for_schools` | Статистика для школ | annual | handbook | 9 | 2017–2025 | 0 | 43 |  |
-| `sme` | Малое и среднее предпринимательство в Республике Армения | annual | handbook | 8 | 2018–2025 | 2 | 88 |  |
+| `sme` | Малое и среднее предпринимательство в Республике Армения | annual | handbook | 8 | 2018–2025 | 2 | 88 | [`sme`](../../series/sme/README.ru.md) |
 | `transport` | Транспорт и связь Республики Армения | irregular | handbook | 5 | 2000–2014 | 1 | 1 |  |
 | `agriculture` | Сельское хозяйство Республики Армения | irregular | handbook | 4 | 2001–2016 | 1 | 0 |  |
 | `industry_handbook` | Промышленность Республики Армения | irregular | handbook | 4 | 1999–2014 | 1 | 0 |  |
 | `population_census` | Итоги переписи населения Республики Армения | irregular | census | 3 | 2013–2023 | 1 | 0 | [`population_census`](../../series/population_census/README.ru.md) |
 | `trade_services` | Торговля и услуги Республики Армения | irregular | handbook | 3 | 2007–2017 | 1 | 1 |  |
-| `sbs` | Структурная статистика предприятий Республики Армения | annual | handbook | 2 | 2025–2025 | 0 | 0 |  |
+| `sbs` | Структурная статистика предприятий Республики Армения | annual | handbook | 2 | 2025–2025 | 0 | 0 | [`sbs`](../../series/sbs/README.ru.md) |
 
 ¹ Шаблоны таблиц, встречающиеся минимум в 3 выпусках (только основной формат).
 

@@ -26,8 +26,11 @@
   բաժինները, 2000–2026, տեղեկագրերի ունիվերսալ կառուցիչ). նույն կառուցիչով կառուցված են ևս 11
   տեղեկագիր՝ արդյունաբերություն (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`, `ind_nace5`,
   `ind_size`), շինարարություն, բնակչություն, պարենային անվտանգություն և աղքատություն (`fsp`) և
-  գյուղատնտեսություն (`agri_realization`, `crop_harvest`, `agri_machinery`)՝ տե՛ս
-  [series.md](docs/hy/series.md)։
+  գյուղատնտեսություն (`agri_realization`, `crop_harvest`, `agri_machinery`). երեք բազա՝ ըստ տնտեսական
+  գործունեության տեսակների (ՏԳՏԴ խմբ. 2 բաժիններ)՝ կառուցվածքային գործարար վիճակագրություն (`sbs`,
+  2023–2024), փոքր և միջին ձեռնարկատիրություն (`sme`, 2017–2024՝ քանակ, չափ, շրջանառություն, ստեղծում և
+  դադարեցում, հարկեր) և աշխատաշուկա (`labour_market`, զբաղվածներն ըստ աշխատուժի հետազոտության 2012–2024
+  թվականներին, ժամեր, աշխատուժի ծախսեր)՝ տե՛ս [series.md](docs/hy/series.md)։
 
 Մշակման շղթան հավաքում է կատալոգը և բոլոր ֆայլերը, բացում արխիվները, դուրս է բերում տեքստը և
 աղյուսակները PDF, Word (`.doc`/`.docx`) և Excel (`.xls`/`.xlsx`) ֆայլերից՝ ուղղելով հին
@@ -39,7 +42,8 @@
 տեղավորվում).
 
 - `registry.duckdb.zst`, յուրաքանչյուր շարքի բազայի համար մեկ `<code>.duckdb.zst` (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — ընդամենը 16, տե՛ս [series.md](docs/hy/series.md)) և
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16-ը 2026 թվականի դեկտեմբերի 19-ի թողարկումում. `sbs`-ը, `sme`-ն և
+  `labour_market`-ը կլինեն հաջորդում, տե՛ս [series.md](docs/hy/series.md)) և
   `territories.duckdb.zst` (տարածքի մեկ կոդ բոլոր շարքերում) —
   [zstd](https://facebook.github.io/zstd/)-ով սեղմված DuckDB բազաներ. `zstd -d sv.duckdb.zst`, ապա
   `duckdb sv.duckdb`.

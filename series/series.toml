@@ -246,6 +246,8 @@ name_en = "Labour market in Armenia"
 frequency = "annual"
 kind = "handbook"
 title_regex = 'labou?r market'
+series_db = true
+note = "Series database: tables by NACE Rev. 2 sections - employed persons and weekly hours of the labour force survey, labour cost, vocational training, working conditions."
 
 [[series]]
 code = "finance_statistics"
@@ -388,6 +390,8 @@ name_en = "Structural business statistics in the Republic of Armenia"
 frequency = "annual"
 kind = "handbook"
 title_regex = 'structural business statistics'
+series_db = true
+note = "Series database: structural business statistics by NACE Rev. 2 sections (enterprises, labour, purchases, turnover, value added, investments), data since 2023."
 
 [[series]]
 code = "sme"
@@ -397,6 +401,8 @@ name_en = "Small and medium entrepreneurship in the Republic of Armenia"
 frequency = "annual"
 kind = "handbook"
 title_regex = 'small and medium'
+series_db = true
+note = "Series database: economic entities by NACE Rev. 2 sections and size (number, turnover, employees, wages, value added, business demography, assessed taxes), data since 2017; tables by marz are not included."
 
 [[series]]
 code = "migration"
