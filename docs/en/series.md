@@ -136,8 +136,8 @@ Limitations:
 | `agri_realization` | 10 | 16,838 |
 | `construction` | 51 | 6,400 |
 | `cpi` | 18 | 670,463 |
-| `crop_harvest` | 12 | 47,898 |
-| `fsp` | 12 | 89,444 |
+| `crop_harvest` | 12 | 47,881 |
+| `fsp` | 12 | 84,041 |
 | `housing` | 71 | 10,259 |
 | `marzes_in_figures` | 71 | 4,963 |
 | `population_census` | 142 | 5,255 |
