@@ -28,6 +28,17 @@ SOFFICE = shutil.which("soffice") or shutil.which("libreoffice") or (
     if Path("/Applications/LibreOffice.app/Contents/MacOS/soffice").exists() else None)
 
 
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Kill a hung conversion together with its child soffice.bin."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, check=False)
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
 def convert_to_docx(sources: list[tuple[str, Path]], out_dir: Path, timeout: int = 300) -> dict[str, Path]:
     """Convert legacy documents to .docx in one LibreOffice run.
 
@@ -55,7 +66,8 @@ def convert_to_docx(sources: list[tuple[str, Path]], out_dir: Path, timeout: int
             shutil.copyfile(path, link)
             inputs.append(str(link))
         profile = tmpdir / "lo-profile"
-        cmd = [SOFFICE, f"-env:UserInstallation=file://{profile}", "--headless", "--norestore",
+        # a valid file URL: with "file://C:\..." LibreOffice shows an error and never exits
+        cmd = [SOFFICE, f"-env:UserInstallation={profile.as_uri()}", "--headless", "--norestore",
                "--convert-to", "docx:MS Word 2007 XML", "--outdir", str(out_dir), *inputs]
         # own process group, so a hung conversion can be killed together with soffice.bin
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -64,10 +76,7 @@ def convert_to_docx(sources: list[tuple[str, Path]], out_dir: Path, timeout: int
             proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
             log.error("LibreOffice timed out converting %d files", len(inputs))
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            _kill_tree(proc)
             proc.wait()
     for key, _ in todo:
         target = out_dir / f"{key}.docx"
