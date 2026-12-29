@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության սոցիալ-տնտեսական վիճակը (`sv`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T13:45:29+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:25:26+00:00
 
 Մասնագրում և նշումներ՝ [`series/sv/`](.)։ Բազա՝ `data/series/sv.duckdb`։
 
@@ -122,25 +122,25 @@ Word)։ Առանց տողերի անվանումների աղյուսակներ�
 |---|---|---|---|---|---|---|---|
 | `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit, reference | 945 | 945 | 2001-01 – 2025-08 |
 | `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit | 3,276 | 22,367 | 2000-01 – 2026-06 |
-| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 4,422 | 37,038 | 1998-01 – 2026-09 |
-| `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 13,196 | 108,439 | 1991-01 – 2026-09 |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 84,705 | 121,176 | 1988-01 – 2026-09 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 29,211 | 241,385 | 1991-01 – 2026-09 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 44,521 | 295,452 | 1992-01 – 2026-09 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 1,156,942 | 3,243,026 | 1990-01 – 2026-09 |
+| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 4,441 | 37,259 | 1998-01 – 2026-10 |
+| `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 13,201 | 108,983 | 1991-01 – 2026-10 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 84,845 | 121,572 | 1988-01 – 2026-10 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 29,191 | 242,127 | 1991-01 – 2026-10 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 44,440 | 296,105 | 1992-01 – 2026-10 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 1,156,908 | 3,248,813 | 1990-01 – 2026-10 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 46,315 |
-| `reference` | Համեմատության ժամանակաշրջան | 729 |
+| `item` | Աղյուսակի տող | 46,212 |
+| `reference` | Համեմատության ժամանակաշրջան | 732 |
 | `section` | Տեղեկագրի բաժին | 202 |
-| `table` | Աղյուսակ | 11,189 |
+| `table` | Աղյուսակ | 11,186 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 15,808 |
+| `variable` | Սյունակի փոփոխական | 15,784 |
 
-Օգտագործված թողարկումներ: 323 (2000-02-14 – 2026-11-05)
+Օգտագործված թողարկումներ: 324 (2000-02-14 – 2026-12-07)
 
 ## Կառուցման վիճակագրություն
 
@@ -148,38 +148,38 @@ Word)։ Առանց տողերի անվանումների աղյուսակներ�
 |---|---|
 | abs_periods_from_columns | 15547 |
 | abs_unknown_reference | 382 |
-| clusters_pass1 | 12629 |
-| clusters_stitched | 1432 |
-| collisions_column_position | 156033 |
-| collisions_full_text | 162779 |
-| collisions_row_position | 31684 |
+| clusters_pass1 | 12616 |
+| clusters_stitched | 1422 |
+| collisions_column_position | 156468 |
+| collisions_full_text | 163214 |
+| collisions_row_position | 31937 |
 | obs_abs_ref | 1010 |
 | obs_abs_yoy | 22382 |
-| obs_pct_dec | 41802 |
-| obs_pct_prev | 161684 |
-| obs_pct_ref | 133693 |
-| obs_pct_yoy | 283899 |
-| obs_share | 355369 |
-| obs_value | 3828928 |
-| ru_cols_exact | 278892 |
-| ru_cols_offset | 5597 |
-| ru_cols_unmatched | 48205 |
-| ru_rows_exact | 1030038 |
-| ru_rows_offset | 13578 |
-| ru_rows_unmatched | 31195 |
-| ru_table_none | 3199 |
-| ru_table_other_no | 13037 |
-| ru_table_same_no | 54399 |
-| share_from_structure | 112609 |
-| skipped_after_issue_period | 119985 |
+| obs_pct_dec | 41982 |
+| obs_pct_prev | 162559 |
+| obs_pct_ref | 134309 |
+| obs_pct_yoy | 285039 |
+| obs_share | 356628 |
+| obs_value | 3838819 |
+| ru_cols_exact | 279571 |
+| ru_cols_offset | 5607 |
+| ru_cols_unmatched | 48220 |
+| ru_rows_exact | 1032776 |
+| ru_rows_offset | 13596 |
+| ru_rows_unmatched | 31215 |
+| ru_table_none | 3213 |
+| ru_table_other_no | 13039 |
+| ru_table_same_no | 54540 |
+| share_from_structure | 112929 |
+| skipped_after_issue_period | 120075 |
 | skipped_implausible_year | 5490 |
-| skipped_unknown_reference | 128632 |
-| table_clusters | 11197 |
-| tables | 70654 |
+| skipped_unknown_reference | 129114 |
+| table_clusters | 11194 |
+| tables | 70811 |
 | tables_continued_without_header | 5 |
 | tables_mixed_script | 0 |
 | territory_links | 989 |
-| unit_merged_overlap | 5879 |
-| unit_merged_scale | 27072 |
-| unit_not_merged | 13855 |
+| unit_merged_overlap | 5885 |
+| unit_merged_scale | 27330 |
+| unit_not_merged | 13866 |
 

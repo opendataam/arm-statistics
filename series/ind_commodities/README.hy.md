@@ -1,6 +1,6 @@
 # Արդյունաբերական կազմակերպություններում հիմնական արտադրատեսակների թողարկումը (բնեղեն արտահայտությամբ) (`ind_commodities`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T13:50:37+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:07:02+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_commodities/`](.)։ Բազա՝ `data/series/ind_commodities.duckdb`։
 
@@ -53,20 +53,20 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,318 | 4,169 | 2004-01 – 2026-09 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 3,260 | 32,098 | 2002-01 – 2025-12 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 25 | 504 | 2001-01 – 2025-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 5,668 | 85,419 | 2001-01 – 2026-09 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 3,236 | 32,098 | 2002-01 – 2025-12 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 21 | 501 | 2001-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 5,538 | 85,376 | 2001-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 908 |
+| `item` | Աղյուսակի տող | 883 |
 | `reference` | Համեմատության ժամանակաշրջան | 6 |
 | `section` | Տեղեկագրի բաժին | 1 |
 | `table` | Աղյուսակ | 11 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 29 |
+| `variable` | Սյունակի փոփոխական | 28 |
 
 Օգտագործված թողարկումներ: 281 (2002-02-28 – 2026-11-05)
 
@@ -74,8 +74,8 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 20 |
-| clusters_stitched | 8 |
+| clusters_pass1 | 19 |
+| clusters_stitched | 7 |
 | collisions_column_position | 117 |
 | collisions_full_text | 117 |
 | obs_pct_ref | 4169 |
@@ -90,6 +90,6 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | tables_continued_without_header | 3 |
 | tables_mixed_script | 0 |
 | unit_merged_overlap | 7 |
-| unit_merged_scale | 27 |
-| unit_not_merged | 13 |
+| unit_merged_scale | 26 |
+| unit_not_merged | 14 |
 

@@ -1,6 +1,6 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (2-նիշ) (`ind_nace2`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:00:57+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:07:50+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_nace2/`](.)։ Բազա՝ `data/series/ind_nace2.duckdb`։
 
@@ -53,22 +53,22 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 202 | 2,244 | 2002-01 – 2026-08 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 202 | 2,312 | 2002-01 – 2026-10 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 1 | 3 | 2001-01 – 2002-11 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 5,939 | 97,448 | 2001-01 – 2026-08 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 4,796 | 96,350 | 2001-01 – 2026-10 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 1,691 |
+| `item` | Աղյուսակի տող | 1,421 |
 | `reference` | Համեմատության ժամանակաշրջան | 0 |
 | `section` | Տեղեկագրի բաժին | 1 |
 | `table` | Աղյուսակ | 35 |
 | `unit` | Չափման միավոր | 29 |
 | `variable` | Սյունակի փոփոխական | 27 |
 
-Օգտագործված թողարկումներ: 208 (2002-02-28 – 2026-10-05)
+Օգտագործված թողարկումներ: 209 (2002-02-28 – 2026-12-07)
 
 ## Կառուցման վիճակագրություն
 
@@ -78,16 +78,16 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | clusters_stitched | 8 |
 | collisions_column_position | 494 |
 | collisions_full_text | 494 |
-| obs_pct_yoy | 2244 |
+| obs_pct_yoy | 2312 |
 | obs_share | 3 |
-| obs_value | 128152 |
-| ru_table_none | 1124 |
+| obs_value | 128106 |
+| ru_table_none | 1125 |
 | skipped_after_issue_period | 214 |
 | table_clusters | 54 |
-| tables | 1143 |
+| tables | 1144 |
 | tables_continued_header_by_position | 30 |
-| tables_continued_header_carried | 860 |
-| tables_continued_without_header | 17 |
+| tables_continued_header_carried | 872 |
+| tables_continued_without_header | 3 |
 | tables_mixed_script | 0 |
 | unit_merged_overlap | 27 |
 | unit_merged_scale | 11 |

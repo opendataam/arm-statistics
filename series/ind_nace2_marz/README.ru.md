@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по видам деятельности (2 знака), по марзам (`ind_nace2_marz`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T13:54:53+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T20:04:22+00:00
 
 Спецификация и примечания: [`series/ind_nace2_marz/`](.). База: `data/series/ind_nace2_marz.duckdb`.
 
@@ -52,13 +52,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | semiannual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | semiannual | section, table, item, variable, unit | 386 | 1,488 | 2022-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | semiannual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | semiannual | section, table, item, variable, unit | 133,851 | 465,263 | 2001-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | semiannual | section, table, item, variable, unit | 123,472 | 458,452 | 2001-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 4,391 |
+| `item` | Строка таблицы | 4,114 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 408 |
@@ -76,14 +76,14 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | collisions_column_position | 79002 |
 | collisions_full_text | 79002 |
 | obs_pct_yoy | 1488 |
-| obs_value | 511381 |
+| obs_value | 508892 |
 | ru_table_none | 6479 |
 | skipped_after_issue_period | 2657 |
 | skipped_implausible_year | 24 |
 | table_clusters | 422 |
 | tables | 8679 |
-| tables_continued_header_carried | 1484 |
-| tables_continued_without_header | 238 |
+| tables_continued_header_carried | 1540 |
+| tables_continued_without_header | 171 |
 | tables_mixed_script | 0 |
 | tables_under_territory_heading | 8671 |
 

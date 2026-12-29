@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության մարզերը և Երևան քաղաքը թվերով (`marzes_in_figures`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:10:17+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:09:56+00:00
 
 Մասնագրում և նշումներ՝ [`series/marzes_in_figures/`](.)։ Բազա՝ `data/series/marzes_in_figures.duckdb`։
 
@@ -54,12 +54,12 @@ Excel-ը՝ Word-ից առաջ)։
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
-| `apartment_price_m2` | Բազմաբնակարան շենքերի բնակարանների 1 քառ. մ մակերեսի շուկայական միջին գինը, դրամ | amd | annual | territory, area | 59 | 1,103 | 2006-01 – 2024-12 |
-| `gas_network_km` | Գազի փողոցային ցանցի միագիծ երկարությունը տարեվերջին, կմ | km | annual | territory, area | 59 | 616 | 2007-12 – 2024-12 |
-| `gas_network_new_km` | Գործարկված գազի փողոցային ցանց, կմ | km | annual | territory, area | 59 | 501 | 2007-01 – 2024-12 |
-| `gasified_dwellings` | Գազաֆիկացված բնակարանների և բնակելի տների քանակը տարեվերջին | units | annual | territory, area | 59 | 604 | 2008-12 – 2024-12 |
-| `gasified_dwellings_new` | Տարվա ընթացքում գազաֆիկացված բնակարաններ և բնակելի տներ | units | annual | territory, area | 59 | 600 | 2008-01 – 2024-12 |
-| `population_permanent` | Մշտական բնակչության թվաքանակ | persons | annual | territory, area | 60 | 1,199 | 2006-01 – 2025-01 |
+| `apartment_price_m2` | Բազմաբնակարան շենքերի բնակարանների 1 քառ. մ մակերեսի շուկայական միջին գինը, դրամ | amd | annual | territory, area | 59 | 1,159 | 2006-01 – 2025-12 |
+| `gas_network_km` | Գազի փողոցային ցանցի միագիծ երկարությունը տարեվերջին, կմ | km | annual | territory, area | 59 | 674 | 2007-12 – 2025-12 |
+| `gas_network_new_km` | Գործարկված գազի փողոցային ցանց, կմ | km | annual | territory, area | 59 | 551 | 2007-01 – 2025-12 |
+| `gasified_dwellings` | Գազաֆիկացված բնակարանների և բնակելի տների քանակը տարեվերջին | units | annual | territory, area | 59 | 662 | 2008-12 – 2025-12 |
+| `gasified_dwellings_new` | Տարվա ընթացքում գազաֆիկացված բնակարաններ և բնակելի տներ | units | annual | territory, area | 59 | 658 | 2008-01 – 2025-12 |
+| `population_permanent` | Մշտական բնակչության թվաքանակ | persons | annual | territory, area | 60 | 1,259 | 2006-01 – 2026-01 |
 
 ## Չափումներ
 
@@ -68,22 +68,22 @@ Excel-ը՝ Word-ից առաջ)։
 | `area` | Քաղաքային / գյուղական մաս | 3 |
 | `territory` | Տարածք | 71 |
 
-Օգտագործված թողարկումներ: 24 (2000-10-02 – 2025-11-28)
+Օգտագործված թողարկումներ: 25 (2000-10-02 – 2026-11-27)
 
 ## Կառուցման վիճակագրություն
 
 | key | value |
 |---|---|
-| columns_month_or_quarter | 958 |
-| obs_apartment_price_m2 | 3530 |
-| obs_gas_network_km | 644 |
-| obs_gas_network_new_km | 529 |
-| obs_gasified_dwellings | 644 |
-| obs_gasified_dwellings_new | 640 |
-| obs_population_permanent | 4017 |
-| rows_not_territory | 257 |
+| columns_month_or_quarter | 1028 |
+| obs_apartment_price_m2 | 3810 |
+| obs_gas_network_km | 703 |
+| obs_gas_network_new_km | 580 |
+| obs_gasified_dwellings | 703 |
+| obs_gasified_dwellings_new | 699 |
+| obs_population_permanent | 4317 |
+| rows_not_territory | 273 |
 | tables_mostly_not_territories | 3 |
-| tables_read | 6460 |
-| tables_without_columns | 6295 |
+| tables_read | 6923 |
+| tables_without_columns | 6748 |
 | territory_links | 71 |
 

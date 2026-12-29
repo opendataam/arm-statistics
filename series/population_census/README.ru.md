@@ -1,6 +1,6 @@
 # Итоги переписи населения Республики Армения (`population_census`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:11:46+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T20:08:10+00:00
 
 Спецификация и примечания: [`series/population_census/`](.). База: `data/series/population_census.duckdb`.
 
@@ -70,12 +70,12 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| ethnicity_rows_not_territory | 235 |
+| ethnicity_rows_not_territory | 271 |
 | ethnicity_rows_unknown | 2 |
 | ethnicity_tables | 57 |
 | ethnicity_tables_not_whole_population | 156 |
-| ethnicity_tables_unclear | 166 |
-| ethnicity_tables_without_territories | 23 |
+| ethnicity_tables_unclear | 168 |
+| ethnicity_tables_without_territories | 27 |
 | ethnicity_total_column_by_sum | 4 |
 | obs | 4194 |
 | obs_population_by_ethnicity | 1198 |
