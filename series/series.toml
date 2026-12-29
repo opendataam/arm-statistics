@@ -359,7 +359,16 @@ name_ru = "Основные итоги сельскохозяйственной 
 name_en = "Main results of the 2014 agricultural census of the Republic of Armenia"
 frequency = "irregular"
 kind = "census"
-title_regex = 'agricultural census'
+title_regex = '2014.*agricultural census|agricultural census 2014'
+
+[[series]]
+code = "agri_census_2024"
+name_hy = "Հայաստանի Հանրապետության 2024 թվականի գյուղատնտեսական համատարած հաշվառման հիմնական արդյունքները"
+name_ru = "Основные итоги сельскохозяйственной переписи Республики Армения 2024 года"
+name_en = "Main results of the 2024 agricultural census of the Republic of Armenia"
+frequency = "irregular"
+kind = "census"
+title_regex = '2024.*agricultural census|agricultural census 2024'
 
 [[series]]
 code = "population_census_marz"

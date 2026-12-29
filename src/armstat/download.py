@@ -94,7 +94,7 @@ def download_all(paths: Paths, http: Http, workers: int = 6, retry_failed: bool 
             if meta["http_status"] != 200:
                 rec["ok"] = False
                 return rec
-            rec.update(ok=True, local_path=str(dest.relative_to(paths.data)), detected_type=sniff_file(dest))
+            rec.update(ok=True, local_path=dest.relative_to(paths.data).as_posix(), detected_type=sniff_file(dest))
             # The server answers some missing files with an HTML page and status 200.
             if rec["detected_type"] == "html":
                 rec["ok"] = False

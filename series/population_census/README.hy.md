@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության մարդահամարի արդյունքները (`population_census`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:11:46+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:08:10+00:00
 
 Մասնագրում և նշումներ՝ [`series/population_census/`](.)։ Բազա՝ `data/series/population_census.duckdb`։
 
@@ -73,12 +73,12 @@ Excel-ը՝ Word-ից առաջ)։
 
 | key | value |
 |---|---|
-| ethnicity_rows_not_territory | 235 |
+| ethnicity_rows_not_territory | 271 |
 | ethnicity_rows_unknown | 2 |
 | ethnicity_tables | 57 |
 | ethnicity_tables_not_whole_population | 156 |
-| ethnicity_tables_unclear | 166 |
-| ethnicity_tables_without_territories | 23 |
+| ethnicity_tables_unclear | 168 |
+| ethnicity_tables_without_territories | 27 |
 | ethnicity_total_column_by_sum | 4 |
 | obs | 4194 |
 | obs_population_by_ethnicity | 1198 |

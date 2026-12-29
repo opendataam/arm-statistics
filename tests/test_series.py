@@ -22,6 +22,13 @@ def test_series_classification():
     assert classify("Socio- Economic Situation of RA, January-October 2019 (Armenian, Russian)") == "sv"
     assert classify("SOCIAL- ECONOMY SITUATION OF RA , JANUARY-AUGUST 2001") == "sv"
     assert classify("Consumer price indexes (prices) in the Republic of Armenia, January 2017") == "cpi"
+    # each agricultural census is a series of its own
+    assert classify("Main Findings Agricultural Census 2014 of the Republic of Armenia") == "agri_census_2014"
+    assert classify("The Main Results of the 2014 Comprehensive Agricultural Census of the Republic of Armenia "
+                    "for Lori Marz") == "agri_census_2014"
+    assert classify("2024 Agricultural Census of the Republic of Armenia") == "agri_census_2024"
+    assert classify("The Main Results of the 2024 Compre hensive Agricultural Census of the Republic of Armenia "
+                    "for Vayots Dzor Marz") == "agri_census_2024"
     assert classify("Main Indicators of Industrial Organizations by Economic Activities (5-digit code)") == "ind_nace5"
     assert classify("Main Indicators of Industrial Organizations by Economic Activities (two-digit code), "
                     "by Marzes and Yerevan city") == "ind_nace2_marz"

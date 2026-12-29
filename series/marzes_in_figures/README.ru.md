@@ -1,6 +1,6 @@
 # Марзы Республики Армения и город Ереван в цифрах (`marzes_in_figures`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:10:17+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T20:09:56+00:00
 
 Спецификация и примечания: [`series/marzes_in_figures/`](.). База: `data/series/marzes_in_figures.duckdb`.
 
@@ -51,12 +51,12 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `apartment_price_m2` | Средняя рыночная цена 1 кв. м квартир в многоквартирных домах, драмов | amd | annual | territory, area | 59 | 1,103 | 2006-01 – 2024-12 |
-| `gas_network_km` | Одиночная протяжённость уличной газовой сети на конец года, км | km | annual | territory, area | 59 | 616 | 2007-12 – 2024-12 |
-| `gas_network_new_km` | Введено уличной газовой сети за год, км | km | annual | territory, area | 59 | 501 | 2007-01 – 2024-12 |
-| `gasified_dwellings` | Газифицированные квартиры и жилые дома на конец года | units | annual | territory, area | 59 | 604 | 2008-12 – 2024-12 |
-| `gasified_dwellings_new` | Газифицировано квартир и жилых домов за год | units | annual | territory, area | 59 | 600 | 2008-01 – 2024-12 |
-| `population_permanent` | Численность постоянного населения | persons | annual | territory, area | 60 | 1,199 | 2006-01 – 2025-01 |
+| `apartment_price_m2` | Средняя рыночная цена 1 кв. м квартир в многоквартирных домах, драмов | amd | annual | territory, area | 59 | 1,159 | 2006-01 – 2025-12 |
+| `gas_network_km` | Одиночная протяжённость уличной газовой сети на конец года, км | km | annual | territory, area | 59 | 674 | 2007-12 – 2025-12 |
+| `gas_network_new_km` | Введено уличной газовой сети за год, км | km | annual | territory, area | 59 | 551 | 2007-01 – 2025-12 |
+| `gasified_dwellings` | Газифицированные квартиры и жилые дома на конец года | units | annual | territory, area | 59 | 662 | 2008-12 – 2025-12 |
+| `gasified_dwellings_new` | Газифицировано квартир и жилых домов за год | units | annual | territory, area | 59 | 658 | 2008-01 – 2025-12 |
+| `population_permanent` | Численность постоянного населения | persons | annual | territory, area | 60 | 1,259 | 2006-01 – 2026-01 |
 
 ## Измерения
 
@@ -65,22 +65,22 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `area` | Городская / сельская часть | 3 |
 | `territory` | Территория | 71 |
 
-Использовано выпусков: 24 (2000-10-02 – 2025-11-28)
+Использовано выпусков: 25 (2000-10-02 – 2026-11-27)
 
 ## Статистика сборки
 
 | key | value |
 |---|---|
-| columns_month_or_quarter | 958 |
-| obs_apartment_price_m2 | 3530 |
-| obs_gas_network_km | 644 |
-| obs_gas_network_new_km | 529 |
-| obs_gasified_dwellings | 644 |
-| obs_gasified_dwellings_new | 640 |
-| obs_population_permanent | 4017 |
-| rows_not_territory | 257 |
+| columns_month_or_quarter | 1028 |
+| obs_apartment_price_m2 | 3810 |
+| obs_gas_network_km | 703 |
+| obs_gas_network_new_km | 580 |
+| obs_gasified_dwellings | 703 |
+| obs_gasified_dwellings_new | 699 |
+| obs_population_permanent | 4317 |
+| rows_not_territory | 273 |
 | tables_mostly_not_territories | 3 |
-| tables_read | 6460 |
-| tables_without_columns | 6295 |
+| tables_read | 6923 |
+| tables_without_columns | 6748 |
 | territory_links | 71 |
 

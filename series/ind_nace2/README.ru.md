@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по видам деятельности (2 знака) (`ind_nace2`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T14:00:57+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T20:07:50+00:00
 
 Спецификация и примечания: [`series/ind_nace2/`](.). База: `data/series/ind_nace2.duckdb`.
 
@@ -50,22 +50,22 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 0 | 0 |  |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 202 | 2,244 | 2002-01 – 2026-08 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 202 | 2,312 | 2002-01 – 2026-10 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 1 | 3 | 2001-01 – 2002-11 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 5,939 | 97,448 | 2001-01 – 2026-08 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 4,796 | 96,350 | 2001-01 – 2026-10 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 1,691 |
+| `item` | Строка таблицы | 1,421 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 35 |
 | `unit` | Единица измерения | 29 |
 | `variable` | Показатель столбца | 27 |
 
-Использовано выпусков: 208 (2002-02-28 – 2026-10-05)
+Использовано выпусков: 209 (2002-02-28 – 2026-12-07)
 
 ## Статистика сборки
 
@@ -75,16 +75,16 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | clusters_stitched | 8 |
 | collisions_column_position | 494 |
 | collisions_full_text | 494 |
-| obs_pct_yoy | 2244 |
+| obs_pct_yoy | 2312 |
 | obs_share | 3 |
-| obs_value | 128152 |
-| ru_table_none | 1124 |
+| obs_value | 128106 |
+| ru_table_none | 1125 |
 | skipped_after_issue_period | 214 |
 | table_clusters | 54 |
-| tables | 1143 |
+| tables | 1144 |
 | tables_continued_header_by_position | 30 |
-| tables_continued_header_carried | 860 |
-| tables_continued_without_header | 17 |
+| tables_continued_header_carried | 872 |
+| tables_continued_without_header | 3 |
 | tables_mixed_script | 0 |
 | unit_merged_overlap | 27 |
 | unit_merged_scale | 11 |

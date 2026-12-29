@@ -1,6 +1,6 @@
 # Պարենային անվտանգություն և աղքատություն (`fsp`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-19T14:03:48+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:04:38+00:00
 
 Մասնագրում և նշումներ՝ [`series/fsp/`](.)։ Բազա՝ `data/series/fsp.duckdb`։
 
@@ -50,12 +50,12 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|---|---|---|---|---|---|
 | `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 36 | 325 | 1998-01 – 2026-06 |
+| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 36 | 328 | 1998-01 – 2026-09 |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,372 | 1,574 | 2000-01 – 2022-03 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 67 | 568 | 1996-01 – 2026-06 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 67 | 574 | 1996-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 382 | 1,214 | 2001-01 – 2024-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 39,171 | 329,230 | 1994-01 – 2026-06 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 39,287 | 333,027 | 1994-01 – 2026-09 |
 
 ## Չափումներ
 
@@ -68,7 +68,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `unit` | Չափման միավոր | 29 |
 | `variable` | Սյունակի փոփոխական | 1,619 |
 
-Օգտագործված թողարկումներ: 94 (2002-03-14 – 2026-08-25)
+Օգտագործված թողարկումներ: 95 (2002-03-14 – 2026-11-25)
 
 ## Կառուցման վիճակագրություն
 
@@ -79,21 +79,21 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | collisions_column_position | 7553 |
 | collisions_full_text | 7553 |
 | collisions_row_position | 2 |
-| obs_pct_dec | 679 |
+| obs_pct_dec | 687 |
 | obs_pct_ref | 2366 |
-| obs_pct_yoy | 1269 |
-| obs_share | 5426 |
-| obs_value | 649885 |
-| ru_table_none | 7730 |
-| share_from_structure | 4630 |
+| obs_pct_yoy | 1285 |
+| obs_share | 5530 |
+| obs_value | 657587 |
+| ru_table_none | 7798 |
+| share_from_structure | 4734 |
 | skipped_after_issue_period | 458 |
-| skipped_unknown_reference | 2508 |
+| skipped_unknown_reference | 2536 |
 | table_clusters | 300 |
-| tables | 7732 |
+| tables | 7800 |
 | tables_continued_header_carried | 22 |
-| tables_mixed_script | 7103 |
+| tables_mixed_script | 7171 |
 | territory_links | 78 |
-| unit_merged_overlap | 442 |
-| unit_merged_scale | 1123 |
-| unit_not_merged | 428 |
+| unit_merged_overlap | 454 |
+| unit_merged_scale | 1110 |
+| unit_not_merged | 411 |
 

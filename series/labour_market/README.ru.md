@@ -1,6 +1,6 @@
 # Рынок труда в Армении (`labour_market`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T18:21:57+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T20:25:46+00:00
 
 Спецификация и примечания: [`series/labour_market/`](.). База: `data/series/labour_market.duckdb`.
 
@@ -11,12 +11,12 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Показатели | Годы | Виды деятельности | Другие измерения |
 |---|---|---|---|
-| `employed` — занятые | 2012–2024 | A–U | пол с 2014 года, `area` (город / село) с 2016 |
-| `hours_usual` — обычные часы в неделю | 2014–2017, 2019–2024 | A–U | пол и `area` за 2023 и 2024 |
+| `employed` — занятые | 2012–2025 | A–U | пол с 2014 года, `area` (город / село) с 2016 |
+| `hours_usual` — обычные часы в неделю | 2014–2017, 2019–2025 | A–U | пол и `area` с 2023 года |
 | `hours_actual` — фактические часы | 2014–2017, 2019–2022 | A–U | пол, `area` |
-| `labour_cost` — расходы на работника в месяц | 2010–2017, 2019–2024 | A–S | `component`: зарплата с четырьмя частями, пять прочих расходов, `total` |
-| `trained`, `internships`, `trainings`, `training_cost` — обучение | 2023, 2024 | группы секций (`B-E`, `F`, `HJ`, `K-N`, `O-Q`, `AGIRS`) | пол, `sector` |
-| `conditions_structure`, `conditions_employees` — условия труда | 2023, 2024 (конец года) | A–F, H, Q и части J, O, R | пол, `sector`, `conditions` |
+| `labour_cost` — расходы на работника в месяц | 2010–2017, 2019–2025 | A–S | `component`: зарплата с четырьмя частями, пять прочих расходов, `total` |
+| `trained`, `internships`, `trainings`, `training_cost` — обучение | 2023–2025 | группы секций (`B-E`, `F`, `HJ`, `K-N`, `O-Q`, `AGIRS`) | пол, `sector` |
+| `conditions_structure`, `conditions_employees` — условия труда | 2023–2025 (конец года) | A–F, H, Q и части J, O, R | пол, `sector`, `conditions` |
 
 Год берётся из столбца или заголовка: в выпуске данные за предыдущий год, в выпусках Word ещё и за год
 до него.
@@ -52,16 +52,16 @@ R — раздел 91.
 
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
-| `conditions_employees` | Работники, охваченные обследованием условий труда | persons | annual | nace, sex, conditions | 9 | 18 | 2023-12 – 2024-12 |
-| `conditions_structure` | Работники по видам деятельности, % от всех работников с теми же условиями труда | percent | annual | nace, sex, sector, conditions | 324 | 648 | 2023-12 – 2024-12 |
-| `employed` | Занятые, тыс. человек | th_persons | annual | nace, sex, area | 110 | 1,166 | 2012-01 – 2024-12 |
+| `conditions_employees` | Работники, охваченные обследованием условий труда | persons | annual | nace, sex, conditions | 9 | 27 | 2023-12 – 2025-12 |
+| `conditions_structure` | Работники по видам деятельности, % от всех работников с теми же условиями труда | percent | annual | nace, sex, sector, conditions | 324 | 972 | 2023-12 – 2025-12 |
+| `employed` | Занятые, тыс. человек | th_persons | annual | nace, sex, area | 110 | 1,276 | 2012-01 – 2025-12 |
 | `hours_actual` | Средняя фактическая продолжительность рабочей недели, часов | hours | annual | nace, sex, area | 110 | 878 | 2014-01 – 2022-12 |
-| `hours_usual` | Средняя обычная продолжительность рабочей недели, часов | hours | annual | nace, sex, area | 110 | 396 | 2014-01 – 2024-12 |
-| `internships` | Работники, прошедшие стажировку | persons | annual | nace, sex, sector | 63 | 118 | 2023-01 – 2024-12 |
-| `labour_cost` | Средние месячные расходы на одного работника, драмов | amd | annual | nace, component | 220 | 3,001 | 2010-01 – 2024-12 |
-| `trained` | Работники, прошедшие профессиональное обучение | persons | annual | nace, sex, sector | 63 | 126 | 2023-01 – 2024-12 |
-| `training_cost` | Годовые расходы работодателя на профессиональное обучение, тыс. драмов | th_amd | annual | nace, sector | 21 | 42 | 2023-01 – 2024-12 |
-| `trainings` | Число обучений работников (у одного их может быть несколько) | units | annual | nace, sex, sector | 63 | 126 | 2023-01 – 2024-12 |
+| `hours_usual` | Средняя обычная продолжительность рабочей недели, часов | hours | annual | nace, sex, area | 110 | 506 | 2014-01 – 2025-12 |
+| `internships` | Работники, прошедшие стажировку | persons | annual | nace, sex, sector | 63 | 181 | 2023-01 – 2025-12 |
+| `labour_cost` | Средние месячные расходы на одного работника, драмов | amd | annual | nace, component | 220 | 3,221 | 2010-01 – 2025-12 |
+| `trained` | Работники, прошедшие профессиональное обучение | persons | annual | nace, sex, sector | 63 | 189 | 2023-01 – 2025-12 |
+| `training_cost` | Годовые расходы работодателя на профессиональное обучение, тыс. драмов | th_amd | annual | nace, sector | 21 | 63 | 2023-01 – 2025-12 |
+| `trainings` | Число обучений работников (у одного их может быть несколько) | units | annual | nace, sex, sector | 63 | 189 | 2023-01 – 2025-12 |
 
 ## Измерения
 
@@ -74,20 +74,20 @@ R — раздел 91.
 | `sector` | Государственный / негосударственный сектор | 3 |
 | `sex` | Пол | 3 |
 
-Использовано выпусков: 23 (2004-12-28 – 2025-12-29)
+Использовано выпусков: 24 (2004-12-28 – 2026-12-28)
 
 ## Статистика сборки
 
 | key | value |
 |---|---|
-| cells_dash_as_zero | 63 |
+| cells_dash_as_zero | 93 |
 | cells_not_available | 93 |
 | conflicts.hours_actual | 22 |
 | rows_repeated | 3 |
 | tables_other_subject | 14 |
-| tables_read | 4428 |
+| tables_read | 4754 |
 | tables_shares | 65 |
-| tables_used | 69 |
+| tables_used | 81 |
 | tables_without_year | 23 |
-| values_compared | 3102 |
+| values_compared | 4085 |
 

@@ -398,3 +398,33 @@ def test_mac_cyrillic_table_cells():
     # a bilingual cell: the Armenian part stays ArmSCII-8
     pairs = [("ÀÝ¹³Ù»ÝÁ", "Ընդամենը"), ("ÇÒÂ„Ó", "Всего")]
     assert fix_cell_text("ÀÝ¹³Ù»ÝÁ / ÇÒÂ„Ó", pairs) == "Ընդամենը / Всего"
+
+
+def test_libreoffice_gets_a_valid_profile_address_and_a_hung_run_is_killed(tmp_path, monkeypatch):
+    """On Windows "file://C:\\..." is no address: LibreOffice waited for ever on an error message."""
+    import subprocess
+
+    from armstat.extract import word
+
+    calls, killed = [], []
+
+    class Hung:
+        pid = 1
+
+        def __init__(self, cmd, **_kw):
+            calls.append(cmd)
+
+        def wait(self, timeout=None):
+            if timeout is not None:
+                raise subprocess.TimeoutExpired("soffice", timeout)
+
+    monkeypatch.setattr(word, "SOFFICE", "soffice")
+    monkeypatch.setattr(word.subprocess, "Popen", Hung)
+    monkeypatch.setattr(word, "_kill_tree", lambda proc: killed.append(proc.pid))
+    source = tmp_path / "a.doc"
+    source.write_bytes(b"x")
+    assert word.convert_to_docx([("a", source)], tmp_path / "out", timeout=1) == {}
+    profile = next(a for a in calls[0] if a.startswith("-env:UserInstallation="))
+    assert profile.startswith("-env:UserInstallation=file:///")
+    assert "\\" not in profile
+    assert killed == [1]

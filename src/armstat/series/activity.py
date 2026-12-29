@@ -994,8 +994,8 @@ _HOURS_RE = _rx(r"\bhours?\b|(?<![ա-և])ժամ")
 _USUAL_RE = _rx(r"usually|սովորաբար")
 _ACTUAL_RE = _rx(r"actually|փաստացի")
 _EMPLOYED_RE = _rx(r"employed persons by types? of economic activit|զբաղվածներն? ըստ տնտեսական գործունեության")
-_SECTOR_RE = {"non_public": _rx(r"^(?:non-?public|ոչպետական)(?:sector)?(?:,|$)"),
-              "public": _rx(r"^(?:public|պետական)(?:sector)?(?:,|$)")}
+_SECTOR_RE = {"non_public": _rx(r"^(?:non-?(?:public|state)|ոչպետական)(?:sector)?(?:,|\(|$)"),
+              "public": _rx(r"^(?:public|state|պետական)(?:sector)?(?:,|\(|$)")}
 _HARMFUL_RE = _rx(r"harmful|վնասակար")
 _HEAVY_RE = _rx(r"heavy|hard physical|ծանր ֆիզիկական")
 _INCLUDING_RE = _rx(r"^(?:այդ թվում|including)\W*$")
@@ -1023,7 +1023,8 @@ def _single_letter(cell: Cell) -> str | None:
 
 
 def sector_of(text: str) -> str | None:
-    """Sector named by a banner or a total row: "P U B L I C %", "NON-PUBLIC sector, total"."""
+    """Sector named by a banner or a total row: "P U B L I C %", "NON-PUBLIC sector, total",
+    "non-state (total)"."""
     t = re.sub(r"[\s%]+", "", norm(text))
     return next((code for code, rx in _SECTOR_RE.items() if rx.match(t)), None)
 

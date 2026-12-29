@@ -1,6 +1,6 @@
 # Выпуск основных видов продукции в промышленных организациях (в натуральном выражении) (`ind_commodities`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-19T13:50:37+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T20:07:02+00:00
 
 Спецификация и примечания: [`series/ind_commodities/`](.). База: `data/series/ind_commodities.duckdb`.
 
@@ -50,20 +50,20 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,318 | 4,169 | 2004-01 – 2026-09 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 3,260 | 32,098 | 2002-01 – 2025-12 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 25 | 504 | 2001-01 – 2025-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 5,668 | 85,419 | 2001-01 – 2026-09 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 3,236 | 32,098 | 2002-01 – 2025-12 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 21 | 501 | 2001-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 5,538 | 85,376 | 2001-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 908 |
+| `item` | Строка таблицы | 883 |
 | `reference` | Период сравнения | 6 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 11 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 29 |
+| `variable` | Показатель столбца | 28 |
 
 Использовано выпусков: 281 (2002-02-28 – 2026-11-05)
 
@@ -71,8 +71,8 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 20 |
-| clusters_stitched | 8 |
+| clusters_pass1 | 19 |
+| clusters_stitched | 7 |
 | collisions_column_position | 117 |
 | collisions_full_text | 117 |
 | obs_pct_ref | 4169 |
@@ -87,6 +87,6 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | tables_continued_without_header | 3 |
 | tables_mixed_script | 0 |
 | unit_merged_overlap | 7 |
-| unit_merged_scale | 27 |
-| unit_not_merged | 13 |
+| unit_merged_scale | 26 |
+| unit_not_merged | 14 |
 
