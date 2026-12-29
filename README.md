@@ -38,8 +38,7 @@ The built databases are attached to the [releases](https://github.com/opendataam
 too large for git):
 
 - `registry.duckdb.zst`, one `<code>.duckdb.zst` per series database (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16 in the release of 19 December 2026; `sbs`, `sme` and
-  `labour_market` come with the next one, see [series.md](docs/en/series.md)) and
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 19 in all, see [series.md](docs/en/series.md)) and
   `territories.duckdb.zst` (one territory code in all series) — DuckDB databases compressed with
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, then `duckdb sv.duckdb`;
 - `<db>__<table>.parquet` — every table and view as Parquet, e.g. `sv__v_series.parquet` (latest

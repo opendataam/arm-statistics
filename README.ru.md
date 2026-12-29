@@ -39,8 +39,7 @@ Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаре
 Собранные базы приложены к [релизам](https://github.com/opendataam/arm-statistics/releases/latest) репозитория (в git они не помещаются):
 
 - `registry.duckdb.zst`, по одному `<code>.duckdb.zst` на каждую базу серии (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16 в выпуске от 19 декабря 2026 года; `sbs`, `sme` и
-  `labour_market` войдут в следующий, см. [series.md](docs/ru/series.md)) и
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — всего 19, см. [series.md](docs/ru/series.md)) и
   `territories.duckdb.zst` (единый код территории во всех сериях) — базы DuckDB, сжатые
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, затем `duckdb sv.duckdb`;
 - `<база>__<таблица>.parquet` — каждая таблица и представление в Parquet, напр.

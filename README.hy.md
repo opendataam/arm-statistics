@@ -42,8 +42,7 @@
 տեղավորվում).
 
 - `registry.duckdb.zst`, յուրաքանչյուր շարքի բազայի համար մեկ `<code>.duckdb.zst` (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16-ը 2026 թվականի դեկտեմբերի 19-ի թողարկումում. `sbs`-ը, `sme`-ն և
-  `labour_market`-ը կլինեն հաջորդում, տե՛ս [series.md](docs/hy/series.md)) և
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — ընդամենը 19, տե՛ս [series.md](docs/hy/series.md)) և
   `territories.duckdb.zst` (տարածքի մեկ կոդ բոլոր շարքերում) —
   [zstd](https://facebook.github.io/zstd/)-ով սեղմված DuckDB բազաներ. `zstd -d sv.duckdb.zst`, ապա
   `duckdb sv.duckdb`.
