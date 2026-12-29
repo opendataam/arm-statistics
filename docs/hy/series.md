@@ -30,7 +30,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `catalogue` | Վիճակագրական հրապարակումների կատալոգ | annual | catalogue | 25 | 2002–2026 | 0 | 21 |  |
 | `armenia_in_figures` | Հայաստանը թվերով | annual | handbook | 24 | 2002–2025 | 10 | 406 |  |
 | `marzes_in_figures` | Հայաստանի Հանրապետության մարզերը և Երևան քաղաքը թվերով | annual | handbook | 24 | 2000–2025 | 10 | 599 | [`marzes_in_figures`](../../series/marzes_in_figures/README.hy.md) |
-| `labour_market` | Աշխատաշուկան Հայաստանում | annual | handbook | 23 | 2004–2025 | 2 | 442 |  |
+| `labour_market` | Աշխատաշուկան Հայաստանում | annual | handbook | 23 | 2004–2025 | 2 | 442 | [`labour_market`](../../series/labour_market/README.hy.md) |
 | `women_men` | Կանայք և տղամարդիկ Հայաստանում | annual | handbook | 23 | 2000–2025 | 8 | 373 |  |
 | `demographic_handbook` | Հայաստանի ժողովրդագրական ժողովածու | annual | handbook | 22 | 2005–2025 | 1 | 238 |  |
 | `livestock_census` | Անասունների համատարած հաշվառման հանրագումարները | annual | census | 22 | 2006–2026 | 12 | 8 |  |
@@ -43,13 +43,13 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `environmental_statistics` | Հայաստանի բնապահպանական վիճակագրություն | annual | handbook | 9 | 2013–2021 | 6 | 47 |  |
 | `migration` | Հայաստանի Հանրապետության միգրացիոն պատկերը | annual | handbook | 9 | 2019–2026 | 0 | 42 |  |
 | `statistics_for_schools` | Վիճակագրություն դպրոցների համար | annual | handbook | 9 | 2017–2025 | 0 | 43 |  |
-| `sme` | Փոքր և միջին ձեռնարկատիրությունը Հայաստանի Հանրապետությունում | annual | handbook | 8 | 2018–2025 | 2 | 88 |  |
+| `sme` | Փոքր և միջին ձեռնարկատիրությունը Հայաստանի Հանրապետությունում | annual | handbook | 8 | 2018–2025 | 2 | 88 | [`sme`](../../series/sme/README.hy.md) |
 | `transport` | Հայաստանի Հանրապետության տրանսպորտը և կապը | irregular | handbook | 5 | 2000–2014 | 1 | 1 |  |
 | `agriculture` | Գյուղատնտեսությունը Հայաստանի Հանրապետությունում | irregular | handbook | 4 | 2001–2016 | 1 | 0 |  |
 | `industry_handbook` | Հայաստանի Հանրապետության արդյունաբերությունը | irregular | handbook | 4 | 1999–2014 | 1 | 0 |  |
 | `population_census` | Հայաստանի Հանրապետության մարդահամարի արդյունքները | irregular | census | 3 | 2013–2023 | 1 | 0 | [`population_census`](../../series/population_census/README.hy.md) |
 | `trade_services` | Հայաստանի Հանրապետության առևտուրը և ծառայությունները | irregular | handbook | 3 | 2007–2017 | 1 | 1 |  |
-| `sbs` | Կառուցվածքային գործարար վիճակագրությունը Հայաստանի Հանրապետությունում | annual | handbook | 2 | 2025–2025 | 0 | 0 |  |
+| `sbs` | Կառուցվածքային գործարար վիճակագրությունը Հայաստանի Հանրապետությունում | annual | handbook | 2 | 2025–2025 | 0 | 0 | [`sbs`](../../series/sbs/README.hy.md) |
 
 ¹ Աղյուսակների ձևանմուշներ, որոնք հանդիպում են առնվազն 3 թողարկումում (միայն հիմնական ձևաչափը)։
 

@@ -209,11 +209,12 @@ class SeriesBuilder:
 # ------------------------------------------------------------------------------- writer
 
 def _builders() -> dict[str, type[SeriesBuilder]]:
+    from .activity import ACTIVITY_BUILDERS
     from .bulletin import SIMPLE_BULLETINS, SVBuilder
     from .cpi import CPIBuilder
     from .territorial import TERRITORIAL_BUILDERS
 
-    return {b.code: b for b in (CPIBuilder, SVBuilder, *SIMPLE_BULLETINS, *TERRITORIAL_BUILDERS)}
+    return {b.code: b for b in (CPIBuilder, SVBuilder, *SIMPLE_BULLETINS, *TERRITORIAL_BUILDERS, *ACTIVITY_BUILDERS)}
 
 
 def build_series(paths: Paths, codes: list[str] | None = None) -> dict:

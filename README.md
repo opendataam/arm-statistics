@@ -22,8 +22,11 @@ price index, industry, population, annual handbooks, …). The repository theref
   bulletin (`sv`, all sections, 2000–2026, generic bulletin builder); the generic bulletin builder
   also builds 11 other bulletins: industry (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`,
   `ind_nace5`, `ind_size`), construction, population, food security and poverty (`fsp`) and
-  agriculture (`agri_realization`, `crop_harvest`, `agri_machinery`) — see
-  [series.md](docs/en/series.md).
+  agriculture (`agri_realization`, `crop_harvest`, `agri_machinery`); three databases by type of
+  economic activity (NACE Rev. 2 sections): structural business statistics (`sbs`, 2023–2024), small and
+  medium entrepreneurship (`sme`, 2017–2024: number, size, turnover, birth and death of enterprises, taxes)
+  and the labour market (`labour_market`, employed persons of the labour force survey 2012–2024, hours,
+  labour cost) — see [series.md](docs/en/series.md).
 
 The pipeline collects the catalog and all files, unpacks archives, extracts text and tables from
 PDF, Word (`.doc`/`.docx`) and Excel (`.xls`/`.xlsx`) — repairing legacy Armenian (ArmSCII-8) and
@@ -35,7 +38,8 @@ The built databases are attached to the [releases](https://github.com/opendataam
 too large for git):
 
 - `registry.duckdb.zst`, one `<code>.duckdb.zst` per series database (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16 in all, see [series.md](docs/en/series.md)) and
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 16 in the release of 19 December 2026; `sbs`, `sme` and
+  `labour_market` come with the next one, see [series.md](docs/en/series.md)) and
   `territories.duckdb.zst` (one territory code in all series) — DuckDB databases compressed with
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, then `duckdb sv.duckdb`;
 - `<db>__<table>.parquet` — every table and view as Parquet, e.g. `sv__v_series.parquet` (latest
