@@ -5,12 +5,12 @@ not read.
 
 | Indicators | Years | Activities | Other dimensions |
 |---|---|---|---|
-| `employed` | 2012–2024 | A–U | sex since 2014, `area` (urban / rural) since 2016 |
-| `hours_usual` | 2014–2017, 2019–2024 | A–U | sex and `area` in 2023 and 2024 |
+| `employed` | 2012–2025 | A–U | sex since 2014, `area` (urban / rural) since 2016 |
+| `hours_usual` | 2014–2017, 2019–2025 | A–U | sex and `area` since 2023 |
 | `hours_actual` | 2014–2017, 2019–2022 | A–U | sex, `area` |
-| `labour_cost` | 2010–2017, 2019–2024 | A–S | `component`: wages with four parts, five other costs, `total` |
-| `trained`, `internships`, `trainings`, `training_cost` | 2023, 2024 | groups of sections (`B-E`, `F`, `HJ`, `K-N`, `O-Q`, `AGIRS`) | sex, `sector` |
-| `conditions_structure`, `conditions_employees` | 2023, 2024 (end of year) | A–F, H, Q and parts of J, O, R | sex, `sector`, `conditions` |
+| `labour_cost` | 2010–2017, 2019–2025 | A–S | `component`: wages with four parts, five other costs, `total` |
+| `trained`, `internships`, `trainings`, `training_cost` | 2023–2025 | groups of sections (`B-E`, `F`, `HJ`, `K-N`, `O-Q`, `AGIRS`) | sex, `sector` |
+| `conditions_structure`, `conditions_employees` | 2023–2025 (end of year) | A–F, H, Q and parts of J, O, R | sex, `sector`, `conditions` |
 
 The year is the one of the column or of the title: an issue has the data of the previous year, the Word
 issues also of the year before it.

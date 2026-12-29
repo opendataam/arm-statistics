@@ -1,6 +1,6 @@
-**Source.** *Small and medium entrepreneurship in the Republic of Armenia*, eight annual issues of
-2018–2025 with the data of the previous year (2017–2024). Each issue has an Armenian and an English
-Word file, the last two also Excel files by chapter. Only the tables **by section of NACE** are
+**Source.** *Small and medium entrepreneurship in the Republic of Armenia*, nine annual issues of
+2018–2026 with the data of the previous year (2017–2025). Each issue has an Armenian and an English
+Word file, the last three also Excel files by chapter. Only the tables **by section of NACE** are
 read; the parallel tables by marz (x.2), the structures, the shares in GDP and the large groups of
 activities are not.
 
@@ -34,6 +34,6 @@ stored, the others are compared with it. Where they differ, the file whose total
 **How to read the values.** `-` (absent) is stored as 0 with the dash in `value_text`; in average wages it
 is skipped. Sums of employees can differ by 1–2 persons (averages of the year).
 
-**Break in value added.** The values of 2024 equal those of `sbs`, while for 2023 the two differ
+**Break in value added.** The values of 2024 and 2025 equal those of `sbs`, while for 2023 the two differ
 (manufacturing 797,628.0 here, 971,959.8 in `sbs`); the handbooks do not say why. Until this is known,
 do not read the growth from 2023 to 2024 from this series.

@@ -130,6 +130,8 @@ def test_sector_of_banner():
     assert sector_of("NON - P U B L I C") == "non_public"
     assert sector_of("Ո Չ Պ Ե Տ Ա Կ Ա Ն") == "non_public"
     assert sector_of("ՊԵՏԱԿԱՆ, ընդամենը") == "public"
+    assert sector_of("State (total)") == "public"  # the English edition of 2026
+    assert sector_of("non-state (total)") == "non_public"
     assert sector_of("Public administration and defence") is None
 
 

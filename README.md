@@ -23,9 +23,9 @@ price index, industry, population, annual handbooks, …). The repository theref
   also builds 11 other bulletins: industry (`ind_commodities`, `ind_nace2`, `ind_nace2_marz`,
   `ind_nace5`, `ind_size`), construction, population, food security and poverty (`fsp`) and
   agriculture (`agri_realization`, `crop_harvest`, `agri_machinery`); three databases by type of
-  economic activity (NACE Rev. 2 sections): structural business statistics (`sbs`, 2023–2024), small and
-  medium entrepreneurship (`sme`, 2017–2024: number, size, turnover, birth and death of enterprises, taxes)
-  and the labour market (`labour_market`, employed persons of the labour force survey 2012–2024, hours,
+  economic activity (NACE Rev. 2 sections): structural business statistics (`sbs`, 2023–2025), small and
+  medium entrepreneurship (`sme`, 2017–2025: number, size, turnover, birth and death of enterprises, taxes)
+  and the labour market (`labour_market`, employed persons of the labour force survey 2012–2025, hours,
   labour cost) — see [series.md](docs/en/series.md).
 
 The pipeline collects the catalog and all files, unpacks archives, extracts text and tables from
