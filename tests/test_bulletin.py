@@ -102,6 +102,59 @@ def test_structure_tables_give_shares_and_the_unit_line_gives_the_measure():
     assert {(o.indicator, o.dims["unit"]) for o in obs} == {("value", "th_usd")}
 
 
+def test_figures_that_look_like_a_year_are_values():
+    from armstat.series.bulletin import year_cells
+
+    def years(rows, labels, col_labels, inherited=()):
+        obs = _obs(rows, labels, 0, col_labels)
+        for o in obs:
+            o["value_text"] = str(int(o["value"])) if float(o["value"]).is_integer() else str(o["value"])
+            o["row_label_inherited"] = o["row"] in inherited
+        return year_cells(obs)
+
+    # 1 990 tourists from Ireland
+    assert not years([(1187, 1990), (1638, 2032), (15968, 22669)], ["Իռլանդիա", "Պորտուգալիա", "Իտալիա"],
+                     ["2024թ.", "2025թ."])
+    # a column of years
+    assert years([(2004, 5.1), (1998, 7.0), (2011, 3.3)], ["Սևան", "Գավառ", "Մարտունի"], ["", "երկարությունը, կմ"]) \
+        == {(0, 1), (1, 1), (2, 1)}
+    # the heading repeated between the rows, with or without a label beside it
+    rows = [(5, 6, 7), (2023, 2024, 2025), (8, 9, 10), (4, 3, 1)]
+    labels = ["Շիրակ", "Շիրակ", "Լոռի", "Տավուշ"]
+    columns = ["2023", "2024", "2025"]
+    assert years(rows, labels, columns, inherited={1}) == years(rows, labels, columns) == {(1, 1), (1, 2), (1, 3)}
+    # the same years over several groups of columns, one cell of the heading broken
+    groups = [(34.1, 32.4, 47.8, 44.9, 70.4, 72.3), (2004, 2005, 2004, 2005, 20.052004, 2005), (25, 29, 34, 49, 63, 48)]
+    assert years(groups, ["Երևան", "Մարզեր", "Լոռի"], ["ցորեն", "", "գարի", "", "խաղող", ""]) \
+        == {(1, 1), (1, 2), (1, 3), (1, 4), (1, 6)}
+    assert len(years([(1999, 2001, 1999, 2001), (8, 9, 7, 6)], ["Չափի միավոր", "Լոռի"], ["ա", "բ", "գ", "դ"])) == 4
+    # two figures of one row that are not years one after the other
+    assert not years([(2001, 1996), (8, 9), (4, 3)], ["Տավուշ", "Շիրակ", "Լոռի"], ["2024թ.", "2025թ."])
+
+
+def test_a_table_published_by_mistake_gives_its_place_to_the_right_one():
+    from armstat.series.registry import table_corrections
+
+    correction = table_corrections("sv")[0]
+    wrong = {"table_id": 1, "sha256": correction["file"], "table_no": correction["table"], "title": "2022թ."}
+    other = {"table_id": 2, "sha256": "x", "table_no": 1, "title": "2024թ."}
+
+    class Ctx:
+        found = [{"table_id": 3, "sha256": correction["use_file"], "table_no": correction["use_table"], "title": "Վայր"}]
+
+        def tables(self, where):
+            assert correction["use_file"] in where
+            return [dict(t) for t in self.found]
+
+    b = SVBuilder()
+    out = b._correct_tables(Ctx(), [wrong, other])
+    assert [t["table_id"] for t in out] == [3, 2]
+    assert out[0]["title"] == "Վայր 2023թ. հունվար-դեկտեմբեր"
+    # the file was published anew: nothing is replaced
+    assert b._correct_tables(Ctx(), [other]) == [other]
+    assert b.stats == {"corrections_applied": 1, "corrections_not_applied": 1}
+
+
 def test_parts_of_a_series_with_and_without_unit_are_joined():
     from armstat.series.build import Obs
 

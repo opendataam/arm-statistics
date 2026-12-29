@@ -69,3 +69,18 @@ def test_structure_tables_are_shares(con):
         JOIN dimension_values d ON d.dimension_code = 'table' AND d.value_code = t.dims['table']
         WHERE o.is_latest AND t.indicator_code IN ('share', 'value') AND d.name_hy ILIKE '%կառուցվածք%'""").fetchone()[0]
     assert share >= 0.5
+
+
+@pytest.mark.parametrize("value, first, last", [
+    (793602, "2024-01-01", "2024-12-31"),  # hotel guests, "793 602◊": 710 436 in the first publication
+    (1414577, "2024-01-01", "2024-12-31"),  # guests of other lodging, revised
+    (1990, "2025-01-01", "2025-12-31"),  # tourists from Ireland, "1 990" is not a year
+    (2032, "2025-01-01", "2025-12-31"),  # tourists from Portugal
+    (2100, "2026-01-01", "2026-03-31"),  # visitors of the Yerevan tour: the only number of its row
+    (25004, "2023-01-01", "2023-12-31"),  # Khor Virap: the right table of issue 2655
+])
+def test_tourism_values_are_the_latest_published(con, value, first, last):
+    n = con.execute("""SELECT count(*) FROM observations
+                       WHERE value = ? AND period_start = ?::DATE AND period_end = ?::DATE AND is_latest""",
+                    [value, first, last]).fetchone()[0]
+    assert n >= 1

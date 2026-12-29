@@ -38,6 +38,7 @@ from datetime import date
 from functools import lru_cache
 from statistics import median
 
+from ..extract.numbers import is_year_like
 from ..extract.textfix import decode_armscii
 from .align import Candidates, TableCells, align_table
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
@@ -45,7 +46,7 @@ from .labels import MONTHS_HY, normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
-from .registry import file_section, load_series, sheet_key
+from .registry import file_section, load_series, sheet_key, table_corrections
 
 log = logging.getLogger(__name__)
 
@@ -404,6 +405,60 @@ def column_numbers(labels: dict[int, str]) -> dict[int, tuple[int, str]] | None:
     return nums
 
 
+def _without_gaps(years: list[float]) -> bool:
+    return len(years) > 1 and 1 <= max(years) - min(years) == len(set(years)) - 1
+
+
+def _in_order(years: list[float]) -> bool:
+    """Years as headings list them: up or down, once or over several groups of columns
+    ("1999 | 2001 | 1999 | 2001")."""
+    steps = [b - a for a, b in zip(years, years[1:], strict=False)]
+    turn = next((i + 1 for i, d in enumerate(steps) if d * steps[0] <= 0), len(years))
+    return turn > 1 and all(y == years[i % turn] for i, y in enumerate(years))
+
+
+def year_cells(obs: list[dict]) -> set[tuple[int, int]]:
+    """(row, col) of the values of a table that are years, not figures: a column of years ("Built in |
+    2004") or the heading repeated between the rows ("| 2024 | 2025"). Other figures that look like a
+    year are values: 2 027 unemployed, 2005 injured."""
+    def is_year(o: dict) -> bool:
+        return 1990 <= (o["value"] or 0) <= 2035 and is_year_like(o["value"], o["value_text"])
+
+    by_col: dict[int, list[dict]] = defaultdict(list)
+    by_row: dict[int, list[dict]] = defaultdict(list)
+    for o in obs:
+        if o["value"] is not None:
+            by_col[o["col"]].append(o)
+            by_row[o["row"]].append(o)
+    out: set[tuple[int, int]] = set()
+    for cells in by_col.values():
+        cells.sort(key=lambda o: o["row"])
+        found = [o for o in cells if is_year(o)]
+        years = [o["value"] for o in found]
+        named = any(_has_text(o["col_label"]) for o in cells)
+        # a short column is one of years when all its cells are, a long one may hold other blocks
+        most = len(years) == len(cells) if len(cells) < 10 else 2 * len(years) >= len(cells)
+        if (most and (len(cells) >= 3 or not named)
+                or len(years) >= 4 and 2 * len(years) >= len(cells) and _without_gaps(years)
+                or not named and len(years) >= 3 and 3 * len(years) >= len(cells)
+                and (_without_gaps(years) or _in_order(years))):
+            out.update((o["row"], o["col"]) for o in found)
+    for cells in by_row.values():
+        cells.sort(key=lambda o: o["col"])
+        found = [o for o in cells if is_year(o)]
+        years = [o["value"] for o in found]
+        if cells[0]["row_label_inherited"] or not cells[0]["row_label"]:  # no label of its own
+            heading = 2 * len(years) > len(cells)
+        else:  # all cells are years, or most of them: one may be broken ("2005 2004")
+            whole, most = len(years) == len(cells) >= 2, 2 * len(years) >= len(cells)
+            heading = (whole and (len(set(years)) == 1 or _without_gaps(years))
+                       or most and len(years) >= 4 and (_without_gaps(years) or _in_order(years))
+                       or most and len(set(years)) == 3 and _without_gaps(years))
+        if heading:
+            out.update((o["row"], o["col"]) for o in found)
+    return out
+
+
 # --------------------------------------------------------------------------- builder
 
 class BulletinBuilder(SeriesBuilder):
@@ -585,7 +640,7 @@ class BulletinBuilder(SeriesBuilder):
     def _collect(self, ctx: Context) -> Iterator[Obs]:
         self._load_section_names(ctx)
         scripts = ", ".join(f"'{s}'" for s in self.scripts)
-        hy = [t for t in ctx.tables(f"t.is_primary AND d.text_script IN ({scripts})")]
+        hy = self._correct_tables(ctx, ctx.tables(f"t.is_primary AND d.text_script IN ({scripts})"))
         ru = [t for t in ctx.tables("t.is_primary AND d.text_script = 'ru'")]
         item_sections = dict(ctx.registry.execute("""
             SELECT f.sha256, any_value(replace(i.section_code, '.', ''))
@@ -658,6 +713,21 @@ class BulletinBuilder(SeriesBuilder):
         for k, v in align_stats.items():
             self.count(k, v)
         self._finalize_names()
+
+    def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
+        """Tables without those Armstat published by mistake: each gives its place to the right
+        table of the same issue, named in series/corrections.toml."""
+        for c in table_corrections(self.code):
+            wrong = next((t for t in tables if t["sha256"] == c["file"] and t["table_no"] == c["table"]), None)
+            right = ctx.tables(f"t.sha256 = '{c['use_file']}' AND t.table_no = {int(c['use_table'])}")
+            if wrong is None or not right:  # the file was published anew: the entry is out of date
+                log.warning("%s: correction for issue %s does not apply", self.code, c["pub_id"])
+                self.count("corrections_not_applied")
+                continue
+            right[0]["title"] = f"{right[0]['title'] or ''} {c.get('add_to_title', '')}".strip()
+            tables = [right[0] if t is wrong else t for t in tables]
+            self.count("corrections_applied")
+        return tables
 
     # ------------------------------------------------------------------ scripts
     def _one_script_per_issue(self, tables: list[dict]) -> list[dict]:
@@ -984,10 +1054,11 @@ class BulletinBuilder(SeriesBuilder):
             cc["yoy_pair"] = None
             if m == "abs" or (m == "abs_yoy" and tgt is None):
                 cc["yoy_pair"] = self._yoy_pair(level, tgt, values, col)
+        years = year_cells(obs)
+        self.count("skipped_years", len(years))
         recs: list[dict] = []
         for o in obs:
-            v = o["value"]
-            if v is None or (float(v).is_integer() and 1990 <= v <= 2035):
+            if o["value"] is None or (o["row"], o["col"]) in years:
                 continue
             label, cps = col_info[o["col"]]
             cc = col_cache[o["col"]]

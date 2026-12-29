@@ -1,0 +1,16 @@
+# Tables Armstat published by mistake in one of the files of an issue, while another file of the same
+# issue has the right one. A table is named by the SHA-256 of its file and its number in the file
+# (data_tables.sha256, table_no). An entry whose file was published anew does not apply and is logged.
+
+[[table]]
+series = "sv"
+pub_id = 2655  # January-March 2024, section 6200
+file = "0c715a1c23ae144fab506e6f8c3862043cd2fe1a1a875cfb680cb5122fedace7"  # sv_03_24r_6200.xlsx of the Armenian archive
+table = 15
+use_file = "557f2a02a5aeb9396e21b1cb1d514ebb4856441f916d5826eac1ea2670ec1c89"  # sv_03_24a_6200.docx
+use_table = 18
+add_to_title = "2023թ. հունվար-դեկտեմբեր"
+note = """
+Tourists on tours of tour operators by place of visit, January-December 2023. The Armenian workbook
+has the table of January-September 2022 again; the Armenian Word and PDF files have the figures of
+2023 without a period in the title. The period is that of the Russian files, whose figures are the same."""
