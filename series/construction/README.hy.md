@@ -1,6 +1,6 @@
 # Շինարարությունը Հայաստանի Հանրապետությունում (`construction`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T09:59:38+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T11:45:26+00:00
 
 Մասնագրում և նշումներ՝ [`series/construction/`](.)։ Բազա՝ `data/series/construction.duckdb`։
 
@@ -77,9 +77,9 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 49 | 49 | 1999-01 – 2018-09 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,929 | 2006-01 – 2025-12 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,948 | 2006-01 – 2025-12 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 643 | 1,138 | 1990-01 – 2010-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 18,422 | 76,089 | 1990-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 18,394 | 76,126 | 1990-01 – 2025-12 |
 
 ## Չափումներ
 
@@ -104,17 +104,16 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | collisions_full_text | 609 |
 | collisions_row_position | 1 |
 | obs_pct_ref | 49 |
-| obs_pct_yoy | 1959 |
+| obs_pct_yoy | 1978 |
 | obs_share | 1138 |
-| obs_value | 79171 |
+| obs_value | 79190 |
 | ru_table_none | 1180 |
 | share_from_structure | 1125 |
-| skipped_after_issue_period | 38 |
 | skipped_years | 665 |
 | table_clusters | 355 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
 | territory_links | 172 |
-| unit_merged_scale | 237 |
-| unit_not_merged | 521 |
+| unit_merged_scale | 265 |
+| unit_not_merged | 493 |
 

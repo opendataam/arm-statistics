@@ -6,33 +6,33 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | Код | Название | Периодичность | Вид | Публикаций | Годы | С Excel | Повторяющихся таблиц¹ | База |
 |---|---|---|---|---|---|---|---|---|
-| `sv` | Социально-экономическое положение Республики Армения | monthly | bulletin | 324 | 2000–2026 | 138 | 10,150 | [`sv`](../../series/sv/README.ru.md) |
+| `sv` | Социально-экономическое положение Республики Армения | monthly | bulletin | 324 | 2000–2026 | 138 | 10,077 | [`sv`](../../series/sv/README.ru.md) |
 | `ind_commodities` | Выпуск основных видов продукции в промышленных организациях (в натуральном выражении) | monthly | bulletin | 281 | 2002–2026 | 121 | 34 | [`ind_commodities`](../../series/ind_commodities/README.ru.md) |
-| `cpi` | Индекс потребительских цен в Республике Армения | monthly | bulletin | 269 | 2000–2026 | 131 | 279 | [`cpi`](../../series/cpi/README.ru.md) |
+| `cpi` | Индекс потребительских цен в Республике Армения | monthly | bulletin | 269 | 2000–2026 | 131 | 266 | [`cpi`](../../series/cpi/README.ru.md) |
 | `ind_nace2` | Основные показатели промышленных организаций по видам деятельности (2 знака) | monthly | bulletin | 209 | 2002–2026 | 37 | 40 | [`ind_nace2`](../../series/ind_nace2/README.ru.md) |
 | `ind_nace2_marz` | Основные показатели промышленных организаций по видам деятельности (2 знака), по марзам | semiannual | bulletin | 97 | 2002–2026 | 9 | 149 | [`ind_nace2_marz`](../../series/ind_nace2_marz/README.ru.md) |
-| `fsp` | Продовольственная безопасность и бедность | quarterly | bulletin | 95 | 2002–2026 | 19 | 485 | [`fsp`](../../series/fsp/README.ru.md) |
+| `fsp` | Продовольственная безопасность и бедность | quarterly | bulletin | 95 | 2002–2026 | 19 | 440 | [`fsp`](../../series/fsp/README.ru.md) |
 | `population` | Численность постоянного населения Республики Армения | quarterly | bulletin | 88 | 2005–2026 | 43 | 51 | [`population`](../../series/population/README.ru.md) |
 | `ind_size` | Основные показатели промышленных организаций по размерам (численности работников) | annual | bulletin | 80 | 2002–2026 | 5 | 37 | [`ind_size`](../../series/ind_size/README.ru.md) |
-| `construction` | Строительство в Республике Армения | monthly | bulletin | 79 | 2001–2026 | 37 | 31 | [`construction`](../../series/construction/README.ru.md) |
-| `other` | Прочие публикации | irregular | other | 74 | 1999–2026 | 0 | 12 |  |
+| `construction` | Строительство в Республике Армения | monthly | bulletin | 79 | 2001–2026 | 37 | 41 | [`construction`](../../series/construction/README.ru.md) |
+| `other` | Прочие публикации | irregular | other | 74 | 1999–2026 | 0 | 11 |  |
 | `ind_nace5` | Основные показатели промышленных организаций по видам деятельности (5 знаков) | quarterly | bulletin | 64 | 2002–2026 | 17 | 15 | [`ind_nace5`](../../series/ind_nace5/README.ru.md) |
-| `foreign_trade` | Внешняя торговля Республики Армения | monthly | bulletin | 55 | 2001–2018 | 10 | 118 |  |
-| `population_census_marz` | Итоги переписи населения Республики Армения по марзам и Еревану | irregular | census | 33 |  | 0 | 125 |  |
-| `external_sector` | Платёжный баланс и внешние счета Республики Армения | annual | handbook | 29 | 2001–2017 | 0 | 35 |  |
+| `foreign_trade` | Внешняя торговля Республики Армения | monthly | bulletin | 55 | 2001–2018 | 10 | 121 |  |
+| `population_census_marz` | Итоги переписи населения Республики Армения по марзам и Еревану | irregular | census | 33 |  | 0 | 118 |  |
+| `external_sector` | Платёжный баланс и внешние счета Республики Армения | annual | handbook | 29 | 2001–2017 | 0 | 38 |  |
 | `national_accounts` | Национальные счета Армении | annual | handbook | 29 | 1997–2026 | 11 | 286 |  |
 | `environment` | Окружающая среда и природные ресурсы в Республике Армения | annual | handbook | 27 | 2001–2026 | 10 | 751 |  |
 | `finance_statistics` | Статистика финансов Армении | annual | handbook | 27 | 2000–2026 | 11 | 47 |  |
 | `housing` | Жилищный фонд и коммунальное хозяйство Республики Армения | annual | handbook | 27 | 1999–2026 | 7 | 503 | [`housing`](../../series/housing/README.ru.md) |
 | `social_situation` | Социальное положение Республики Армения | annual | handbook | 27 | 2001–2026 | 6 | 2,502 |  |
-| `social_snapshot_poverty` | Социальная картина и бедность в Армении | annual | handbook | 27 | 1999–2026 | 0 | 516 |  |
-| `prices_handbook` | Цены и индексы цен в Республике Армения | annual | handbook | 26 | 2003–2026 | 11 | 181 |  |
+| `social_snapshot_poverty` | Социальная картина и бедность в Армении | annual | handbook | 27 | 1999–2026 | 0 | 523 |  |
+| `prices_handbook` | Цены и индексы цен в Республике Армения | annual | handbook | 26 | 2003–2026 | 11 | 178 |  |
 | `armenia_in_figures` | Армения в цифрах | annual | handbook | 25 | 2002–2026 | 11 | 411 |  |
 | `catalogue` | Каталог статистических публикаций | annual | catalogue | 25 | 2002–2026 | 0 | 21 |  |
-| `marzes_in_figures` | Марзы Республики Армения и город Ереван в цифрах | annual | handbook | 25 | 2000–2026 | 11 | 617 | [`marzes_in_figures`](../../series/marzes_in_figures/README.ru.md) |
+| `marzes_in_figures` | Марзы Республики Армения и город Ереван в цифрах | annual | handbook | 25 | 2000–2026 | 11 | 654 | [`marzes_in_figures`](../../series/marzes_in_figures/README.ru.md) |
 | `labour_market` | Рынок труда в Армении | annual | handbook | 24 | 2004–2026 | 3 | 556 | [`labour_market`](../../series/labour_market/README.ru.md) |
-| `demographic_handbook` | Демографический сборник Армении | annual | handbook | 23 | 2005–2026 | 1 | 247 |  |
-| `women_men` | Женщины и мужчины Армении | annual | handbook | 23 | 2000–2025 | 8 | 373 |  |
+| `demographic_handbook` | Демографический сборник Армении | annual | handbook | 23 | 2005–2026 | 1 | 251 |  |
+| `women_men` | Женщины и мужчины Армении | annual | handbook | 23 | 2000–2025 | 8 | 379 |  |
 | `livestock_census` | Итоги сплошного учёта скота | annual | census | 22 | 2006–2026 | 12 | 8 |  |
 | `agri_realization` | Реализация (использование) сельскохозяйственной продукции крестьянскими хозяйствами | annual | bulletin | 21 | 2006–2026 | 11 | 22 | [`agri_realization`](../../series/agri_realization/README.ru.md) |
 | `crop_harvest` | Посевные площади, валовой сбор и средняя урожайность сельскохозяйственных культур | annual | bulletin | 21 | 2006–2026 | 10 | 100 | [`crop_harvest`](../../series/crop_harvest/README.ru.md) |
@@ -133,15 +133,15 @@ ORDER BY date, source;
 | Источник | Связано территорий | Значений в `territory_values` |
 |---|---|---|
 | `agri_census_2024` | 94 | 470 |
-| `agri_machinery` | 11 | 4,633 |
+| `agri_machinery` | 11 | 4,637 |
 | `agri_realization` | 10 | 16,838 |
-| `construction` | 51 | 6,400 |
+| `construction` | 51 | 6,431 |
 | `cpi` | 18 | 670,463 |
-| `crop_harvest` | 12 | 47,881 |
-| `fsp` | 12 | 84,041 |
+| `crop_harvest` | 12 | 47,971 |
+| `fsp` | 12 | 60,863 |
 | `housing` | 71 | 10,259 |
 | `marzes_in_figures` | 71 | 4,963 |
 | `population_census` | 142 | 5,255 |
 | `population` | 179 | 29,397 |
-| `sv` | 108 | 1,081,751 |
+| `sv` | 108 | 1,106,184 |
 
