@@ -532,7 +532,7 @@ class BulletinBuilder(SeriesBuilder):
     max_lookback_years = 15  # periods older than this relative to the issue are parsing errors
     # tables of a PDF or Word issue fall under territory headings ("Կոտայք") named once per block
     territory_headings = False
-    # look for years under which other figures stand (see :mod:`armstat.series.headers`)
+    # read years with the number of a footnote and abbreviated quarters (see :mod:`armstat.series.headers`)
     repairs_headers = False
 
     dimensions = (
@@ -746,7 +746,7 @@ class BulletinBuilder(SeriesBuilder):
             ru_cells: dict[int, TableCells] = {}
             if ru_batch:
                 ru_obs: dict[int, list[dict]] = defaultdict(list)
-                ru_rows = ctx.staging_observations(ru_batch)
+                ru_rows = self._in_their_columns(ctx, ru_batch, ctx.staging_observations(ru_batch), count=False)
                 self._column_headers(ru_batch, ru_rows, count=False)
                 for r in ru_rows:
                     ru_obs[r["table_id"]].append(r)
@@ -803,12 +803,15 @@ class BulletinBuilder(SeriesBuilder):
 
     def _observations(self, ctx: Context, tables: list[dict]) -> list[dict]:
         rows = ctx.staging_observations(tables)
-        return self._repair_headers(ctx, tables, rows) if self.repairs_headers else rows
+        rows = self._in_their_columns(ctx, tables, rows, self._noted_years(tables, rows) if self.repairs_headers else {})
+        if self.repairs_headers:
+            for o in rows:
+                o["col_label"] = quarters_in_full(o["col_label"])
+        return rows
 
-    def _repair_headers(self, ctx: Context, tables: list[dict], rows: list[dict]) -> list[dict]:
-        """The observations with the right column labels where a year of the header has the number of a
-        footnote or the columns of a Word table do not lie under their headers, and with the quarters
-        written in full."""
+    @staticmethod
+    def _noted_years(tables: list[dict], rows: list[dict]) -> dict[int, tuple[int, dict[int, int]]]:
+        """{table: (row, {column: year})} of the headers with the number of a footnote at a year."""
         obs_of: dict[int, list[dict]] = defaultdict(list)
         for r in rows:
             obs_of[r["table_id"]].append(r)
@@ -819,9 +822,21 @@ class BulletinBuilder(SeriesBuilder):
                     if found := noted_years([o for o in obs if o["row"] == row], t["period_end"].year + 1):
                         years[t["table_id"]] = row, found
                         break
+        return years
+
+    def _in_their_columns(self, ctx: Context, tables: list[dict], rows: list[dict],
+                          years: dict[int, tuple[int, dict[int, int]]] | None = None, count: bool = True) -> list[dict]:
+        """The observations with the right column and its label where the cells of a Word table do not
+        lie under the headers of their columns; ``source_col`` keeps the place of the cell. ``years``:
+        the headers to read again first (:meth:`_noted_years`)."""
+        years = years or {}
+        obs_of: dict[int, list[dict]] = defaultdict(list)
+        for r in rows:
+            obs_of[r["table_id"]].append(r)
         cells: dict[int, list[dict]] = defaultdict(list)
         for c in ctx.staging_cells([t for t in tables if t["table_id"] in years or t["source"] == "docx"]):
             cells[c["table_id"]].append(c)
+        stats: Counter = Counter()
         for t in tables:
             tid = t["table_id"]
             if tid not in cells or tid not in obs_of:
@@ -830,18 +845,25 @@ class BulletinBuilder(SeriesBuilder):
             if tid in years:
                 header = with_years(grid, *years[tid])
                 obs_of[tid] = [{"table_id": tid, **o} for o in header.observations]
-                self.count("tables_with_noted_years")
+                stats["tables_with_noted_years"] += 1
             else:
                 header = normalise(grid)
-            if t["source"] == "docx":
-                labels = labels_in_order(grid, header.header_rows, {o["row"] for o in obs_of[tid]})
-                for o in obs_of[tid]:
-                    o["col_label"] = labels.get((o["row"], o["col"]), o["col_label"])
-                self.count("labels_by_order", sum((o["row"], o["col"]) in labels for o in obs_of[tid]))
-        out = [o for t in tables for o in obs_of.get(t["table_id"], [])]
-        for o in out:
-            o["col_label"] = quarters_in_full(o["col_label"])
-        return out
+            if t["source"] != "docx":
+                continue
+            figures: dict[int, list[int]] = defaultdict(list)
+            for o in obs_of[tid]:
+                figures[o["row"]].append(o["col"])
+            labels = labels_in_order(grid, header.header_rows, figures)
+            stats["tables_with_shifted_cells"] += bool(labels)
+            for o in obs_of[tid]:
+                if (cell := (o["row"], o["col"])) in labels:
+                    col, label = labels[cell]
+                    stats["labels_by_order"] += label != o["col_label"]
+                    o.update(col=col, col_label=label, source_col=o["col"])
+        if count:
+            for what, n in stats.items():
+                self.count(what, n)
+        return [o for t in tables for o in obs_of.get(t["table_id"], [])]
 
     def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         """Tables without those Armstat published by mistake: each gives its place to the right
@@ -1356,7 +1378,7 @@ class BulletinBuilder(SeriesBuilder):
                 self.add_dim_value("reference", r["ref"], name_en=r["ref"], name_hy=r["ref"], name_ru=r["ref"])
             self.count(f"obs_{r['indicator']}")
             yield Obs(r["indicator"], dims, r["kind"], r["start"], r["end"], o["value"], t["pub_id"], t["sha256"],
-                      t["sheet_name"] or str(t["table_no"]), o["row"], o["col"], o["value_text"])
+                      t["sheet_name"] or str(t["table_no"]), o["row"], o.get("source_col", o["col"]), o["value_text"])
 
     @staticmethod
     def _years_listed_in_top_cell(col_labels: dict[int, str]) -> dict[int, int]:
