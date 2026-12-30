@@ -108,6 +108,7 @@ class FspHeadings:
                ("locusts", r"Մորեխների\s+առկայություն|Availability of locusts"),
                ("rodents", r"Մկնանման\s+կրծողների\s+բների\s+քանակ|Number of rodents"),
                ("infected_areas", r"Մորեխներ(?:ի|ով)\s+և\s+մկնանման\s+կրծողներ(?:ի|ով)|Mass reproduction and occurrence"))
+    STOCKS = frozenset(("cattle", "cows", "pigs", "sheep", "poultry"))  # as of 1 January
     _TOPIC_RE = re.compile("|".join(f"(?P<{code}>{rx})" for code, rx in _TOPICS), re.I)
     # all that is left of the heading of the consumer expenditures; that of the food names it
     _CUT_RE = re.compile(r"(?P<consumer_spending>types of settlement and vulnerable groups \(monthly average\))", re.I)
