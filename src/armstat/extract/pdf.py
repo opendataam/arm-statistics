@@ -248,8 +248,10 @@ def _stream_to_grid(t: StreamTable, page_no: int, legacy: list[tuple]) -> Grid:
 
 
 def _has_data(grid: Grid) -> bool:
+    """Whether the grid is a table and not a header strip; the numbers of a list tell that too."""
     try:
-        return len(normalise(grid).observations) >= MIN_RULED_OBSERVATIONS
+        n = normalise(grid)
+        return len(n.observations) + n.n_row_numbers >= MIN_RULED_OBSERVATIONS
     except Exception:
         return True
 

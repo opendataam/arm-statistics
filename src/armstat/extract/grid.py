@@ -16,6 +16,12 @@ Armstat tables follow a typical layout::
 
 The heuristics below detect the stub columns, header rows, title and unit. They work for
 the majority of tables; results are flagged so that users can filter by confidence.
+
+The numbers of the rows ("1.", "2.", "3.") are a part of the labels, not figures. Where they stand right of
+the first figures, they begin a second table beside the first, whose figures take the labels next to them::
+
+    | 1. | Mane  | 914 | 1. | Narek | 1200 |
+    | 2. | Ani   | 733 | 2. | Davit | 1111 |
 """
 
 from __future__ import annotations
@@ -118,6 +124,7 @@ class Normalised:
     first_data_row: int | None
     observations: list[dict]
     quality: str  # 'good' | 'partial' | 'none'
+    n_row_numbers: int = 0  # numbers of the rows that stand where figures would, not at the left edge
 
 
 def _is_texty(cell: Cell | None) -> bool:
@@ -135,6 +142,48 @@ def _is_column_numbering(nums: list[Cell]) -> bool:
     return all(b - a == 1 for a, b in zip(vals, vals[1:], strict=False))
 
 
+_ROW_NUMBER_RE = re.compile(r"[1-9]\d{0,2}\.?")
+_LETTERS_RE = re.compile(r"[^\W\d_]{2}")
+# the header of a column of row numbers: "Հ/Հ", "№", "NN", "п/п"
+_NUMBERING_HEADER_RE = re.compile(r"[\W_]*(?:հ\s*/\s*հ|№(?:\s*п\s*/\s*п)?|NN?|п\s*/\s*п)[\W_]*", re.I)
+MIN_NUMBERED_ROWS = 3
+
+
+def _numbering_columns(dense: list[list[Cell | None]], filled: list[list[str]], row_kind: list[str]) -> dict[int, set[int]]:
+    """{column: its rows} of the columns that number the rows of the table and hold no figures.
+
+    All numbers of such a column go up by one from row to row, and a label follows each of them. That may
+    also be true of figures (the classes of water quality "3 | 4 | 5" before the names of substances) or of
+    codes, so one more sign is needed: the numbers are written with a point; the header says so; they are
+    those of the table on the left, row by row; or they begin at 1 and have no label on the left."""
+    runs: dict[int, dict[int, Cell]] = {}  # {column: {row: number}}
+    for k in range(len(dense[0]) - 1):
+        cells = [(r, c) for r, row in enumerate(dense) if (c := row[k]) is not None and c.number is not None]
+        run: dict[int, Cell] = {}
+        above = None  # the last number above the run
+        for r, c in reversed(cells):
+            label = dense[r][k + c.col_span] if k + c.col_span < len(dense[r]) else None
+            if (c.is_piece or not _ROW_NUMBER_RE.fullmatch(c.text) or not _is_texty(label)
+                    or not _LETTERS_RE.search(label.text) or run and next(reversed(run.values())).number != c.number + 1):
+                above = r
+                break
+            run[r] = c
+        # the number above may be one of the header: the number of the column or a year
+        if len(run) >= MIN_NUMBERED_ROWS and (above is None or not any(
+                row_kind[r] == "data" for r, _ in cells if r <= above)):
+            runs[k] = run
+    out: dict[int, set[int]] = {}
+    for k, run in runs.items():
+        top = min(run)
+        header = next((t for r in range(top - 1, -1, -1) if (t := filled[r][k].strip())), "")
+        if (2 * sum(c.text.endswith(".") for c in run.values()) > len(run)
+                or _NUMBERING_HEADER_RE.fullmatch(header)
+                or any(all(r in runs[j] and runs[j][r].number == c.number for r, c in run.items()) for j in out)
+                or run[top].number == 1 and not any(_LETTERS_RE.search(filled[r][j]) for r in run for j in range(k))):
+            out[k] = set(run)
+    return out
+
+
 def _fills_a_block(dense: list[list[Cell | None]], data_rows: list[int], col: int) -> bool:
     """Whether the column has a number in every row of a block of three or more data rows on end, and
     not only small whole numbers, which may be codes."""
@@ -149,6 +198,16 @@ def _fills_a_block(dense: list[list[Cell | None]], data_rows: list[int], col: in
         if len(values) == len(block) >= 3 and any(v >= 1000 or not float(v).is_integer() for v in values):
             return True
     return False
+
+
+@dataclass
+class _Block:
+    """Columns of labels and the columns of figures they belong to, with the labels read so far."""
+
+    label_cols: list[int]
+    value_cols: set[int]
+    group: str | None = None
+    last: str | None = None
 
 
 def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
@@ -200,8 +259,9 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
     if not data_rows:
         return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], [], None, [], "none")
 
-    # 2. column roles. Stub = label columns on the left (incl. code columns such as "01",
+    # 2. column roles. Stub = label columns on the left (incl. row numbers and code columns such as "01",
     # "B+C"), value columns = the numeric block, right stub = 2nd-language labels on the right.
+    numbering = _numbering_columns(dense, filled, row_kind)
     nd = len(data_rows)
     texty_frac = [sum(_is_texty(dense[r][k]) for r in data_rows) / nd for k in range(n_cols)]
     num_frac = [sum(1 for r in data_rows if dense[r][k] is not None and dense[r][k].number is not None) / nd
@@ -210,29 +270,46 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
     first_text = text_cols[0] if text_cols else None
     first_value = None
     for k in range(n_cols):
-        if num_frac[k] >= 0.3 and (first_text is None or k > first_text):
+        if num_frac[k] >= 0.3 and (first_text is None or k > first_text) and k not in numbering:
             # a numeric column directly followed by the label column is a code column
             if k + 1 < n_cols and texty_frac[k + 1] >= 0.5 and num_frac[k + 1] < 0.3:
                 continue
             first_value = k
             break
+    numbered = set().union(*numbering.values())
+    items: set[int] = set()  # the numbered rows of a table that has little but its numbers to go by
     if first_value is None:
-        first_value = min(c.col for r in data_rows for c in _row_numbers(dense[r]))
+        figures = [c.col for r in data_rows for c in _row_numbers(dense[r]) if c.col not in numbering]
+        if not figures:  # a numbered list
+            return Normalised(_guess_title(dense, data_rows[0], max_title_rows) or grid.caption,
+                              _guess_unit(filled, data_rows[0]), [], [], None, [], "none",
+                              sum(len(rows) for rows in numbering.values()))
+        first_value = min(figures)
+        items = numbered
     # several small tables on one page: the first column of figures of each may be a different one
     first_value = next((k for k in range((first_text or 0) + 1, first_value)
-                        if texty_frac[k] == 0 and num_frac[k] < 0.3 and _fills_a_block(dense, data_rows, k)), first_value)
+                        if texty_frac[k] == 0 and num_frac[k] < 0.3 and k not in numbering
+                        and _fills_a_block(dense, data_rows, k)), first_value)
     stub_cols = [k for k in range(first_value) if texty_frac[k] > 0 or num_frac[k] > 0]
-    value_cols = {k for k in range(first_value, n_cols) if num_frac[k] > 0}
+    value_cols = {k for k in range(first_value, n_cols) if num_frac[k] > 0 and k not in numbering}
     last_value = max(value_cols) if value_cols else first_value
     right_stub_cols = [k for k in range(last_value + 1, n_cols) if texty_frac[k] >= 0.25]
 
     # re-classify rows considering numbers in value columns only
     row_kind = [classify(r, value_cols) for r in range(n_rows)]
+    for r in numbered:
+        # "39. | Mona | 123 | 39. | Levon | 124" are no numbers of columns, "2. | incl. property | -" is no heading
+        if row_kind[r] == "header_numeric" or r in items:
+            row_kind[r] = "data"
     data_rows = [r for r, k in enumerate(row_kind) if k == "data"]
     if not data_rows:
         return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], stub_cols, None, [],
                           "none")
     first_data = data_rows[0]
+
+    # tables side by side: row numbers right of the first figures begin the labels of the next one
+    starts = sorted(k for k in numbering if k > first_value)
+    headed_cols = value_cols.union(starts)
 
     # 3. header block: contiguous non-empty rows directly above the first data row
     header_rows: list[int] = []
@@ -252,7 +329,7 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
             r -= 1
             continue
         non_empty = [c for c in dense[r] if c is not None and c.text.strip()]
-        in_values = [c for c in non_empty if any(k in value_cols for k in range(c.col, c.col + c.col_span))]
+        in_values = [c for c in non_empty if any(k in headed_cols for k in range(c.col, c.col + c.col_span))]
         if not in_values:
             # label-only row: a group label right above the data, otherwise end of header -
             # unless its text lies inside header cells merged over the row (a PDF draws the word
@@ -279,47 +356,54 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
     title = _guess_title(dense, top, max_title_rows) or grid.caption
     unit = _guess_unit(filled, top)
 
+    blocks: list[_Block] = []
+    for start, end in zip([0, *starts], [*starts, n_cols], strict=True):
+        if values := {k for k in value_cols if start <= k < end}:
+            blocks.append(_Block(list(range(start, min(values))) if start else stub_cols, values, initial_group))
+
     # 4. observations
     observations: list[dict] = []
-    group_label: str | None = initial_group
-    last_label: str | None = None
     for r in range(first_data, n_rows):
         row = dense[r]
-        stub_text = _join_unique(filled[r][k] for k in stub_cols)
+        first_stub_text = _join_unique(filled[r][k] for k in stub_cols)
         right_text = _join_unique(filled[r][k] for k in right_stub_cols)
-        nums = [c for c in _row_numbers(row) if c.col in value_cols]
-        if not nums:
+        for b in blocks:
+            # a row without a label in the table on the right is named by the label at the left edge
+            stub_text = _join_unique(filled[r][k] for k in b.label_cols) or first_stub_text
+            nums = [c for c in _row_numbers(row) if c.col in b.value_cols]
+            if not nums:
+                if stub_text:
+                    if _INCLUDING_RE.match(stub_text):
+                        b.group = b.last
+                    else:
+                        b.group = stub_text if row_kind[r] == "text" else b.group
+                        b.last = stub_text
+                continue
+            inherited = False
             if stub_text:
-                if _INCLUDING_RE.match(stub_text):
-                    group_label = last_label
-                else:
-                    group_label = stub_text if row_kind[r] == "text" else group_label
-                    last_label = stub_text
-            continue
-        inherited = False
-        if stub_text:
-            last_label = stub_text
-        else:
-            stub_text = last_label or ""
-            inherited = True
-        for c in nums:
-            col_path = [" ".join(filled[h][c.col].split()) for h in header_rows if filled[h][c.col].strip()]
-            col_path = [p for i, p in enumerate(col_path) if i == 0 or p != col_path[i - 1]]
-            observations.append(
-                {
-                    "row": r,
-                    "col": c.col,
-                    "row_label": stub_text,
-                    "row_label_alt": right_text or None,
-                    "row_group": group_label,
-                    "row_label_inherited": inherited,
-                    "col_label": " | ".join(col_path) if col_path else None,
-                    "value": c.number,
-                    "value_text": c.published,
-                }
-            )
+                b.last = stub_text
+            else:
+                stub_text = b.last or ""
+                inherited = True
+            for c in nums:
+                col_path = [" ".join(filled[h][c.col].split()) for h in header_rows if filled[h][c.col].strip()]
+                col_path = [p for i, p in enumerate(col_path) if i == 0 or p != col_path[i - 1]]
+                observations.append(
+                    {
+                        "row": r,
+                        "col": c.col,
+                        "row_label": stub_text,
+                        "row_label_alt": right_text or None,
+                        "row_group": b.group,
+                        "row_label_inherited": inherited,
+                        "col_label": " | ".join(col_path) if col_path else None,
+                        "value": c.number,
+                        "value_text": c.published,
+                    }
+                )
     quality = "good" if header_rows and stub_cols else "partial"
-    return Normalised(title, unit, header_rows, stub_cols, first_data, observations, quality)
+    n_row_numbers = sum(len(rows) for k, rows in numbering.items() if k in starts or items)
+    return Normalised(title, unit, header_rows, stub_cols, first_data, observations, quality, n_row_numbers)
 
 
 _TITLE_RE = re.compile(r"^\s*(\d+(\.\d+)*\.?\s|table\b|таблица\b|աղյուսակ\b)", re.I)

@@ -442,6 +442,39 @@ def _in_order(years: list[float]) -> bool:
 
 # a year with the number of a footnote ("20052") or run together with the next cell ("1999 2000", "6 2007")
 _BROKEN_YEAR_RE = re.compile(r"((?:19|20)\d\d)(?:[1-9]|\s+\S.*)|\d\s+((?:19|20)\d\d)", re.S)
+ROWS_APART = 10_000_000  # the rows of the second of two tables side by side are counted from here
+
+
+def side_by_side(rows: list[dict]) -> int:
+    """Give each of the tables that stand side by side in one grid rows of its own.
+
+    The figures of a row have one label, unless row numbers right of the first figures begin the labels
+    of another table ("1. | Mane | 914 | 1. | Narek | 1200", :mod:`armstat.extract.grid`). Columns that have
+    different labels in one row belong to different tables. The rows of the second table and those after it
+    move to ``ROWS_APART`` and further; ``source_row`` keeps the place of the cell. Returns the number of
+    grids with such tables."""
+    by_row: dict[int, dict[int, dict[int, str]]] = defaultdict(lambda: defaultdict(dict))  # {table: {row: {col: label}}}
+    for o in rows:
+        by_row[o["table_id"]][o["row"]][o["col"]] = o["row_label"] or ""
+    place: dict[int, dict[int, int]] = {}  # {table: {col: which of the tables side by side}}
+    for tid, labels in by_row.items():
+        apart = [row for row in labels.values() if len(set(row.values())) > 1]
+        if not apart:
+            continue
+        n, begin = 0, 0
+        cols = sorted({c for row in labels.values() for c in row})
+        place[tid] = {}
+        for i, c in enumerate(cols):
+            if any(c in row and any(row.get(b, row[c]) != row[c] for b in cols[begin:i]) for row in apart):
+                n, begin = n + 1, i
+            place[tid][c] = n
+    for o in rows:
+        if n := place.get(o["table_id"], {}).get(o["col"], 0):
+            o["source_row"] = o["row"]
+            o["row"] += n * ROWS_APART
+    return len(place)
+
+
 _UNIT_LABEL_RE = re.compile(r"չափի\s*միավոր|единицаизмер|measurementunit", re.I)
 
 
@@ -734,6 +767,8 @@ class BulletinBuilder(SeriesBuilder):
         for i in range(0, len(pubs), self.batch_size):
             batch = [t for p in pubs[i:i + self.batch_size] for t in by_pub[p]]
             rows = self._observations(ctx, batch)
+            if n := side_by_side(rows):
+                self.count("tables_side_by_side", n)
             mixed = {t["table_id"] for t in batch if t["text_script"] == "mixed"}
             for r in rows:
                 for f in ("row_label", "row_group", "col_label"):
@@ -747,6 +782,7 @@ class BulletinBuilder(SeriesBuilder):
             if ru_batch:
                 ru_obs: dict[int, list[dict]] = defaultdict(list)
                 ru_rows = self._in_their_columns(ctx, ru_batch, ctx.staging_observations(ru_batch), count=False)
+                side_by_side(ru_rows)
                 self._column_headers(ru_batch, ru_rows, count=False)
                 for r in ru_rows:
                     ru_obs[r["table_id"]].append(r)
@@ -1133,7 +1169,11 @@ class BulletinBuilder(SeriesBuilder):
         current = table_year
         last_group, in_heading = None, False
         dup: dict[str, int] = defaultdict(int)
+        place = 0
         for r in sorted({o["row"] for o in obs}):
+            if r // ROWS_APART != place:  # the next of the tables side by side, with the same names or others
+                place, current, last_group, in_heading = r // ROWS_APART, table_year, None, False
+                dup.clear()
             label = next((o["row_label"] for o in obs if o["row"] == r), "") or ""
             inh = next((o["row_label_inherited"] for o in obs if o["row"] == r), False)
             # a year heading over a block of rows ("2000 թվական" over its months and quarters)
@@ -1379,7 +1419,8 @@ class BulletinBuilder(SeriesBuilder):
                 self.add_dim_value("reference", r["ref"], name_en=r["ref"], name_hy=r["ref"], name_ru=r["ref"])
             self.count(f"obs_{r['indicator']}")
             yield Obs(r["indicator"], dims, r["kind"], r["start"], r["end"], o["value"], t["pub_id"], t["sha256"],
-                      t["sheet_name"] or str(t["table_no"]), o["row"], o.get("source_col", o["col"]), o["value_text"])
+                      t["sheet_name"] or str(t["table_no"]), o.get("source_row", o["row"]),
+                      o.get("source_col", o["col"]), o["value_text"])
 
     @staticmethod
     def _years_listed_in_top_cell(col_labels: dict[int, str]) -> dict[int, int]:
