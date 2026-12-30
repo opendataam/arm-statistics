@@ -144,5 +144,5 @@ Limitations:
 | `marzes_in_figures` | 71 | 4,963 |
 | `population_census` | 142 | 5,255 |
 | `population` | 179 | 29,397 |
-| `sv` | 108 | 1,106,269 |
+| `sv` | 108 | 1,106,310 |
 
