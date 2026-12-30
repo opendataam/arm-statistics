@@ -4,8 +4,9 @@ from collections import Counter
 from datetime import date
 
 from armstat.series.align import TableCells, align_positions, align_table
-from armstat.series.bulletin import SVBuilder, find_unit, find_units, join_split_words, title_unit
-from armstat.series.matching import Group
+from armstat.series.bulletin import SVBuilder, find_unit, find_units, join_split_words, loose_key, title_unit
+from armstat.series.matching import Group, cluster, make_signature
+from armstat.series.subjects import cut_beginnings, subject_of
 
 REGIONS = [("Ընդամենը", "Всего"), ("ք. Երևան", "г. Ереван"), ("Արագածոտն", "Арагацотн"), ("Շիրակ", "Ширак"),
            ("Սյունիք", "Сюник")]
@@ -663,3 +664,51 @@ def test_a_title_with_several_dates_gives_the_one_of_the_table():
     # issue 286: a letter of "հունիսին" is missing
     assert dates("ՑՈՒՑԱՆԻՇՆԵՐԸ 2005թ. հունվար-հունսին", date(2005, 1, 1), date(2005, 6, 30)) == {
         (date(2005, 1, 1), date(2005, 6, 30))}
+
+
+PART_TIME = "Համատեղությամբ և կապալային կամ քաղաքացիաիրավական պայմանագրով աշխատողների"
+WAGE = "միջին ամսական անվանական աշխատավարձն ըստ տնտեսական գործունեության տեսակների, 2014թ. մարտ"
+
+
+def test_the_beginning_of_a_cut_word_heading_is_in_the_text():
+    text = "\n".join(["1.4.2. Աշխատանքի վարձատրություն", "Ապրիլ\t286\t101.4", f"{PART_TIME} ", "միջին ամսական անվանական "
+                      "աշխատավարձն", " ըստ տնտեսական գործունեության տեսակների, 2014թ. մարտ", "      դրամ", "Ընդամենը\t1",
+                      "ա) պետական", "Ընդամենը\t2", "բ) մասնավոր", "Ընդամենը\t3", "մլն դրամ", "Ընդամենը\t4"])
+    captions = [f"{WAGE} դրամ", "ա) պետական", None, "բ) մասնավոր", "մլն դրամ"]
+    assert cut_beginnings(text, captions) == {0: PART_TIME}
+    # after a row of a table there is nothing to add
+    assert cut_beginnings(f"Ընդամենը\t1\n{WAGE}", [WAGE]) == {}
+
+
+def test_subjects_of_the_wage_tables():
+    assert subject_of("142", f"{PART_TIME} {WAGE}") == "part_time_wage"
+    assert subject_of("142", "1.4.2. Աշխատանքի վարձատրություն և աշխատողների թվաքանակ Միջին ամսական անվանական "
+                             "աշխատավարձն ըստ սեռի") == "wage"
+    assert subject_of("142", "Աշխատողների թվաքանակն ըստ աշխատողների սեռի 2024թ. հունիս") == "employees"
+    assert subject_of("142", "Միջին ամսական անվանական աշխատավարձերի կին / տղամարդ հարաբերակցությունը") == "wage_ratio"
+    # the heading of the section alone, and a table of both
+    assert subject_of("142", "1.4.2. Աշխատանքի վարձատրություն և  աշխատողների թվաքանակ") is None
+    assert subject_of("142", "Կազմակերպությունների թիվը, աշխատողների թվաքանակը և միջին ամսական անվանական "
+                             "աշխատավարձն ըստ կազմակերպության չափի") is None
+    assert subject_of("142", "1. ԻՐԱԿԱՆ ՀԱՏՎԱԾ") is None
+    assert subject_of("121", f"{PART_TIME} {WAGE}") is None
+
+
+def test_tables_with_different_subjects_are_not_put_together():
+    from dataclasses import replace
+
+    def table(i, year, title):
+        sig = make_signature(title, "Ընդամենը | Գյուղատնտեսություն | Կրթություն", "պետական | ոչ պետական", loose_key)
+        return {"table_id": i, "pub_id": year, "published_date": date(year, 3, 1), "section": "142", "table_no": 1,
+                "sig": replace(sig, subject=subject_of("142", title))}
+
+    # an issue each: without the subjects all three are one table
+    titles = [f"{PART_TIME} {WAGE}", "1. ԻՐԱԿԱՆ ՀԱՏՎԱԾ", WAGE.capitalize()]
+    groups = cluster([table(i, 2012 + i, t) for i, t in enumerate(titles)])
+    assert groups[0] is not groups[2]
+    assert {groups[0].subject, groups[2].subject} == {"part_time_wage", "wage"}
+    plain = [table(i, 2012 + i, t) for i, t in enumerate(titles)]
+    for t in plain:
+        t["sig"] = replace(t["sig"], subject=None)
+    groups = cluster(plain)
+    assert groups[0] is groups[2]

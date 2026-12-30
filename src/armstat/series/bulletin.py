@@ -62,6 +62,7 @@ from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
 from .registry import file_section, load_series, sheet_key, table_corrections
+from .subjects import SUBJECTS, cut_beginnings, is_cut, subject_of
 
 log = logging.getLogger(__name__)
 
@@ -578,8 +579,10 @@ class BulletinBuilder(SeriesBuilder):
     def _cluster(self, tables: list[dict]) -> dict[int, Group]:
         """Group "the same table" across issues (see :mod:`armstat.series.matching`)."""
         for t in tables:
-            t["sig"] = make_signature(t["title"] or t["caption"], t["row_labels"], t["header_text"], loose_key,
-                                      t["sheet_name"] if t["source"] == "sheet" else None)
+            heading = t.get("heading") or t["title"] or t["caption"]
+            t["sig"] = replace(make_signature(heading, t["row_labels"], t["header_text"], loose_key,
+                                              t["sheet_name"] if t["source"] == "sheet" else None),
+                               subject=subject_of(t["section"], heading))
         stats: Counter = Counter()
         assigned = match_tables(tables, threshold=self.min_similarity, stitch_threshold=self.stitch_similarity,
                                 stats=stats)
@@ -706,6 +709,7 @@ class BulletinBuilder(SeriesBuilder):
         hy = [t for t in hy if t["section"] not in self.skip_sections and (t["n_numbers"] or 0) > 0]
         hy = self._prepare_tables(ctx, self._one_script_per_issue(hy))
         self._repair_labels(hy)
+        self._complete_headings(ctx, hy)
         if self.territory_headings:
             self._carry_territories(hy)
         log.info("%s: %d Armenian tables, %d Russian tables", self.code, len(hy), len(ru))
@@ -767,6 +771,25 @@ class BulletinBuilder(SeriesBuilder):
                 t[f] = repair_armscii(t[f])
             if t["text_script"] == "mixed":
                 self._split_table_labels(t)
+
+    def _complete_headings(self, ctx: Context, tables: list[dict]) -> None:
+        """``heading`` = the title with its beginning, for Word tables whose title is cut, in the sections
+        where tables are told apart by their subject. The title itself stays as extracted: it gives the
+        periods, the unit and the code of the table."""
+        by_file: dict[str, list[dict]] = defaultdict(list)
+        for t in tables:
+            if t["source"] == "docx" and t["section"] in SUBJECTS:
+                by_file[t["sha256"]].append(t)
+        cut = {sha: ts for sha, ts in by_file.items() if any(is_cut(t["title"] or t["caption"]) for t in ts)}
+        text: dict[str, list[str]] = defaultdict(list)
+        for (sha, _no), page in sorted(ctx.staging_pages([ts[0] for ts in cut.values()]).items()) if cut else ():
+            text[sha].append(repair_armscii(page) or "")
+        for sha, ts in cut.items():
+            ts.sort(key=lambda t: t["table_no"])
+            for i, before in cut_beginnings("\n".join(text[sha]), [t["caption"] for t in ts]).items():
+                if (ts[i]["title"] or ts[i]["caption"]) == ts[i]["caption"]:
+                    ts[i]["heading"] = f"{before} {ts[i]['caption']}"
+                    self.count("headings_completed")
 
     def _prepare_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         """The tables to match across issues; a subclass may split them or give them a heading."""
@@ -969,7 +992,7 @@ class BulletinBuilder(SeriesBuilder):
         table_year = title_ps[-1].year if title_ps else pub_end.year
         # names
         self.add_dim_value("section", t["section"], **self.section_names.get(t["section"], {}))
-        name_hy, name_en = title, t.get("title_en")
+        name_hy, name_en = t.get("heading") or title, t.get("title_en")
         if not name_hy and not self.sections_from_files:
             # a sheet without a title above the table: its name, else the publication title
             name_hy, name_en = self._fallback_table_names(t)

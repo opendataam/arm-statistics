@@ -137,6 +137,43 @@ def test_primary_format_needs_numbers(tmp_path: Path):
     assert rows == [("docx", True, True), ("xlsx", False, False)]
 
 
+def test_a_file_linked_from_two_issues_belongs_to_the_month_in_its_name(tmp_path: Path):
+    """The page of May 2014 links to the archive of June by mistake; a name without a month leaves the
+    file with the earliest issue."""
+    paths = Paths(tmp_path)
+    names = ["sv_06_2014a.xlsx", "sv_05_14a_01.xlsx", "tables.xlsx"]
+    links, downloads = [], []
+    for i, name in enumerate(names, start=1):
+        local, url = paths.raw_files / "file/article" / name, f"https://armstat.am/file/article/{name}"
+        wb = openpyxl.Workbook()
+        wb.active.append([f"Table {i}", 2014])
+        wb.active.append(["Total", 100 + i])
+        local.parent.mkdir(parents=True, exist_ok=True)
+        wb.save(local)
+        links += [{"pub_id": p, "item_no": 1, "link_no": i, "lang": "hy", "url": url} for p in (1560, 1571)]
+        downloads.append({"url": url, "ok": True, "http_status": 200, "size": local.stat().st_size,
+                          "sha256": hashlib.sha256(local.read_bytes()).hexdigest(), "detected_type": "xlsx",
+                          "local_path": str(local.relative_to(tmp_path)), "fetched_at": "2014-08-01T00:00:00+00:00"})
+    _jsonl(paths.catalog / "types.jsonl", [{"type_id": 7, "name_en": "Informational monthly report"}])
+    _jsonl(paths.catalog / "themes.jsonl", [{"theme_code": "gen", "name_en": "General"}])
+    _jsonl(paths.catalog / "publications.jsonl", [
+        {"pub_id": p, "year": 2014, "published_date": d, "type_id": 7,
+         "title_en": f"Socio-Economic Situation of RA, January-{m} 2014 (Armenian, Russian)"}
+        for p, d, m in ((1560, "2014-06-30", "May"), (1571, "2014-07-31", "June"))])
+    _jsonl(paths.catalog / "publication_themes.jsonl", [{"pub_id": p, "theme_code": "gen"} for p in (1560, 1571)])
+    _jsonl(paths.catalog / "items.jsonl", [{"pub_id": p, "item_no": 1, "label_en": ""} for p in (1560, 1571)])
+    _jsonl(paths.catalog / "resources.jsonl", links)
+    _jsonl(paths.catalog / "downloads.jsonl", downloads)
+
+    unpack_all(paths)
+    extract_all(paths, workers=1)
+    build_registry(paths)
+    con = duckdb.connect(str(paths.registry), read_only=True)
+    rows = con.execute("SELECT DISTINCT f.file_name, t.pub_id FROM data_tables t JOIN files f USING (sha256)").fetchall()
+    con.close()
+    assert dict(rows) == {"sv_06_2014a.xlsx": 1571, "sv_05_14a_01.xlsx": 1560, "tables.xlsx": 1560}
+
+
 def test_census_volume_in_registry(tmp_path: Path):
     """A volume of the census section: its own page URLs, no release year, table numbers as sections."""
     paths = Paths(tmp_path)

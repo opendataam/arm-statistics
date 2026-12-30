@@ -3,7 +3,7 @@ from datetime import date
 from armstat.series.cpi import M_BASE, M_DEC, M_MOM, M_YOY, M_YTD, classify_measure
 from armstat.series.labels import find_city, find_month, find_quarter, find_year
 from armstat.series.periods import normalise_title, parse_title_period
-from armstat.series.registry import classify, file_section, sheet_key
+from armstat.series.registry import classify, file_section, issue_periods, publication_series, sheet_key
 
 
 def test_title_periods():
@@ -16,6 +16,16 @@ def test_title_periods():
     assert parse_title_period("National Accounts of Armenia, 1990-1993").label == "1990-1993"
     assert parse_title_period("Small and medium entrepreneurship 2025(2024)").label == "2024"
     assert parse_title_period("Catalogue") is None
+
+
+def test_an_issue_with_a_wrong_period_in_its_title():
+    wrong = issue_periods()[1141]["title_en"]
+    period = lambda pub_id, title: publication_series([{"pub_id": pub_id, "title_en": title}])[0]["period_end"]  # noqa: E731
+    assert period(1141, wrong) == date(2010, 3, 31)
+    # the title was corrected, or it is another issue: the title tells
+    assert period(1141, "Construction in the Republic of Armenia, January-June 2010") == date(2010, 6, 30)
+    assert period(962, wrong) == date(2009, 3, 31)
+    assert all(parse_title_period(c["period"]) for c in issue_periods().values())
 
 
 def test_series_classification():

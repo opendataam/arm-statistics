@@ -19,6 +19,8 @@ Clustering runs in two passes:
 2. **stitching** - clusters of a section that never occur in the same issue are merged when the
    signatures at their edges (oldest and newest members) are similar. This links the same table
    across format changes (PDF -> Word -> Excel) where the first pass breaks.
+
+Tables with a different ``subject`` (see :mod:`armstat.series.subjects`) are never put together.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ class Signature:
     rows: frozenset[str]
     header: frozenset[str]
     sheet: frozenset[str] = frozenset()  # meaningful sheet name ("5.8.1.3", "Փողի բազա"), not "Sheet3"
+    subject: str | None = None  # what the table measures, where tables are easily taken for one another
 
     def tokens(self) -> set[str]:
         return {f"t:{x}" for x in self.title} | {f"r:{x}" for x in self.rows} | {f"h:{x}" for x in self.header}
@@ -52,10 +55,12 @@ class Group:
     members: list[tuple[int, int, date, Signature]] = field(default_factory=list)  # table_id, pub, date, sig
     pubs: set[int] = field(default_factory=set)
     code: str = ""
+    subject: str | None = None
 
     def add(self, table_id: int, pub: int, d: date, sig: Signature) -> None:
         self.members.append((table_id, pub, d, sig))
         self.pubs.add(pub)
+        self.subject = self.subject or (sig.subject if sig else None)
 
     @property
     def latest(self) -> Signature:
@@ -111,6 +116,11 @@ def components(a: Signature, b: Signature, idf: Idf) -> dict[str, float]:
         if x and y:
             out[comp] = weighted_jaccard(x, y, lambda t, c=comp: idf.weight(c, t))
     return out
+
+
+def differ(a: str | None, b: str | None) -> bool:
+    """Two known subjects that are not the same."""
+    return a is not None and b is not None and a != b
 
 
 def similarity(a: Signature, b: Signature, idf: Idf, min_title_without_rows: float = 0.6) -> float:
@@ -196,6 +206,8 @@ def cluster(tables: list[dict], threshold: float = 0.40, stitch_threshold: float
             scored = []
             for t in candidates:
                 for g in recent:
+                    if differ(t["sig"].subject, g.subject):
+                        continue
                     s = similarity(t["sig"], g.latest, idf)
                     if s >= threshold:
                         scored.append((s, t["table_id"], g.uid))
@@ -248,7 +260,7 @@ def _stitch(groups: list[Group], idf: Idf, threshold: float, stats: Counter) -> 
         scored = []
         for a, b in pairs:
             ga, gb = alive[a], alive[b]
-            if ga.pubs & gb.pubs:
+            if ga.pubs & gb.pubs or differ(ga.subject, gb.subject):
                 continue
             s = max(stitch_similarity(x, y, idf) for x in ga.edges() for y in gb.edges())
             if s >= threshold:
@@ -259,7 +271,7 @@ def _stitch(groups: list[Group], idf: Idf, threshold: float, stats: Counter) -> 
         merged = 0
         for _s, a, b in scored:
             ga, gb = alive.get(a), alive.get(b)
-            if ga is None or gb is None or ga is gb or ga.pubs & gb.pubs:
+            if ga is None or gb is None or ga is gb or ga.pubs & gb.pubs or differ(ga.subject, gb.subject):
                 continue
             # the larger group absorbs the smaller one
             keep, drop = (ga, gb) if len(ga.members) >= len(gb.members) else (gb, ga)

@@ -261,11 +261,22 @@ def _load_content(con: duckdb.DuckDBPyConnection, paths: Paths) -> None:
     """)
     if not has["tables"]:
         return
-    # the publication a file belongs to (earliest one when linked from several)
+    # the publication a file belongs to: the earliest one that links to it. A link given by several
+    # publications counts for the one whose last month is in its file name, if any: the page of
+    # January-May 2014 links to the archive of June, "sv_06_2014a.7z"
     con.execute("""
         CREATE TEMP TABLE _file_pub AS
-        SELECT f.sha256, min(r.pub_id) AS pub_id, arg_min(f.file_name, f.file_id) AS file_name
-        FROM files f JOIN resources r ON r.url = f.url
+        WITH links AS (
+            SELECT r.url,
+                   coalesce(min(r.pub_id) FILTER (WHERE regexp_matches(r.file_name,
+                                '(^|[^0-9])0?' || month(p.period_end) || '_(20)?' || strftime(p.period_end, '%y')
+                                || '([^0-9]|$)')),
+                            min(r.pub_id)) AS pub_id
+            FROM resources r LEFT JOIN publications p USING (pub_id)
+            GROUP BY r.url
+        )
+        SELECT f.sha256, min(l.pub_id) AS pub_id, arg_min(f.file_name, f.file_id) AS file_name
+        FROM files f JOIN links l USING (url)
         GROUP BY f.sha256
     """)
     con.execute(f"""
