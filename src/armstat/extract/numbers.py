@@ -1,7 +1,8 @@
 """Parse numbers as they are written in Armstat tables.
 
 Handles thousand separators (spaces, NBSP, thin spaces), decimal commas, minus signs,
-footnote markers (``123.4*``, ``56.7¹``) and the usual "no data" symbols.
+footnote markers (``123.4*``, ``56.7¹``), the mark of a revised value (``793 602◊``) and the usual
+"no data" symbols.
 
 A single comma is a decimal comma, the Armenian and Russian convention. Some publications use
 English thousand separators instead: "3,018,854" can only be that, while "387,501" is decided by
@@ -17,7 +18,19 @@ MISSING_SYMBOLS = {"-", "–", "—", "x", "х", "X", "Х", "...", "…", "..", 
 
 _SPACES_RE = re.compile(r"[\s   ]+")
 _NUMBER_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
-_FOOTNOTE_RE = re.compile(r"[*¹²³⁴⁵⁶⁷⁸⁹⁰)]+$")
+# Marks after a revised value: a lozenge, or what is left of the lozenge, the asterisk and the small
+# digits of the Symbol font (private use characters U+F0xx, control characters U+0080-U+009F)
+REVISION_MARKS = "◊♦∗✴●•\uf02a\uf031-\uf033\uf0b1-\uf0b3\uf0e0\x80-\x9f"
+# characters without a shape of their own around a number (text direction)
+_INVISIBLE_RE = re.compile("[\u200b-\u200f\u202a-\u202e\ufeff]")
+# the marks at the end of a number, apart or together; the number of a footnote may follow a
+# revision mark ("99.5◊1", "98.4 ◊**")
+_FOOTNOTE_RE = re.compile(rf"(?:\s*(?:[{REVISION_MARKS}]\d{{1,2}}|[*¹²³⁴⁵⁶⁷⁸⁹⁰){REVISION_MARKS}]))+$")
+# two numbers in one cell ("2023 2024●", "102 98◊"): spaces stand between groups of three digits only
+_MARKED_LIST_RE = re.compile(rf"\d\s+(?!\d{{3}}(?!\d))\d.*[{REVISION_MARKS}]", re.S)
+_MARKED_YEAR_RE = re.compile(rf"^(?:19|20)\d\d\s*[*]*[{REVISION_MARKS}]")
+# a number written as a figure: with a sign, a thousand separator or decimals ("1 990", "2,005", "2000.0")
+_FIGURE_RE = re.compile(r"^(?:[+-]|\d[\s,]+\d{3}(?!\d)|[\d\s]+[.,]\d)")
 # comma groups of three digits; a leading zero ("0,255") is never a thousand separator
 _GROUPED_RE = re.compile(r"^[+-]?[1-9]\d{0,2}(,\d{3})+$")
 _MULTI_GROUPED_RE = re.compile(r"^[+-]?[1-9]\d{0,2}(,\d{3}){2,}$")
@@ -35,13 +48,14 @@ def _clean(s: str) -> str:
 
 def parse_number(value: object, comma_thousands: bool = False) -> float | None:
     """Read a published number. With ``comma_thousands`` (the table uses English thousand
-    separators) "387,501" is 387501, otherwise 387.501; "3,018,854" is 3018854 either way."""
+    separators) "387,501" is 387501, otherwise 387.501; "3,018,854" is 3018854 either way.
+    A year with a revision mark ("2024◊") is a heading or a label, not a number."""
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
         return float(value)
-    s = str(value).strip()
-    if not s or s in MISSING_SYMBOLS:
+    s = _INVISIBLE_RE.sub("", str(value)).strip()
+    if not s or s in MISSING_SYMBOLS or _MARKED_YEAR_RE.match(s) or _MARKED_LIST_RE.search(s):
         return None
     kind = comma_kind(s)
     s = _clean(s)
@@ -105,5 +119,8 @@ def is_missing_symbol(value: object) -> bool:
     return isinstance(value, str) and value.strip() in MISSING_SYMBOLS
 
 
-def is_year_like(v: float | None) -> bool:
-    return v is not None and float(v).is_integer() and 1900 <= v <= 2100
+def is_year_like(v: float | None, text: str | None = None) -> bool:
+    """A number that may be a year, with a footnote or not ("2002***"). ``text``: the cell it was read
+    from; a year is never written with a thousand separator or decimals ("1 990", "2000.0")."""
+    return (v is not None and float(v).is_integer() and 1900 <= v <= 2100
+            and (text is None or _FIGURE_RE.match(text.strip()) is None))

@@ -20,6 +20,7 @@ from .periods import normalise_title, parse_title_period
 
 SERIES_DIR = REPO_ROOT / "series"
 SERIES_CONFIG = SERIES_DIR / "series.toml"
+CORRECTIONS = SERIES_DIR / "corrections.toml"
 OTHER = "other"
 
 
@@ -36,6 +37,17 @@ def load_series(path: Path = SERIES_CONFIG) -> tuple[dict, ...]:
         s.setdefault("note", None)
         out.append(s)
     return tuple(out)
+
+
+@lru_cache(maxsize=1)
+def _corrections() -> tuple[dict, ...]:
+    with CORRECTIONS.open("rb") as f:
+        return tuple(tomllib.load(f).get("table", ()))
+
+
+def table_corrections(series_code: str) -> list[dict]:
+    """Tables published by mistake and the right ones of the same issue (series/corrections.toml)."""
+    return [c for c in _corrections() if c["series"] == series_code]
 
 
 def classify(title_en: str | None, title_hy: str | None = None) -> str:

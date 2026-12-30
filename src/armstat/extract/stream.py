@@ -37,7 +37,7 @@ import statistics
 from dataclasses import dataclass, field
 from functools import cached_property
 
-from .numbers import MISSING_SYMBOLS, parse_number
+from .numbers import MISSING_SYMBOLS, REVISION_MARKS, parse_number
 
 MIN_DATA_LINES = 3
 MIN_NUMBERS = 8
@@ -45,7 +45,7 @@ MIN_VALUE_COLS = 2
 MAX_TEXT_LINES_BETWEEN = 3  # lines without numbers inside a table
 MAX_HEADER_LINES = 8
 _THOUSANDS_HEAD = re.compile(r"^[-–−]?\d{1,3}$")
-_THOUSANDS_TAIL = re.compile(r"^\d{3}(?:[.,]\d+)?[*)¹²³]*$")
+_THOUSANDS_TAIL = re.compile(rf"^\d{{3}}(?:[.,]\d+)?[*)¹²³{REVISION_MARKS}]*$")
 _CODE_NUM_RE = re.compile(r"^\d{1,4}(?:\.\d{1,2})*\.?$")  # row numbers, codes "01.1"
 _MISSING = MISSING_SYMBOLS - {"*"}
 CHART_MARGIN = 14.0  # axis ticks and category labels beside and below the graphics of a chart

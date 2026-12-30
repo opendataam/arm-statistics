@@ -37,6 +37,84 @@ def test_parse_number():
     assert parse_number(7) == 7.0
 
 
+def test_revised_values_are_numbers():
+    # the lozenge of a revised value, or what the Symbol font leaves of it
+    assert parse_number("793 602◊") == 793602
+    assert parse_number("-0.04 ◊") == -0.04
+    assert parse_number("1,504,962◊") == 1504962
+    assert parse_number("188 521.1\uf0b2") == 188521.1
+    assert parse_number("138919\x97") == 138919
+    # with a footnote before or after it
+    assert parse_number("98.6*◊") == parse_number("98.6 ◊**") == parse_number("98.6◊1") == 98.6
+    # a revised year is a heading, but a year has no thousand separator
+    assert parse_number("2024◊") is None
+    assert parse_number("2022 \uf0b2") is None
+    assert parse_number("1 990◊") == 1990
+    # two numbers in one cell
+    assert parse_number("2010 2011 2012●") is None
+    assert parse_number("99.5◊ 12") is None
+
+
+def test_year_like_numbers():
+    from armstat.extract.numbers import is_year_like
+
+    assert is_year_like(2024.0) and is_year_like(2024.0, "2024")
+    assert not is_year_like(1990.0, "1 990") and not is_year_like(2000.0, "2000.0")
+    assert all(is_year_like(2002.0, t) for t in ("2002***", "2002 *", "2002¹", "200\n2", "20 02"))
+    assert not is_year_like(2012.0, "+2012") and not is_year_like(2005.0, "2,005") and not is_year_like(2030.0, "2 030*")
+    assert not is_year_like(2101.0) and not is_year_like(2024.5)
+
+
+def test_the_last_year_of_a_heading_of_revised_years():
+    # only 2026 has no mark, and the title names a year far from it
+    g = _grid([["ВВП по КДЕС 2010"], [None, "2024◊", None, "2025◊", None, "2026", None],
+               [None, "I", "II", "I", "II", "I◊", "II"], ["ВВП", 2509.1, 2535.2, 2708.1, 2790.2, 2975.6, 3086.4]])
+    for c in g.cells:
+        if c.row == 1:
+            c.col_span = 2
+    obs = {o["col"]: o["col_label"] for o in normalise(g).observations}
+    assert obs == {1: "2024◊ | I", 2: "2024◊ | II", 3: "2025◊ | I", 4: "2025◊ | II", 5: "2026 | I◊", 6: "2026 | II"}
+
+
+def test_a_year_of_the_heading_written_as_a_figure():
+    g = _grid([[None, "2010", "2 011", "2012"], ["Ереван", 5.1, 7.2, 8.3], ["Лори", 1.1, 2.2, 3.3]])
+    assert {o["col"]: o["col_label"] for o in normalise(g).observations} == {1: "2010", 2: "2 011", 3: "2012"}
+    g = _grid([["Женщины", "1 990", "2 011"], ["Мужчины", 5.1, 7.2]])  # both are figures
+    assert len(normalise(g).observations) == 4
+
+
+def test_small_tables_of_one_page_keep_their_first_column_of_figures():
+    # the total stands in another column in each block, so it fills few rows of the page
+    rows = [["", "", "Всего", "Женщины"]] + [[f"на 1 января {y}г.", None, v, w] for y, v, w in
+                                            ((2005, 3215.8, 1660.1), (2006, 3219.2, 1664.9), (2007, 3222.9, 1665.5))]
+    rows += [["Ожидаемая продолжительность жизни"]] + [[f"{y}г.", v, None, w] for y, v, w in
+                                                      ((2004, 73.4, 76.4), (2005, 73.5, 76.5), (2006, 73.3, 76.4))]
+    rows += [["Младенческая смертность"]] + [[f"{y}г.", None, None, v] for y, v in
+                                            zip(range(1998, 2006), (14.7, 15.4, 15.6, 15.4, 14.0, 12.0, 11.6, 12.3),
+                                                strict=True)]
+    obs = {(o["row"], o["col"]): (o["row_label"], o["value"]) for o in normalise(_grid(rows)).observations}
+    assert obs[3, 2] == ("на 1 января 2007г.", 3222.9)
+    assert obs[5, 1] == ("2004г.", 73.4)
+    # small whole numbers beside the labels may be codes: they stay in the label
+    rows = [["", "", "Всего"]] + [[f"Услуги {i}", i if i < 4 else None, 10.5 + i] for i in range(1, 13)]
+    assert {o["col"] for o in normalise(_grid(rows)).observations} == {2}
+
+
+def test_first_row_with_a_number_like_a_year_is_data():
+    # the only number of the row, far from the year named by the heading
+    places = _grid([["Место посещения", "Январь-март 2026г."], ["Тур по Еревану", 2100], ["Гарни-Гегард", 4387],
+                    ["Севан", 2484]])
+    n = normalise(places)
+    assert [(o["row_label"], o["value"]) for o in n.observations][:2] == [("Тур по Еревану", 2100), ("Гарни-Гегард", 4387)]
+    assert {o["col_label"] for o in n.observations} == {"Январь-март 2026г."}
+    # with a thousand separator it is no year at all
+    n = normalise(_grid([["Страна", "Туристы"], ["Ирландия", "1 990"], ["Италия", "22 669"]]))
+    assert [o["value"] for o in n.observations] == [1990, 22669]
+    # a year under a title of the same years stays a heading
+    n = normalise(_grid([["Население, 2024-2025гг."], ["Марз", 2025], ["Ширак", 235537], ["Лори", 222805]]))
+    assert [(o["row_label"], o["col_label"]) for o in n.observations] == [("Ширак", "2025"), ("Лори", "2025")]
+
+
 def test_parse_number_comma_thousands():
     # several comma groups can only be English thousand separators
     assert parse_number("3,018,854") == 3018854

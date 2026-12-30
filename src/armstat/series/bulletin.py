@@ -38,6 +38,7 @@ from datetime import date
 from functools import lru_cache
 from statistics import median
 
+from ..extract.numbers import is_year_like
 from ..extract.textfix import decode_armscii
 from .align import Candidates, TableCells, align_table
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
@@ -58,7 +59,7 @@ from .labels import MONTHS_HY, normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
-from .registry import file_section, load_series, sheet_key
+from .registry import file_section, load_series, sheet_key, table_corrections
 
 log = logging.getLogger(__name__)
 
@@ -417,6 +418,93 @@ def column_numbers(labels: dict[int, str]) -> dict[int, tuple[int, str]] | None:
     return nums
 
 
+def _without_gaps(years: list[float]) -> bool:
+    return len(years) > 1 and 1 <= max(years) - min(years) == len(set(years)) - 1
+
+
+def _in_order(years: list[float]) -> bool:
+    """Years as headings list them: up or down, once or over several groups of columns
+    ("1999 | 2001 | 1999 | 2001")."""
+    steps = [b - a for a, b in zip(years, years[1:], strict=False)]
+    turn = next((i + 1 for i, d in enumerate(steps) if d * steps[0] <= 0), len(years))
+    return turn > 1 and all(y == years[i % turn] for i, y in enumerate(years))
+
+
+# a year with the number of a footnote ("20052") or run together with the next cell ("1999 2000", "6 2007")
+_BROKEN_YEAR_RE = re.compile(r"((?:19|20)\d\d)(?:[1-9]|\s+\S.*)|\d\s+((?:19|20)\d\d)", re.S)
+_UNIT_LABEL_RE = re.compile(r"չափի\s*միավոր|единицаизмер|measurementunit", re.I)
+
+
+def year_cells(obs: list[dict]) -> set[tuple[int, int]]:
+    """(row, col) of the values of a table that are years, not figures: a column of years ("Built in |
+    2004"), the heading repeated between the rows ("| 2024 | 2025") or the names of the lines of a
+    chart after the figures of a row. Other figures that look like a year are values: 2 027
+    unemployed, 2005 injured."""
+    def is_year(o: dict) -> bool:
+        return 1990 <= (o["value"] or 0) <= 2035 and is_year_like(o["value"], o["value_text"])
+
+    def year_of(o: dict) -> float | None:
+        if is_year(o):
+            return o["value"]
+        m = _BROKEN_YEAR_RE.fullmatch((o["value_text"] or "").strip())
+        y = float(m[1] or m[2]) if m else 0
+        return y if 1990 <= y <= 2035 else None
+
+    by_col: dict[int, list[dict]] = defaultdict(list)
+    by_row: dict[int, list[dict]] = defaultdict(list)
+    for o in obs:
+        if o["value"] is not None:
+            by_col[o["col"]].append(o)
+            by_row[o["row"]].append(o)
+    out: set[tuple[int, int]] = set()
+    for cells in by_col.values():
+        cells.sort(key=lambda o: o["row"])
+        found = [o for o in cells if is_year(o)]
+        years = [o["value"] for o in found]
+        named = any(_has_text(o["col_label"]) for o in cells)
+        # prices or people: other figures of the column are of the same size ("2023 | 2084 | 2000 | 1800")
+        if sum(1500 <= o["value"] < 1900 or 2035 < o["value"] <= 2700 for o in cells) >= 2:
+            continue
+        # a short column is one of years when all its cells are, a long one may hold other blocks
+        most = len(years) == len(cells) if len(cells) < 10 else 2 * len(years) >= len(cells)
+        if (most and (len(cells) >= 3 or not named and (len(cells) == 1 or len(set(years)) > 1))
+                or len(years) >= 4 and 2 * len(years) >= len(cells) and _without_gaps(years)
+                or not named and len(years) >= 3 and 3 * len(years) >= len(cells)
+                and (_without_gaps(years) or _in_order(years))):
+            out.update((o["row"], o["col"]) for o in found)
+    second: dict[int, list[tuple[int, int]]] = defaultdict(list)  # "begun in | finished in"
+    for cells in by_row.values():
+        cells.sort(key=lambda o: o["col"])
+        for a, b in zip(cells, cells[1:], strict=False):
+            if (a["row"], a["col"]) in out and b["col"] == a["col"] + 1 and is_year(b) and 0 <= b["value"] - a["value"] <= 10:
+                second[b["col"]].append((b["row"], b["col"]))
+    out.update(c for group in second.values() if len(group) >= 3 for c in group)
+    for cells in by_row.values():
+        found = [o for o in cells if year_of(o) is not None]
+        years = [o["value"] for o in found if is_year(o)]
+        if not years:
+            continue
+        listed = [year_of(o) for o in found]  # with the broken ones
+        label = re.sub(r"[-\s]+", "", cells[0]["row_label"] or "")
+        in_line = any(_without_gaps(y) or _in_order(y) for y in (years, listed))
+        if cells[0]["row_label_inherited"] or not label or _UNIT_LABEL_RE.search(label):  # no label of its own
+            heading = 2 * len(years) > len(cells) or 2 * len(found) > len(cells) and in_line
+            if not heading and cells[0]["col"] == 0 and is_year(cells[0]) and len(cells) > 3:
+                out.add((cells[0]["row"], 0))  # the year is the label
+        else:  # all cells are years, or most of them
+            whole, most = len(found) == len(cells) >= 2, 2 * len(found) >= len(cells)
+            heading = (whole and (len(set(listed)) == 1 or _without_gaps(listed))
+                       or most and len(found) >= 4 and in_line
+                       or most and len(set(years)) == 3 and _without_gaps(years))
+        if heading:
+            out.update((o["row"], o["col"]) for o in found)
+        # "0.3 | 0.4 | 0.5 | | 2024 | 2025": the lines of a chart are named apart from the figures
+        *rest, a, b = cells if len(cells) >= 4 else (None, None)
+        if rest and is_year(a) and is_year(b) and b["value"] - a["value"] == 1 and a["col"] - rest[-1]["col"] > 1:
+            out.update({(a["row"], a["col"]), (b["row"], b["col"])})
+    return out
+
+
 # --------------------------------------------------------------------------- builder
 
 class BulletinBuilder(SeriesBuilder):
@@ -598,7 +686,7 @@ class BulletinBuilder(SeriesBuilder):
     def _collect(self, ctx: Context) -> Iterator[Obs]:
         self._load_section_names(ctx)
         scripts = ", ".join(f"'{s}'" for s in self.scripts)
-        hy = [t for t in ctx.tables(f"t.is_primary AND d.text_script IN ({scripts})")]
+        hy = self._correct_tables(ctx, ctx.tables(f"t.is_primary AND d.text_script IN ({scripts})"))
         ru = [t for t in ctx.tables("t.is_primary AND d.text_script = 'ru'")]
         item_sections = dict(ctx.registry.execute("""
             SELECT f.sha256, any_value(replace(i.section_code, '.', ''))
@@ -681,6 +769,21 @@ class BulletinBuilder(SeriesBuilder):
 
     def _observations(self, ctx: Context, tables: list[dict]) -> list[dict]:
         return ctx.staging_observations(tables)
+
+    def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
+        """Tables without those Armstat published by mistake: each gives its place to the right
+        table of the same issue, named in series/corrections.toml."""
+        for c in table_corrections(self.code):
+            wrong = next((t for t in tables if t["sha256"] == c["file"] and t["table_no"] == c["table"]), None)
+            right = ctx.tables(f"t.sha256 = '{c['use_file']}' AND t.table_no = {int(c['use_table'])}")
+            if wrong is None or not right:  # the file was published anew: the entry is out of date
+                log.warning("%s: correction for issue %s does not apply", self.code, c["pub_id"])
+                self.count("corrections_not_applied")
+                continue
+            right[0]["title"] = f"{right[0]['title'] or ''} {c.get('add_to_title', '')}".strip()
+            tables = [right[0] if t is wrong else t for t in tables]
+            self.count("corrections_applied")
+        return tables
 
     # ------------------------------------------------------------------ scripts
     def _one_script_per_issue(self, tables: list[dict]) -> list[dict]:
@@ -1007,10 +1110,11 @@ class BulletinBuilder(SeriesBuilder):
             cc["yoy_pair"] = None
             if m == "abs" or (m == "abs_yoy" and tgt is None):
                 cc["yoy_pair"] = self._yoy_pair(level, tgt, values, col)
+        years = year_cells(obs)
+        self.count("skipped_years", len(years))
         recs: list[dict] = []
         for o in obs:
-            v = o["value"]
-            if v is None or (float(v).is_integer() and 1990 <= v <= 2035):
+            if o["value"] is None or (o["row"], o["col"]) in years:
                 continue
             label, cps = col_info[o["col"]]
             cc = col_cache[o["col"]]

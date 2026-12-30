@@ -85,6 +85,7 @@ arm-statistics/
 │   └── docs.py             generated documentation
 ├── series/                 specifications of report series (data, not code)
 │   ├── series.toml         list of series and rules assigning publications to them
+│   ├── corrections.toml    tables published by mistake and the right ones of the same issue
 │   └── <code>/             per-series files: crosswalks (*.csv), notes.<lang>.md, README.<lang>.md
 ├── sql/
 │   ├── registry_schema.sql registry tables
