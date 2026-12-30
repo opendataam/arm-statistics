@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import logging
 import statistics
+from dataclasses import replace
 from pathlib import Path
 
+from .glued import PageWords, RuledTable, separate_numbers
 from .grid import Grid, make_cell, normalise
 from .stream import StreamCell, StreamTable, _is_numbering, find_stream_tables
 from .textfix import (
@@ -146,6 +148,18 @@ def _table_to_grid(tab, page_no: int, caption: str | None, legacy: list[tuple] |
                 rs += 1
             grid.cells.append(make_cell(i, k, text, text, row_span=rs, col_span=cs))
     return grid
+
+
+def _separate_numbers(tab, grid: Grid, words: PageWords, legacy: list[tuple]) -> None:
+    """Give the numbers run together in the cells of a ruled table cells of their own
+    (:mod:`armstat.extract.glued`)."""
+    boxes = {(i, k): tuple(b) for i, row in enumerate(tab.rows) for k, b in enumerate(row.cells) if b is not None}
+    before = [replace(c) for c in grid.cells]
+    try:
+        separate_numbers(RuledTable(grid, boxes, *_layout(tab), words, lambda raw, bbox: _decode(raw, bbox, legacy)))
+    except Exception as exc:
+        log.warning("separating numbers failed on p%s: %s", grid.page_no, exc)
+        grid.cells = before
 
 
 def _mend_rows(grid: Grid) -> None:
@@ -303,15 +317,19 @@ def _ruled_header(t: StreamTable, strip: tuple, grid: Grid, layout: tuple) -> No
     t.bbox = (min(t.bbox[0], strip[0]), top, max(t.bbox[2], strip[2]), t.bbox[3])
 
 
-def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid, list]], legacy: list[tuple]) -> list[Grid]:
+def _with_stream_tables(page, page_no: int, ruled: list[tuple[tuple, Grid, list]], legacy: list[tuple],
+                        tabs: list) -> list[Grid]:
     """The ruled tables of a page, plus the tables without ruling lines when no ruled table holds
     data. A ruled table without data inside a stream table (its header strip) is dropped.
     While header strips are read, a ruled grid has a row for every row box of its table; the
-    grids given out have their rows mended (:func:`_mend_rows`)."""
+    grids given out have the numbers of their cells set apart (``tabs`` are their tables) and
+    their rows mended (:func:`_mend_rows`)."""
     out = _ruled_or_stream(page, page_no, ruled, legacy)
-    for _, g, _ in ruled:
-        if any(g is o for o in out):
-            _mend_rows(g)
+    kept = [(g, tab) for (_, g, _), tab in zip(ruled, tabs, strict=True) if any(g is o for o in out)]
+    words = PageWords.of(page) if kept else PageWords([])
+    for g, tab in kept:
+        _separate_numbers(tab, g, words, legacy)
+        _mend_rows(g)
     return out
 
 
@@ -369,11 +387,13 @@ def read_pdf(path: Path, find_tables: bool = True) -> tuple[list[dict], list[Gri
                     log.debug("find_tables failed on %s p%d: %s", path, i + 1, exc)
                     continue
                 ruled: list[tuple[tuple, Grid, list]] = []
+                tabs: list = []
                 for tab in found.tables:
                     grid = _table_to_grid(tab, i + 1, _caption(page, tab.bbox, legacy), legacy)
                     if grid.cells:
                         ruled.append((tuple(tab.bbox), grid, _layout(tab)))
-                grids.extend(_with_stream_tables(page, i + 1, ruled, legacy))
+                        tabs.append(tab)
+                grids.extend(_with_stream_tables(page, i + 1, ruled, legacy, tabs))
         meta = {
             "n_pages": doc.page_count,
             "text_fixes": total_fixes,

@@ -12,6 +12,10 @@ Staging datasets (``data/staging/<name>/part-*.parquet``):
     tables        one row per detected table (sheet, Word table, PDF table)
     cells         non-empty table cells with spans
     observations  numeric cells with row/column labels (heuristic normalisation)
+
+A cell that holds several numbers ("2 45 7", "35\\n33") counts as numeric here, with its digits run
+together, since the heuristics tell data from headings by it; the series databases leave it out
+(:meth:`armstat.series.build.SeriesBuilder.single_numbers`).
 """
 
 from __future__ import annotations
@@ -32,12 +36,12 @@ from tqdm import tqdm
 from ..config import Paths
 from ..filetypes import SPREADSHEETS
 from ..unpack import load_inventory
-from .grid import Grid, apply_comma_thousands, cell_record, normalise
+from .grid import Grid, apply_comma_thousands, cell_record, close_spaced_numbers, normalise
 
 log = logging.getLogger(__name__)
 
 # Extractor version per format family: bump one to re-process only those files.
-EXTRACTOR_VERSIONS = {"pdf": "15", "excel": "7", "word": "6"}
+EXTRACTOR_VERSIONS = {"pdf": "16", "excel": "8", "word": "7"}
 EXTRACTOR_VERSION = ",".join(f"{k}={v}" for k, v in sorted(EXTRACTOR_VERSIONS.items()))
 
 
@@ -90,6 +94,8 @@ def _now() -> str:
 
 def _tables_rows(sha: str, run_id: str, grids: list[Grid], out: dict[str, list[dict]]) -> None:
     for no, g in enumerate(grids, start=1):
+        if g.source == "pdf":
+            close_spaced_numbers(g)
         apply_comma_thousands(g)  # before both the cells and the observations are taken
         try:
             n = normalise(g)

@@ -1,5 +1,7 @@
 """Reading of the tables by economic activity (sbs, sme, labour_market)."""
 
+from datetime import date
+
 import pytest
 
 from armstat.series.activity import (
@@ -19,6 +21,7 @@ from armstat.series.activity import (
     size_class,
     size_defects,
 )
+from armstat.series.build import Obs
 
 SECTION_NAMES = {
     "A": "Agriculture, forestry and fishing", "B": "Mining and quarrying", "C": "Manufacturing",
@@ -231,6 +234,24 @@ def test_size_defects():
             ("total", "sme"): 9.0, ("total", "large"): 1.0}
     assert size_defects(good) == 0
     assert size_defects(good | {("total", "large"): 3.0}) == 2
+
+
+def test_space_out_of_place_is_told_by_the_total():
+    def obs(size, text, value, nace="I", indicator="turnover"):
+        return Obs(indicator, {"nace": nace, "size": size}, "year", date(2020, 1, 1), date(2020, 12, 31), value, 1,
+                   value_text=text)
+    parts = [obs("micro", "25 459.9", 25459.9), obs("small", "36 853.3", 36853.3), obs("medium", "29 428.8", 29428.8),
+             obs("large", "45 940.5", 45940.5)]
+    whole = obs("total", "1 376 82.5", 137682.5)
+    b = SMEBuilder()
+    assert b.single_numbers([whole, *parts]) == [whole, *parts]
+    assert b.stats == {"cells_confirmed_by_the_total": 1}
+    # another total, no total at all, averages, which do not add up: not known to be one number
+    for row in ([obs("total", "1 376 83.9", 137683.9), *parts], [obs("total", "1 376 82.5", 137682.5), *parts[:2]],
+                [obs("total", "76 71", 7671.0, indicator="wage_average"), *parts]):
+        b = SMEBuilder()
+        assert b.single_numbers(row) == row[1:]
+        assert b.stats["cells_with_several_numbers"] == 1
 
 
 def test_dash_is_zero_for_counts_and_nothing_for_averages():

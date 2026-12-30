@@ -16,6 +16,7 @@ import tempfile
 from pathlib import Path
 
 from .grid import Grid, make_cell
+from .numbers import with_superscripts
 from .textfix import fix_text
 
 log = logging.getLogger(__name__)
@@ -111,7 +112,10 @@ def _cell_text(tc_el, doc_part) -> tuple[str, int]:
     fixes = 0
     lines = []
     for p_el in tc_el.iter(f"{_W}p"):
-        t, f = _paragraph_text(Paragraph(p_el, doc_part))
+        p = Paragraph(p_el, doc_part)
+        t, f = _paragraph_text(p)
+        if t.strip() and any(run.font.superscript for run in p.runs):
+            t = with_superscripts((_run_text(run)[0], bool(run.font.superscript)) for run in p.runs)
         lines.append(t)
         fixes += f
     return "\n".join(line for line in lines if line.strip()).strip(), fixes
