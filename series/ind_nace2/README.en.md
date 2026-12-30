@@ -48,12 +48,16 @@ units and shares, and how the same table is matched across issues. Differences f
   same issue, or else of the table before. The livestock output is split into its products (animals
   sold for slaughter, milk, eggs, wool). A table whose heading is lost gets a `table` of its own with
   a note.
+- **Cells of Word tables.** In some Word tables the cells of the rows do not stand under the cells of
+  the header. A row without empty cells and with as many cells as the header has columns shows it: two
+  of its figures stand under one heading, one stands under the heading of the row names, or a cell
+  crosses the border of two headings. The cells of such a row go with the columns in their order, and
+  so do the rows with empty cells that are laid out the same way. Every other row keeps the heading
+  right above each figure. `observations.source_col` is always the place of the cell in the table.
 - **Dates of `fsp`.** Livestock numbers are stocks as of 1 January, so in every issue they have
   `period_type = 'date'` and `period_start = period_end` = 1 January of the year over the column. "I
   եռ.", "I եռ./qrtr" and a word cut by the lines of a header ("I | եռամս- | յակ") are quarters. A
-  year with the number of a footnote ("20261") is read as the year. In a Word table whose rows do
-  not end under the cells of the header, the cells go with the columns in their order; a row with
-  another number of cells keeps the header cell right above it.
+  year with the number of a footnote ("20261") is read as the year.
 - **No Russian names.** These bulletins have no Russian version; `name_ru` is empty except for the
   units and the section.
 
