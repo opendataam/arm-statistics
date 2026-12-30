@@ -22,6 +22,8 @@ the first figures, they begin a second table beside the first, whose figures tak
 
     | 1. | Mane  | 914 | 1. | Narek | 1200 |
     | 2. | Ani   | 733 | 2. | Davit | 1111 |
+
+So are the numbers of observation points, when the header calls the column that ("Դիտակետի համարը").
 """
 
 from __future__ import annotations
@@ -124,7 +126,7 @@ class Normalised:
     first_data_row: int | None
     observations: list[dict]
     quality: str  # 'good' | 'partial' | 'none'
-    n_row_numbers: int = 0  # numbers of the rows that stand where figures would, not at the left edge
+    n_row_numbers: int = 0  # numbers of the rows or points that stand where figures would, not at the left edge
 
 
 def _is_texty(cell: Cell | None) -> bool:
@@ -181,6 +183,36 @@ def _numbering_columns(dense: list[list[Cell | None]], filled: list[list[str]], 
                 or any(all(r in runs[j] and runs[j][r].number == c.number for r, c in run.items()) for j in out)
                 or run[top].number == 1 and not any(_LETTERS_RE.search(filled[r][j]) for r in run for j in range(k))):
             out[k] = set(run)
+    return out
+
+
+# the header of the column with the numbers of observation points or stations, without hyphens and spaces:
+# "Դի-տա-կետի հա- մարը", "Номер наб-людатель-ного пункта"; "դիտակետերի քանակը" is how many of them there are
+_POINT_HEADER_RE = re.compile(r"դիտա(?:կետ|կայան)ի?համար[ը]?|"
+                              r"номер(?:наблюд?ательно(?:го|й)(?:пункта|станции)|(?:пункта|станции)наблюдения)", re.I)
+_POINT_RE = re.compile(r"[1-9]\d{0,3}")
+_NOT_LETTERS_RE = re.compile(r"[\W\d_]+")
+
+
+def _point_columns(dense: list[list[Cell | None]], filled: list[list[str]]) -> dict[int, set[int]]:
+    """{column: its rows} of the columns that hold the numbers of observation points by the header above them.
+
+    They name the place, as the text beside them does ("40 | 10 km to the south of the town"). A column with
+    anything else under such a header (fractions, words) is left as it is."""
+    out: dict[int, set[int]] = {}
+    for k in range(len(dense[0])):
+        cells = [(r, c) for r, row in enumerate(dense) if (c := row[k]) is not None and c.text.strip()]
+        rows = [r for r, c in cells if c.number is not None and any(
+            _is_texty(x) and _LETTERS_RE.search(x.text) for x in dense[r])]  # not a line that numbers the columns
+        if not rows:
+            continue
+        header = next((t for r in range(rows[0] - 1, -1, -1)
+                       if (t := _NOT_LETTERS_RE.sub("", filled[r][k]))), "")
+        if _POINT_HEADER_RE.fullmatch(header) and all(
+                _POINT_RE.fullmatch(c.text) if c.number is not None
+                else not (left := _NOT_LETTERS_RE.sub("", c.text)) or _POINT_HEADER_RE.fullmatch(left)
+                for r, c in cells if r >= rows[0]):
+            out[k] = set(rows)
     return out
 
 
@@ -255,6 +287,10 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
         return "data"
 
     row_kind = [classify(r, None) for r in range(n_rows)]
+    points = _point_columns(dense, filled)
+    at_points = set().union(*points.values())
+    for r in at_points:
+        row_kind[r] = "data"  # "1 | 0.5 km above the village | 2": point 1, class 2
     data_rows = [r for r, k in enumerate(row_kind) if k == "data"]
     if not data_rows:
         return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], [], None, [], "none")
@@ -278,20 +314,26 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
             break
     numbered = set().union(*numbering.values())
     items: set[int] = set()  # the numbered rows of a table that has little but its numbers to go by
-    if first_value is None:
-        figures = [c.col for r in data_rows for c in _row_numbers(dense[r]) if c.col not in numbering]
+    n_points = len(points.get(first_value, ()))
+    if first_value is None or first_value in points:
+        left = -1 if first_value is None else first_value
+        figures = sorted({c.col for r in data_rows for c in _row_numbers(dense[r])
+                          if c.col > left and c.col not in numbering and c.col not in points})
         if not figures:  # a numbered list
             return Normalised(_guess_title(dense, data_rows[0], max_title_rows) or grid.caption,
                               _guess_unit(filled, data_rows[0]), [], [], None, [], "none",
-                              sum(len(rows) for rows in numbering.values()))
-        first_value = min(figures)
-        items = numbered
+                              sum(len(rows) for rows in numbering.values()) + n_points)
+        if first_value is None:
+            first_value, items = figures[0], numbered
+        else:  # behind the place of the point, which is words but for a few rows
+            first_value = next((k for k in figures if not any(
+                _is_texty(x := dense[r][k]) and _LETTERS_RE.search(x.text) for r in data_rows)), figures[0])
     # several small tables on one page: the first column of figures of each may be a different one
     first_value = next((k for k in range((first_text or 0) + 1, first_value)
-                        if texty_frac[k] == 0 and num_frac[k] < 0.3 and k not in numbering
+                        if texty_frac[k] == 0 and num_frac[k] < 0.3 and k not in numbering and k not in points
                         and _fills_a_block(dense, data_rows, k)), first_value)
     stub_cols = [k for k in range(first_value) if texty_frac[k] > 0 or num_frac[k] > 0]
-    value_cols = {k for k in range(first_value, n_cols) if num_frac[k] > 0 and k not in numbering}
+    value_cols = {k for k in range(first_value, n_cols) if num_frac[k] > 0 and k not in numbering and k not in points}
     last_value = max(value_cols) if value_cols else first_value
     right_stub_cols = [k for k in range(last_value + 1, n_cols) if texty_frac[k] >= 0.25]
 
@@ -301,6 +343,8 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
         # "39. | Mona | 123 | 39. | Levon | 124" are no numbers of columns, "2. | incl. property | -" is no heading
         if row_kind[r] == "header_numeric" or r in items:
             row_kind[r] = "data"
+    for r in at_points:
+        row_kind[r] = "data"
     data_rows = [r for r, k in enumerate(row_kind) if k == "data"]
     if not data_rows:
         return Normalised(_guess_title(dense, n_rows), _guess_unit(filled, n_rows), [], stub_cols, None, [],
@@ -402,7 +446,7 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
                     }
                 )
     quality = "good" if header_rows and stub_cols else "partial"
-    n_row_numbers = sum(len(rows) for k, rows in numbering.items() if k in starts or items)
+    n_row_numbers = sum(len(rows) for k, rows in numbering.items() if k in starts or items) + n_points
     return Normalised(title, unit, header_rows, stub_cols, first_data, observations, quality, n_row_numbers)
 
 
