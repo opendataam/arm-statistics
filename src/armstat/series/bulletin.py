@@ -417,12 +417,25 @@ def _in_order(years: list[float]) -> bool:
     return turn > 1 and all(y == years[i % turn] for i, y in enumerate(years))
 
 
+# a year with the number of a footnote ("20052") or run together with the next cell ("1999 2000", "6 2007")
+_BROKEN_YEAR_RE = re.compile(r"((?:19|20)\d\d)(?:[1-9]|\s+\S.*)|\d\s+((?:19|20)\d\d)", re.S)
+_UNIT_LABEL_RE = re.compile(r"չափի\s*միավոր|единицаизмер|measurementunit", re.I)
+
+
 def year_cells(obs: list[dict]) -> set[tuple[int, int]]:
     """(row, col) of the values of a table that are years, not figures: a column of years ("Built in |
-    2004") or the heading repeated between the rows ("| 2024 | 2025"). Other figures that look like a
-    year are values: 2 027 unemployed, 2005 injured."""
+    2004"), the heading repeated between the rows ("| 2024 | 2025") or the names of the lines of a
+    chart after the figures of a row. Other figures that look like a year are values: 2 027
+    unemployed, 2005 injured."""
     def is_year(o: dict) -> bool:
         return 1990 <= (o["value"] or 0) <= 2035 and is_year_like(o["value"], o["value_text"])
+
+    def year_of(o: dict) -> float | None:
+        if is_year(o):
+            return o["value"]
+        m = _BROKEN_YEAR_RE.fullmatch((o["value_text"] or "").strip())
+        y = float(m[1] or m[2]) if m else 0
+        return y if 1990 <= y <= 2035 else None
 
     by_col: dict[int, list[dict]] = defaultdict(list)
     by_row: dict[int, list[dict]] = defaultdict(list)
@@ -436,26 +449,46 @@ def year_cells(obs: list[dict]) -> set[tuple[int, int]]:
         found = [o for o in cells if is_year(o)]
         years = [o["value"] for o in found]
         named = any(_has_text(o["col_label"]) for o in cells)
+        # prices or people: other figures of the column are of the same size ("2023 | 2084 | 2000 | 1800")
+        if sum(1500 <= o["value"] < 1900 or 2035 < o["value"] <= 2700 for o in cells) >= 2:
+            continue
         # a short column is one of years when all its cells are, a long one may hold other blocks
         most = len(years) == len(cells) if len(cells) < 10 else 2 * len(years) >= len(cells)
-        if (most and (len(cells) >= 3 or not named)
+        if (most and (len(cells) >= 3 or not named and (len(cells) == 1 or len(set(years)) > 1))
                 or len(years) >= 4 and 2 * len(years) >= len(cells) and _without_gaps(years)
                 or not named and len(years) >= 3 and 3 * len(years) >= len(cells)
                 and (_without_gaps(years) or _in_order(years))):
             out.update((o["row"], o["col"]) for o in found)
+    second: dict[int, list[tuple[int, int]]] = defaultdict(list)  # "begun in | finished in"
     for cells in by_row.values():
         cells.sort(key=lambda o: o["col"])
-        found = [o for o in cells if is_year(o)]
-        years = [o["value"] for o in found]
-        if cells[0]["row_label_inherited"] or not cells[0]["row_label"]:  # no label of its own
-            heading = 2 * len(years) > len(cells)
-        else:  # all cells are years, or most of them: one may be broken ("2005 2004")
-            whole, most = len(years) == len(cells) >= 2, 2 * len(years) >= len(cells)
-            heading = (whole and (len(set(years)) == 1 or _without_gaps(years))
-                       or most and len(years) >= 4 and (_without_gaps(years) or _in_order(years))
+        for a, b in zip(cells, cells[1:], strict=False):
+            if (a["row"], a["col"]) in out and b["col"] == a["col"] + 1 and is_year(b) and 0 <= b["value"] - a["value"] <= 10:
+                second[b["col"]].append((b["row"], b["col"]))
+    out.update(c for group in second.values() if len(group) >= 3 for c in group)
+    for cells in by_row.values():
+        found = [o for o in cells if year_of(o) is not None]
+        years = [o["value"] for o in found if is_year(o)]
+        if not years:
+            continue
+        listed = [year_of(o) for o in found]  # with the broken ones
+        label = re.sub(r"[-\s]+", "", cells[0]["row_label"] or "")
+        in_line = any(_without_gaps(y) or _in_order(y) for y in (years, listed))
+        if cells[0]["row_label_inherited"] or not label or _UNIT_LABEL_RE.search(label):  # no label of its own
+            heading = 2 * len(years) > len(cells) or 2 * len(found) > len(cells) and in_line
+            if not heading and cells[0]["col"] == 0 and is_year(cells[0]) and len(cells) > 3:
+                out.add((cells[0]["row"], 0))  # the year is the label
+        else:  # all cells are years, or most of them
+            whole, most = len(found) == len(cells) >= 2, 2 * len(found) >= len(cells)
+            heading = (whole and (len(set(listed)) == 1 or _without_gaps(listed))
+                       or most and len(found) >= 4 and in_line
                        or most and len(set(years)) == 3 and _without_gaps(years))
         if heading:
             out.update((o["row"], o["col"]) for o in found)
+        # "0.3 | 0.4 | 0.5 | | 2024 | 2025": the lines of a chart are named apart from the figures
+        *rest, a, b = cells if len(cells) >= 4 else (None, None)
+        if rest and is_year(a) and is_year(b) and b["value"] - a["value"] == 1 and a["col"] - rest[-1]["col"] > 1:
+            out.update({(a["row"], a["col"]), (b["row"], b["col"])})
     return out
 
 

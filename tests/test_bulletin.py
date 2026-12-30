@@ -132,6 +132,61 @@ def test_figures_that_look_like_a_year_are_values():
     assert not years([(2001, 1996), (8, 9), (4, 3)], ["Տավուշ", "Շիրակ", "Լոռի"], ["2024թ.", "2025թ."])
 
 
+def _cells(*rows):
+    """Observations from rows (label, {column: text}); a label None: the row has no label of its own."""
+    out = []
+    for r, (label, cells) in enumerate(rows):
+        for c, text in cells.items():
+            value = float("".join(text.split())) if any(ch.isdigit() for ch in text) else None
+            out.append({"row": r, "col": c, "value": value, "value_text": text, "row_label": label or "",
+                        "row_label_inherited": label is None, "col_label": f"այուն {c}"})
+    return out
+
+
+def test_years_with_footnotes_and_years_run_together_are_headings():
+    from armstat.series.bulletin import year_cells
+
+    # "2005" with footnote 2, two years in one cell
+    figures = ("Լոռի", {1: "104.1", 2: "98.7"})
+    assert year_cells(_cells((None, {1: "2006", 2: "20052"}), figures)) == {(0, 1), (0, 2)}
+    assert year_cells(_cells((None, {1: "1998", 2: "1999 2000"}), figures)) == {(0, 1), (0, 2)}
+    # the row of units is a heading, whatever the order of the years
+    assert year_cells(_cells(("Չա- փի միա- վորը", {10: "2012", 11: "2010"}), ("կգ", {10: "3.1", 11: "4.2"}))) \
+        == {(0, 10), (0, 11)}
+    # a figure of five digits is not a year with a footnote when no year stands beside it
+    assert not year_cells(_cells(("Շիրակ", {1: "20052", 2: "19987"}), figures))
+
+
+def test_years_after_the_figures_of_a_row_name_the_lines_of_a_chart():
+    from armstat.series.bulletin import year_cells
+
+    row = {1: "0.3", 2: "0.4", 3: "0.5", 6: "2024", 7: "2025"}
+    assert year_cells(_cells(("Շիրակ", row), ("Լոռի", {1: "0.1", 2: "0.2", 3: "0.7"}))) == {(0, 6), (0, 7)}
+    # figures of the table itself: no empty column before them
+    row = {1: "0.3", 2: "0.4", 3: "0.5", 4: "2024", 5: "2025"}
+    assert not year_cells(_cells(("Շիրակ", row), ("Լոռի", {1: "0.1", 2: "0.2", 3: "0.7", 4: "812", 5: "911"})))
+
+
+def test_a_second_column_of_years_beside_the_first():
+    from armstat.series.bulletin import year_cells
+
+    films = [(f"Ֆիլմ {i}", {2: "2019", 3: "2020", 4: str(4000 + i)}) for i in range(3)]
+    costs = [(f"Ֆիլմ {i}", {2: "2019", 3: "2000", 4: "2000"}) for i in range(3, 6)]  # 2 000 thousand drams
+    other = [("Շիրակ", {3: "84200", 4: "34200"})]
+    assert year_cells(_cells(*films, *costs, *other)) == {(r, 2) for r in range(6)} | {(r, 3) for r in range(3)}
+
+
+def test_prices_near_two_thousand_are_not_a_column_of_years():
+    from armstat.series.bulletin import year_cells
+
+    beef = ["2023", "2084", "2031", "2200", "2000", "2000", "2100", "2039", "2000", "1800", "2000", "2000"]
+    assert not year_cells(_cells(*((f"Քաղաք {i}", {1: v, 2: "1457"}) for i, v in enumerate(beef))))
+    # years of the last century do not make a column of years one of figures
+    censuses = ["1979", "1989", "2001", "2011", "1989", "1999", "2009", "1989", "1999", "2009", "2004", "2014"]
+    found = year_cells(_cells(*((None, {0: v, 1: "3213"}) for v in censuses)))
+    assert found == {(r, 0) for r, v in enumerate(censuses) if int(v) >= 1990}
+
+
 def test_a_table_published_by_mistake_gives_its_place_to_the_right_one():
     from armstat.series.registry import table_corrections
 
