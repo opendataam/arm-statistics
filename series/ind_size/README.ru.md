@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по размерам (численности работников) (`ind_size`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T09:44:58+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T16:24:34+00:00
 
 Спецификация и примечания: [`series/ind_size/`](.). База: `data/series/ind_size.duckdb`.
 
@@ -49,12 +49,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
   3.9 того же выпуска, а если его нет — предыдущей таблицы. Продукция животноводства делится по видам
   (скот на убой, молоко, яйца, шерсть). Таблица, заголовок которой потерян, получает отдельную
   `table` с примечанием.
-- **Ячейки таблиц Word.** В части таблиц Word ячейки строк не стоят под ячейками шапки. Это видно по
+- **Ячейки таблиц Word и листов Excel.** В части таблиц Word и листов Excel ячейки строк не стоят под ячейками шапки. Это видно по
   строке без пустых ячеек, в которой ячеек столько же, сколько столбцов в шапке: два её числа стоят под
   одним заголовком, одно стоит под заголовком названий строк или ячейка заходит за границу двух
   заголовков. Ячейки такой строки сопоставляются со столбцами по порядку, как и строки с пустыми
   ячейками, у которых та же разметка. Любая другая строка сохраняет заголовок прямо над каждым числом.
-  `observations.source_col` — всегда место ячейки в самой таблице.
+  `observations.source_col` — всегда место ячейки в самой таблице. Лист Excel читается так, только если
+  часть его чисел занимает несколько столбцов, и только до следующей шапки.
 - **Даты в `fsp`.** Поголовье скота дано на 1 января, поэтому во всех выпусках у него `period_type =
   'date'` и `period_start = period_end` = 1 января года над столбцом. «I եռ.», «I եռ./qrtr» и слово,
   разрезанное строками шапки («I | եռամս- | յակ»), — кварталы. Год с номером сноски («20261»)
@@ -79,13 +80,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | annual | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | annual | section, table, item, variable, unit | 146 | 442 | 2022-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | annual | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 37,366 | 193,397 | 2001-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | annual | section, table, item, variable, unit | 37,363 | 193,436 | 2001-01 – 2025-12 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 5,623 |
+| `item` | Строка таблицы | 5,625 |
 | `reference` | Период сравнения | 0 |
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 126 |
@@ -103,16 +104,15 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | collisions_column_position | 1685 |
 | collisions_full_text | 1685 |
 | obs_pct_yoy | 442 |
-| obs_value | 223793 |
+| obs_value | 223833 |
 | ru_table_none | 1786 |
 | skipped_years | 0 |
 | table_clusters | 162 |
 | tables | 1822 |
-| tables_continued_header_by_position | 72 |
-| tables_continued_header_carried | 1581 |
+| tables_continued_header_carried | 1653 |
 | tables_continued_without_header | 1 |
 | tables_mixed_script | 0 |
-| unit_merged_overlap | 34 |
-| unit_merged_scale | 115 |
-| unit_not_merged | 199 |
+| unit_merged_overlap | 31 |
+| unit_merged_scale | 116 |
+| unit_not_merged | 194 |
 

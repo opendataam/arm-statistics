@@ -1,6 +1,6 @@
 # Строительство в Республике Армения (`construction`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T13:03:54+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T17:45:36+00:00
 
 Спецификация и примечания: [`series/construction/`](.). База: `data/series/construction.duckdb`.
 
@@ -49,12 +49,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
   3.9 того же выпуска, а если его нет — предыдущей таблицы. Продукция животноводства делится по видам
   (скот на убой, молоко, яйца, шерсть). Таблица, заголовок которой потерян, получает отдельную
   `table` с примечанием.
-- **Ячейки таблиц Word.** В части таблиц Word ячейки строк не стоят под ячейками шапки. Это видно по
+- **Ячейки таблиц Word и листов Excel.** В части таблиц Word и листов Excel ячейки строк не стоят под ячейками шапки. Это видно по
   строке без пустых ячеек, в которой ячеек столько же, сколько столбцов в шапке: два её числа стоят под
   одним заголовком, одно стоит под заголовком названий строк или ячейка заходит за границу двух
   заголовков. Ячейки такой строки сопоставляются со столбцами по порядку, как и строки с пустыми
   ячейками, у которых та же разметка. Любая другая строка сохраняет заголовок прямо над каждым числом.
-  `observations.source_col` — всегда место ячейки в самой таблице.
+  `observations.source_col` — всегда место ячейки в самой таблице. Лист Excel читается так, только если
+  часть его чисел занимает несколько столбцов, и только до следующей шапки.
 - **Даты в `fsp`.** Поголовье скота дано на 1 января, поэтому во всех выпусках у него `period_type =
   'date'` и `period_start = period_end` = 1 января года над столбцом. «I եռ.», «I եռ./qrtr» и слово,
   разрезанное строками шапки («I | եռամս- | յակ»), — кварталы. Год с номером сноски («20261»)
@@ -76,10 +77,10 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 49 | 49 | 1999-01 – 2018-09 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,948 | 2006-01 – 2025-12 |
+| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,947 | 2006-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 643 | 1,138 | 1990-01 – 2010-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 18,388 | 76,126 | 1990-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 18,370 | 76,105 | 1990-01 – 2025-12 |
 
 ## Измерения
 
@@ -98,6 +99,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
+| cells_with_several_numbers | 28 |
 | clusters_pass1 | 380 |
 | clusters_stitched | 25 |
 | collisions_column_position | 594 |

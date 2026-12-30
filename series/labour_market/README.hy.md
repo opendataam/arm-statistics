@@ -1,6 +1,6 @@
 # Աշխատաշուկան Հայաստանում (`labour_market`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T09:48:07+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T16:22:06+00:00
 
 Մասնագրում և նշումներ՝ [`series/labour_market/`](.)։ Բազա՝ `data/series/labour_market.duckdb`։
 
@@ -78,7 +78,7 @@ Excel ֆայլեր՝ 2024 թվականից (հայերեն և անգլերեն)�
 | `hours_actual` | Փաստացի աշխատած միջին շաբաթական ժամեր | hours | annual | nace, sex, area | 110 | 878 | 2014-01 – 2022-12 |
 | `hours_usual` | Սովորաբար աշխատած միջին շաբաթական ժամեր | hours | annual | nace, sex, area | 110 | 506 | 2014-01 – 2025-12 |
 | `internships` | Ստաժավորում անցած աշխատողներ | persons | annual | nace, sex, sector | 63 | 181 | 2023-01 – 2025-12 |
-| `labour_cost` | Մեկ աշխատողի վրա կատարված միջին ամսական ծախսեր, դրամ | amd | annual | nace, component | 220 | 3,221 | 2010-01 – 2025-12 |
+| `labour_cost` | Մեկ աշխատողի վրա կատարված միջին ամսական ծախսեր, դրամ | amd | annual | nace, component | 220 | 3,220 | 2010-01 – 2025-12 |
 | `tourism_employed` | Զբոսաշրջության ոլորտում զբաղվածներ, հազ. մարդ | th_persons | annual | tourism, region, sex, area | 49 | 139 | 2020-01 – 2025-12 |
 | `tourism_employed_by_trait` | Զբոսաշրջության ոլորտում զբաղվածներն ըստ տարիքի, կրթության և ֆորմալության, հազ. մարդ | th_persons | annual | trait, sex, area | 55 | 55 | 2025-01 – 2025-12 |
 | `tourism_employment_rate` | Զբոսաշրջության ոլորտում զբաղվածներ, % տարածքի բոլոր զբաղվածների նկատմամբ | percent | annual | region | 3 | 18 | 2020-01 – 2025-12 |
@@ -109,6 +109,7 @@ Excel ֆայլեր՝ 2024 թվականից (հայերեն և անգլերեն)�
 |---|---|
 | cells_dash_as_zero | 93 |
 | cells_not_available | 95 |
+| cells_with_several_numbers | 1 |
 | conflicts.hours_actual | 22 |
 | rows_repeated | 3 |
 | tables_other_subject | 14 |

@@ -1,6 +1,6 @@
 # Продовольственная безопасность и бедность (`fsp`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T13:02:28+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T17:44:18+00:00
 
 Спецификация и примечания: [`series/fsp/`](.). База: `data/series/fsp.duckdb`.
 
@@ -49,12 +49,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
   3.9 того же выпуска, а если его нет — предыдущей таблицы. Продукция животноводства делится по видам
   (скот на убой, молоко, яйца, шерсть). Таблица, заголовок которой потерян, получает отдельную
   `table` с примечанием.
-- **Ячейки таблиц Word.** В части таблиц Word ячейки строк не стоят под ячейками шапки. Это видно по
+- **Ячейки таблиц Word и листов Excel.** В части таблиц Word и листов Excel ячейки строк не стоят под ячейками шапки. Это видно по
   строке без пустых ячеек, в которой ячеек столько же, сколько столбцов в шапке: два её числа стоят под
   одним заголовком, одно стоит под заголовком названий строк или ячейка заходит за границу двух
   заголовков. Ячейки такой строки сопоставляются со столбцами по порядку, как и строки с пустыми
   ячейками, у которых та же разметка. Любая другая строка сохраняет заголовок прямо над каждым числом.
-  `observations.source_col` — всегда место ячейки в самой таблице.
+  `observations.source_col` — всегда место ячейки в самой таблице. Лист Excel читается так, только если
+  часть его чисел занимает несколько столбцов, и только до следующей шапки.
 - **Даты в `fsp`.** Поголовье скота дано на 1 января, поэтому во всех выпусках у него `period_type =
   'date'` и `period_start = period_end` = 1 января года над столбцом. «I եռ.», «I եռ./qrtr» и слово,
   разрезанное строками шапки («I | եռամս- | յակ»), — кварталы. Год с номером сноски («20261»)
@@ -74,12 +75,12 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 |---|---|---|---|---|---|---|---|
 | `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 8 | 188 | 1998-01 – 2026-09 |
+| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 8 | 193 | 1998-01 – 2026-09 |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 129 | 331 | 2000-01 – 2022-03 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 14 | 380 | 1996-01 – 2026-09 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 13 | 378 | 1996-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 425 | 1,814 | 2001-01 – 2024-12 |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 26,410 | 285,717 | 1994-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 26,339 | 285,470 | 1994-01 – 2026-09 |
 
 ## Измерения
 
@@ -90,7 +91,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 322 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 1,195 |
+| `variable` | Показатель столбца | 1,191 |
 
 Использовано выпусков: 95 (2002-03-14 – 2026-11-25)
 
@@ -98,6 +99,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
+| cells_with_several_numbers | 251 |
 | clusters_pass1 | 315 |
 | clusters_stitched | 29 |
 | collisions_column_position | 2911 |
@@ -109,11 +111,11 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | grids_under_two_headings | 25 |
 | headings_from_page_text | 363 |
 | labels_by_order | 34997 |
-| obs_pct_dec | 688 |
+| obs_pct_dec | 694 |
 | obs_pct_ref | 331 |
 | obs_pct_yoy | 1336 |
 | obs_share | 6894 |
-| obs_value | 665575 |
+| obs_value | 665599 |
 | ru_table_none | 7988 |
 | share_from_structure | 5828 |
 | skipped_after_issue_period | 46 |
@@ -133,7 +135,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | territory_links | 52 |
 | topic_clusters | 38 |
 | topic_tables | 2025 |
-| unit_merged_overlap | 431 |
+| unit_merged_overlap | 432 |
 | unit_merged_scale | 178 |
-| unit_not_merged | 156 |
+| unit_not_merged | 155 |
 
