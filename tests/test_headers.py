@@ -1,4 +1,4 @@
-"""Years and quarters over the columns of ``fsp`` and the dates they give (:mod:`armstat.series.headers`)."""
+"""Headers of the columns of the bulletins read again and the dates they give (:mod:`armstat.series.headers`)."""
 
 from datetime import date
 
@@ -7,7 +7,7 @@ import pytest
 from armstat.extract.grid import normalise
 from armstat.series.bulletin import FspBuilder, SVBuilder
 from armstat.series.crops import FspHeadings
-from armstat.series.headers import labels_in_order, noted_years, quarters_in_full, to_grid
+from armstat.series.headers import columns_in_order, labels_in_order, noted_years, quarters_in_full, to_grid
 from armstat.series.matching import Group
 
 COWS = "Կովերի գլխաքանակը հունվարի 1-ի դրությամբ, ըստ մարզերի"
@@ -126,16 +126,143 @@ def test_cells_of_a_word_table_go_with_the_columns_in_their_order():
     obs = FspBuilder()._observations(ctx, [t])
     assert len(obs) == 21
     assert [o["col_label"] for o in sorted(obs, key=lambda o: (o["row"], o["col"]))] == YEARS * 3
-    # another bulletin keeps the labels of the extraction
-    assert {o["value"]: o["col_label"] for o in SVBuilder()._observations(ctx, [t])} == as_extracted
+    # the other bulletins read the columns alike, but not the quarters
+    obs = SVBuilder()._observations(ctx, [t])
+    assert {o["col_label"] for o in obs if o["value"] in (15.2, 25.3, 17.4)} == {"2016 | I եռ./qrtr"}
+
+
+def _moved(rows, header_rows=None):
+    """{(row, column of the cell): first column of its header} of a table."""
+    grid = to_grid("docx", _cells(rows))
+    n = normalise(grid)
+    if header_rows is not None:
+        assert n.header_rows == header_rows
+    figures: dict[int, list[int]] = {}
+    for o in n.observations:
+        figures.setdefault(o["row"], []).append(o["col"])
+    return columns_in_order(grid, n.header_rows, figures)
+
+
+# trade by country, issue 1373: the first cell with figures begins under the header of the names
+TRADE = {0: [(0, 2, 3, ""), (2, 4, 1, "Արտահանում"), (6, 7, 1, "Ներմուծում")],
+         1: [(2, 2, 2, "2011թ. հունվար- հուլիս"), (4, 2, 2, "2012թ. հունվար- հուլիս"), (6, 4, 1, "ըստ առևտուր անող երկրի"),
+             (10, 3, 1, "ըստ ապրանքի ծագման երկրի")],
+         2: [(6, 2, 1, "2011թ. հունվար- հուլիս"), (8, 2, 1, "2012թ. հունվար- հուլիս"), (10, 2, 1, "2011թ. հունվար- հուլիս"),
+             (12, 1, 1, "2012թ. հունվար- հուլիս")],
+         3: [(0, 1, 1, "Ռուսաստան"), (1, 2, 1, 13.2), (3, 2, 1, 17.2), (5, 2, 1, 19.6), (7, 2, 1, 21.9), (9, 2, 1, 25.9), (11, 2, 1, 29.2)],
+         4: [(0, 1, 1, "այդ թվում`")],
+         5: [(0, 1, 1, "Ուկրաինա"), (1, 2, 1, 0.5), (3, 2, 1, 1.1), (5, 2, 1, 4.3), (7, 2, 1, 3.9), (9, 2, 1, 5.2), (11, 2, 1, 4.4)],
+         6: [(0, 1, 1, "Ուզբեկստան"), (5, 2, 1, 0.1), (7, 2, 1, 0.2), (9, 2, 1, 0.3), (11, 2, 1, 0.4)],  # nothing exported
+         7: [(0, 1, 1, "Թուրքմենստան"), (1, 2, 1, "-"), (3, 2, 1, 0.7), (5, 2, 1, "-"), (7, 2, 1, "-"), (9, 2, 1, "-"), (11, 2, 1, "-")]}
+
+
+def test_the_first_figures_under_the_header_of_the_names():
+    ctx = _Context(_cells(TRADE))
+    t = _table(title="ՀՀ արտաքին առևտրի կառուցվածքը %", period_type="ytd", period_start=date(2012, 1, 1), period_end=date(2012, 7, 31))
+    before = {o["value"]: o["col_label"] for o in ctx.staging_observations([t])}
+    assert before[13.2] is None and before[17.2].endswith("2011թ. հունվար- հուլիս")
+    b = SVBuilder()
+    b.section_names = {}
+    obs = b._observations(ctx, [t])
+    assert len(obs) == len(before) == 17 and b.stats["labels_by_order"] == 17 and b.stats["tables_with_shifted_cells"] == 1
+    out = {o.value: o for o in b._table(t, Group(uid=1, section="-", code="-.t"), obs, None, None)}
+    assert {v: o.period_start.year for v, o in out.items()} == {
+        13.2: 2011, 17.2: 2012, 19.6: 2011, 21.9: 2012, 25.9: 2011, 29.2: 2012, 0.5: 2011, 1.1: 2012, 4.3: 2011, 3.9: 2012,
+        5.2: 2011, 4.4: 2012, 0.1: 2011, 0.2: 2012, 0.3: 2011, 0.4: 2012, 0.7: 2012}
+    assert len({out[v].dims["variable"] for v in (13.2, 17.2, 0.7)}) == 1  # exports
+    assert len({out[v].dims["variable"] for v in (13.2, 19.6, 25.9)}) == 3
+    # the place of the cell in the document stays what it was
+    assert [out[v].source_col for v in (13.2, 17.2, 0.1, 0.7)] == [1, 3, 5, 3]
+
+
+def test_rows_with_empty_cells_and_dashes_go_like_the_full_ones():
+    moved = _moved(TRADE, [0, 1, 2])
+    assert {c: x for (r, c), x in moved.items() if r == 6} == {5: 6, 7: 8, 9: 10, 11: 12}
+    assert moved[7, 3] == 4
+    # without a full row nothing tells how they lie; one with dashes does
+    assert _moved({r: row for r, row in TRADE.items() if r not in (3, 5, 7)}) == {}
+    assert _moved({r: row for r, row in TRADE.items() if r not in (3, 5)}) == {c: x for c, x in moved.items() if c[0] > 5}
+
+
+# census, issue 1462: from a row on the names take one column of the grid instead of two
+CENSUS = {0: [(0, 2, 2, "Բնակավայրեր"), (2, 3, 1, "Առկա բնակչություն"), (5, 3, 1, "Մշտական բնակչություն")],
+          1: [(c, 1, 1, x) for c, x in enumerate(("ընդամենը", "տղամարդ", "կին") * 2, 2)],
+          2: [(0, 2, 1, "Երևան"), *((c, 1, 1, v) for c, v in enumerate((1054698, 485298, 569400, 1060138, 490362, 569776), 2))],
+          3: [(0, 2, 1, "Ավան"), *((c, 1, 1, v) for c, v in enumerate((53507, 24802, 28705, 53231, 24756, 28475), 2))],
+          4: [(0, 1, 1, "գ. Վարդանաշեն"), *((c, 1, 1, v) for c, v in enumerate((805, 429, 376, 824, 440, 384), 1))],
+          5: [(0, 1, 1, "գ. Տանձուտ"), *((c, 1, 1, v) for c, v in enumerate((1709, 843, 866, 1735, 859, 876), 1))],
+          6: [(0, 1, 1, "գ. Բովաձոր"), (1, 1, 1, 188), (2, 1, 1, 91), (4, 1, 1, 231), (6, 1, 1, 113)]}
+
+
+def test_a_shift_that_begins_in_the_middle_of_a_table():
+    """A column has one label in the whole table, so the figures move to the column of their header."""
+    t = _table(title="Առկա և մշտական բնակչության թվաքանակը, 2011թ.", **YEAR)
+    b = SVBuilder()
+    b.section_names = {}
+    obs = b._observations(_Context(_cells(CENSUS)), [t])
+    out = {o.value: o for o in b._table(t, Group(uid=1, section="-", code="-.t"), obs, None, None)}
+    assert len(out) == 28
+    of = lambda *values: {out[v].dims["variable"] for v in values}  # noqa: E731
+    assert len(of(1054698, 53507, 805, 1709, 188)) == 1
+    assert len(of(485298, 24802, 429, 843, 91)) == 1
+    assert len(of(569776, 28475, 384, 876, 113)) == 1
+    assert len(of(805, 429, 376, 824, 440, 384)) == 6
+    assert [(out[v].source_row, out[v].source_col) for v in (53507, 805, 113)] == [(3, 2), (4, 1), (6, 6)]
+
+
+def test_the_nearest_full_row_tells_where_a_row_could_go_both_ways():
+    rows = {**CENSUS, 7: [(0, 2, 1, "Մարզեր"), *((c, 1, 1, v) for c, v in enumerate((7, 3, 4, 8, 4, 4), 2))],
+            8: [(0, 2, 1, "Լոռի"), (4, 1, 1, 5), (6, 1, 1, 6)]}
+    moved = _moved(rows)
+    assert {r for r, _ in moved} == {4, 5, 6}
+
+
+def test_a_cell_across_the_edge_of_a_column():
+    """Post, issue 1234: the units go under the header of the names, no figures under one header."""
+    post = {0: [(2, 2, 1, "Չափի միավոր"), (4, 2, 1, "2011թ. հունվար-մարտ"), (6, 1, 1, "2011թ. հունվար-մարտը 2010թ. հունվար-մարտի նկատմամբ, %")],
+            **{r: [(0, 1, 1, x), (1, 2, 1, "հազ. հատ"), (3, 2, 1, v), (5, 2, 1, p)] for r, (x, v, p) in enumerate(
+                (("Նամակներ", 837.9, 114.1), ("միջազգային", 46.6, 99.6), ("Ծանրոցներ", 1.7, 94.4)), 1)}}
+    assert _moved(post, [0]) == {(r, c): x for r in (1, 2, 3) for c, x in ((3, 4), (5, 6))}
+
+
+def test_what_is_no_shift():
+    # an empty cell is not in the grid: with the name in the second column the row has as many
+    # cells after the first column as the header (issue 1234, table 14)
+    staff = {0: [(0, 2, 2, ""), (2, 3, 1, "Աշխատակազմը"), (5, 2, 1, "գիտական աստիճան")],
+             1: [(2, 1, 1, "ընդամենը"), (3, 1, 1, "միջին"), (4, 1, 1, "բարձրագույն"), (5, 1, 1, "դոկտորի"), (6, 1, 1, "թեկնածուի")],
+             2: [(0, 1, 2, "Հիմնական"), (1, 1, 1, "ընդամենը"), *((c, 1, 1, v) for c, v in enumerate((2868, 216, 2607, 2, 43), 2))],
+             3: [(1, 1, 1, "կանայք"), (2, 1, 1, 134), (3, 1, 1, 17), (4, 1, 1, 115), (6, 1, 1, "-")]}
+    assert _moved(staff, [0, 1]) == {}
+    # figures under the first header, as there are no names of rows (issue 1451, table 12)
+    assert _moved({0: [(0, 1, 1, "2013թ. մայիս, մլն. դրամ"), (1, 1, 1, "%"), (2, 1, 1, "2013թ. հունվար-մայիս")],
+                   1: [(0, 1, 1, 284.4), (1, 1, 1, 151.3), (2, 1, 1, 1233.5)]}) == {}
+    # two columns of figures under one header: there are more cells than headers (issue 1987, table 4)
+    assert _moved({0: [(0, 1, 1, "Գետավազան"), (1, 1, 1, "Դիտակետ"), (2, 2, 1, "Քիմիական կարգավիճակի դասը")],
+                   **{r: [(0, 1, 1, "Հրազդան"), (1, 1, 1, "Գեղանիստ"), (2, 1, 1, 3), (3, 1, 1, 5)] for r in (1, 2, 3)}}) == {}
+    # rows of two headers under each other: the lower half has columns of its own (issue 1527, table 29)
+    halves = {0: [(0, 1, 1, "Տարի"), (1, 2, 1, "Ք. Երևան"), (3, 2, 1, "Մարզեր")], 1: [(0, 1, 1, "շենքեր"), (1, 2, 1, 103.0), (3, 2, 1, 102.6)],
+              2: [(0, 1, 1, "տներ"), (1, 1, 1, 101.5), (2, 1, 1, 101.3), (3, 1, 1, 101.4), (4, 1, 1, 101.1)]}
+    assert _moved(halves) == {}
 
 
 def test_the_order_of_the_cells_says_nothing_when_their_number_differs():
-    cells = _cells({**MILK, 3: MILK[3][:-2]})
-    labels = labels_in_order(to_grid("docx", cells), [0, 1], {2, 3, 4})
-    assert {r for r, _ in labels} == {2, 4}
-    assert labels[2, 16] == "2016 | I եռ./qrtr"
-    assert labels_in_order(to_grid("docx", cells), [], {2, 3, 4}) == {}
+    rows = {**MILK, 3: [(0, 1, 1, "Շիրակ"), (1, 8, 1, 98.8), (9, 2, 1, 107.6), (11, 2, 1, 110.5), (13, 3, 1, 112.2), (16, 3, 1, 25.3), (19, 3, 1, 41.8)]}
+    moved = _moved(rows)
+    assert {r for r, _ in moved} == {2, 4} and moved[2, 16] == 18 and moved[2, 19] == 21
+    grid = to_grid("docx", _cells(rows))
+    assert labels_in_order(grid, [0, 1], {2: [1, 5, 9, 11, 13, 16, 19]})[2, 16] == (18, "2016 | I եռ./qrtr")
+    assert labels_in_order(grid, [], {2: [1, 5]}) == {}
+
+
+def test_a_russian_table_has_the_same_columns():
+    """The names of the columns are taken from it by equal columns of figures."""
+    rows = {r: [(c, cs, rs, {"Արտահանում": "Экспорт", "Ներմուծում": "Импорт"}.get(v, v)) for c, cs, rs, v in row] for r, row in TRADE.items()}
+    t = _table(title="Структура внешней торговли")
+    ctx = _Context(_cells(rows))
+    b = SVBuilder()
+    obs = b._in_their_columns(ctx, [t], ctx.staging_observations([t]), count=False)
+    assert {o["col_label"].split(" | ")[0] for o in obs if o["value"] in (13.2, 17.2, 0.7)} == {"Экспорт"}
+    assert {o["col"] for o in obs} == {2, 4, 6, 8, 10, 12} and "labels_by_order" not in b.stats
 
 
 # ------------------------------------------------------------------ years with footnotes

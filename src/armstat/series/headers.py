@@ -1,17 +1,19 @@
-"""Column headers of a grid read again where the figures stand under a wrong year.
+"""Column headers of a grid read again where the figures stand under a wrong one.
 
-The extracted observations take the label of a column from the header cells right above it. In
-``fsp`` that often gives a wrong period:
+The extracted observations take the label of a column from the header cells right above it. That
+may be the header of another column or none, and the figure gets a wrong name and period:
 
-* a Word table goes on on the next page with a copy of its header, and the cells of the header and
-  those of the rows below end at slightly different places: "2015" lies over the figures of 2015 and
-  a part of those of the first quarter of 2016. The first cell after the label of a row is still
-  that of the first column, so the cells of a full row go with the columns in their order;
+* the cells of the header of a Word table and those of the rows below end at slightly different
+  places: "2015" lies over the figures of 2015 and a part of those of the first quarter of 2016, or the
+  first figure of a row under the header of the row labels. The first cell after the label of a
+  row is still that of the first column, so the cells go with the columns in their order;
 * one of the years has the number of a footnote, "2023 | 2024 | 2025 | 2026¹" with "20261" in the
   cell: the row is then no row of years but one of figures, and no column has a year;
 * the quarters are abbreviated, "2016 | I եռ." or "I եռ./qrtr", or cut into pieces, which is no period for
   :mod:`armstat.series.phrases`: the quarter would stay in the name of the variable, and the
   figures would get the period of "2016".
+
+The first is read right in every bulletin, the other two in ``fsp``.
 """
 
 from __future__ import annotations
@@ -88,25 +90,97 @@ def _label(filled: list[list[str]], header_rows: list[int], col: int) -> str | N
     return " | ".join(p for i, p in enumerate(path) if i == 0 or p != path[i - 1]) or None
 
 
-def labels_in_order(grid: Grid, header_rows: list[int], rows: set[int]) -> dict[tuple[int, int], str | None]:
-    """{(row, column): label} of the cells of ``rows`` that do not lie under the header cell of their
-    column. Only rows with as many cells as the header has columns tell it; the first cell of each
-    is the row label."""
-    if not header_rows:
-        return {}
-    header = [c for c in grid.cells if c.row in header_rows]
-    columns = sorted((c.col, c.col + c.col_span) for c in header if c.col > 0 and not any(
-        d.row >= c.row + c.row_span and c.col <= d.col < c.col + c.col_span for d in header))
-    by_row: dict[int, list[Cell]] = {}
-    for c in grid.cells:
-        if c.row in rows and c.col > 0:
-            by_row.setdefault(c.row, []).append(c)
-    filled = grid.filled()
-    out: dict[tuple[int, int], str | None] = {}
-    for row, cells in by_row.items():
-        if len(cells) != len(columns):
-            continue
-        for c, (first, end) in zip(sorted(cells, key=lambda c: c.col), columns, strict=True):
-            if not first <= c.col < end:
-                out[(row, c.col)] = _label(filled, header_rows, first)
+def _in_a_row(cells: set[tuple[int, int]]) -> list[tuple[int, int, bool]] | None:
+    """The places of a row from left to right, (first column, end, whether a cell is there): Word cells
+    adjoin each other, so what lies between two of them is a cell without text. ``None``: they overlap."""
+    out: list[tuple[int, int, bool]] = []
+    end = 0
+    for first, last in sorted(cells):
+        if first < end:
+            return None
+        if first > end:
+            out.append((end, first, False))
+        out.append((first, last, True))
+        end = last
     return out
+
+
+def header_columns(grid: Grid, header_rows: list[int]) -> list[tuple[int, int, bool]] | None:
+    """The columns the header names, the one of the row labels first; a cell over several of them
+    ("Import", the name of a marz across the table) is no column. ``None``: its rows do not agree."""
+    cells = {(c.col, c.col + c.col_span) for c in grid.cells if any(c.row <= r < c.row + c.row_span for r in header_rows)}
+    firsts = {first for first, _ in cells}
+    cells = {(a, b) for a, b in cells if not any(a < x < b for x in firsts)}
+    cells = {(a, b) for a, b in cells if not any((x, y) != (a, b) and a <= x and y <= b for x, y in cells)}
+    columns = _in_a_row(cells)
+    if columns and columns[-1][1] < grid.n_cols:
+        columns.append((columns[-1][1], grid.n_cols, False))
+    return columns
+
+
+def _within(cells: set[tuple[int, int]], columns: list[tuple[int, int, bool]]) -> bool:
+    """Whether every cell lies in one column or over whole columns."""
+    return not any(max(a, first) < min(b, end) and not (first <= a and b <= end) and not (a <= first and end <= b)
+                   for a, b in cells for first, end, _ in columns)
+
+
+def columns_in_order(grid: Grid, header_rows: list[int], figures: dict[int, list[int]]) -> dict[tuple[int, int], int]:
+    """{(row, column of the cell): first column of its header} of the figures of the rows whose cells
+    do not lie under the headers of their columns. ``figures``: the columns with figures of every row.
+
+    A row without empty cells and with as many cells as the header has columns is shifted when two
+    of its figures lie under one header, one lies under that of the row labels or a cell lies across
+    the edge of a column; its cells go with the columns in their order. A row with empty cells shows
+    nothing itself: it goes like a shifted one when all its cells are laid out the same way. Where
+    a row that lies right has these cells too, the nearest of them tells."""
+    columns = header_columns(grid, header_rows) if header_rows else None
+    if not columns or len(columns) < 2:
+        return {}
+    under = {x: i for i, (first, end, _) in enumerate(columns) for x in range(first, end)}
+    rows: dict[int, set[tuple[int, int]]] = {row: set() for row in figures}
+    for c in grid.cells:
+        for row in range(c.row, c.row + c.row_span):
+            if row in rows:
+                rows[row].add((c.col, c.col + c.col_span))
+
+    layouts: dict[frozenset, dict[tuple[int, int], int]] = {}  # the cells of a full row: {cell: its column}
+    rows_of: dict[frozenset, list[int]] = {}
+    shifted: set[frozenset] = set()
+    for row, cells in rows.items():
+        places = _in_a_row(cells)
+        if places is None or not all(filled for *_, filled in places):
+            continue
+        key = frozenset(cells)
+        lies = [under[c] for c in figures[row]]
+        right = len(set(lies)) == len(lies) and 0 not in lies
+        if len(places) == len(columns) and 0 not in figures[row] and not (right and _within(cells, columns)):
+            shifted.add(key)
+            layouts[key] = {(a, b): i for i, (a, b, _) in enumerate(places)}
+        elif right:
+            layouts.setdefault(key, {cell: under[cell[0]] for cell in cells})
+        else:
+            continue
+        rows_of.setdefault(key, []).append(row)
+    if not shifted:
+        return {}
+
+    out: dict[tuple[int, int], int] = {}
+    for row, cells in rows.items():
+        key = frozenset(cells)
+        if key not in layouts:
+            own = [c for c in cells if c[0] >= min(figures[row])]
+            fits = [k for k in rows_of if all(c in layouts[k] for c in own)]
+            if not any(k in shifted for k in fits):
+                continue
+            key = min(fits, key=lambda k: min((abs(r - row), r) for r in rows_of[k]))
+        if key in shifted:
+            out.update({(row, a): columns[layouts[key][a, b]][0] for a, b in cells if a in figures[row]})
+    return out
+
+
+def labels_in_order(grid: Grid, header_rows: list[int], figures: dict[int, list[int]]) -> dict[tuple[int, int], tuple[int, str | None]]:
+    """{(row, column of the cell): (first column of its header, label)} of the figures of
+    :func:`columns_in_order`."""
+    moved = columns_in_order(grid, header_rows, figures)
+    filled = grid.filled() if moved else []
+    return {cell: (col, _label(filled, header_rows, col)) for cell, col in moved.items()}
