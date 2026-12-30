@@ -39,6 +39,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import date
 
+from ..extract.numbers import holds_several_numbers
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
 
 log = logging.getLogger(__name__)
@@ -856,6 +857,26 @@ class SMEBuilder(ActivityBuilder):
 
     def collect(self, ctx: Context) -> Iterator[Obs]:
         yield from self.choose(self.rank_by_sums(self.candidates(self.load(ctx))))
+
+    def single_numbers(self, obs: Iterable[Obs]) -> list[Obs]:
+        """A cell whose digits stand in wrong groups ("1 376 82.5") keeps its value when the size
+        classes of its row add up with it: then it is one number with a space out of place."""
+        obs = list(obs)
+        rows: dict[tuple, dict[str, Obs]] = defaultdict(dict)
+        for o in obs:
+            rows[o.indicator, o.dims["nace"], o.period_end][o.dims["size"]] = o
+        whole: set[int] = set()
+        for (indicator, _nace, _end), by_size in rows.items():
+            odd = [size for size, o in by_size.items() if holds_several_numbers(o.value_text)]
+            if len(odd) != 1 or indicator in self.averages:
+                continue
+            values = {("", size): o.value for size, o in by_size.items()}
+            told = any(odd[0] in (total, *parts) and {total, *parts} <= set(by_size) for total, parts in _SIZE_SUMS)
+            if told and not size_defects(values, indicator == "employees"):
+                whole.add(id(by_size[odd[0]]))
+        self.count("cells_confirmed_by_the_total", len(whole))
+        kept = {id(o) for o in super().single_numbers(o for o in obs if id(o) not in whole)} | whole
+        return [o for o in obs if id(o) in kept]
 
     def rank_by_sums(self, candidates: Iterable[Candidate | None]) -> list[Candidate]:
         """Editions of one table differ by misprints and shifted columns, and the one whose totals add

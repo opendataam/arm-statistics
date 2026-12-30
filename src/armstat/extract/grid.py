@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .numbers import comma_kind, is_year_like, parse_number, uses_comma_thousands
+from .numbers import comma_kind, holds_several_numbers, is_year_like, parse_number, uses_comma_thousands
 
 _UNIT_RE = re.compile(
     r"(млн|млрд|тыс\.|тысяч|процент|%|драм|долл|тонн|человек|"  # ru
@@ -374,6 +374,35 @@ def apply_comma_thousands(grid: Grid) -> int:
     for c in grid.cells:
         if comma_kind(c.text) == "grouped":
             c.number = parse_number(c.text, comma_thousands=True)
+            n += 1
+    return n
+
+
+_SPACED_DIGITS_RE = re.compile(r"[+-]?\s?\d(?:\s?\d)*(?:\s?[.,]\s?\d(?:\s?\d)*)?")
+_SPACED_COMMA_RE = re.compile(r"[+-]?[1-9]\d*\s?,\s\d{1,2}")
+
+
+def _is_spaced_out(text: str) -> bool:
+    """A word set with spaces between its letters: "Ը ն դ ա մ ե ն ը"."""
+    tokens = text.split()
+    return sum(len(x) == 1 and x.isalpha() for x in tokens) >= 4 and all(len(x) <= 2 for x in tokens)
+
+
+def close_spaced_numbers(grid: Grid) -> int:
+    """Close up the numbers that a PDF sets with spaces between their characters, which are told from
+    several numbers by the rest of the table: digit by digit ("7 2 7 9 , 5") beside words set the same
+    way, and after a decimal comma ("121, 3") beside other decimal commas. Returns the number of cells."""
+    odd = [c for c in grid.cells if holds_several_numbers(c.text) and c.number is not None]
+    if not odd:
+        return 0
+    spaced = any(_is_spaced_out(c.text) for c in grid.cells)
+    commas = sum(comma_kind(c.text) == "decimal" for c in grid.cells) >= 3
+    n = 0
+    for c in odd:
+        text = "".join(c.text.split())
+        if (spaced and all(len(x) == 1 for x in c.text.split()) and _SPACED_DIGITS_RE.fullmatch(c.text)
+                and not re.match(r"[+-]?0\d", text)) or (commas and _SPACED_COMMA_RE.fullmatch(c.text)):
+            c.text = text
             n += 1
     return n
 

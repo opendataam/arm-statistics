@@ -654,7 +654,7 @@ class BulletinBuilder(SeriesBuilder):
             self.section_names[code] = names
 
     def collect(self, ctx: Context) -> Iterator[Obs]:
-        obs = list(self._collect(ctx))
+        obs = self.single_numbers(self._collect(ctx))  # their size would mislead the units
         self._merge_unknown_units(obs)
         yield from obs
 

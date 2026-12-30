@@ -7,9 +7,11 @@ import logging
 import re
 import warnings
 import zipfile
+from itertools import pairwise
 from pathlib import Path
 
 from .grid import Cell, Grid, make_cell
+from .numbers import with_superscripts
 from .textfix import fix_text
 
 log = logging.getLogger(__name__)
@@ -55,12 +57,14 @@ def read_xlsx(path: Path) -> tuple[list[Grid], dict]:
     hundreds of thousands of empty cells; merged ranges are taken from the sheet XML.
     """
     import openpyxl
+    from openpyxl.cell.rich_text import CellRichText, TextBlock
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         # a file object bypasses openpyxl's extension check (.xls files that are really .xlsx)
         fh = open(path, "rb")  # noqa: SIM115 - closed in finally below
-        wb = openpyxl.load_workbook(fh, data_only=True, read_only=True)
+        # rich text: the number of a footnote is a digit of the value but for its superscript font
+        wb = openpyxl.load_workbook(fh, data_only=True, read_only=True, rich_text=True)
     grids: list[Grid] = []
     fixes = 0
     try:
@@ -74,12 +78,18 @@ def read_xlsx(path: Path) -> tuple[list[Grid], dict]:
                 for row in ws.iter_rows():
                     for c in row:
                         v = getattr(c, "value", None)
+                        parts = []
+                        if isinstance(v, CellRichText):
+                            parts = [(p.text, p.font is not None and p.font.vertAlign == "superscript")
+                                     if isinstance(p, TextBlock) else (str(p), False) for p in v]
+                            v = str(v)
                         if v is None or (isinstance(v, str) and not v.strip()):
                             continue
                         text = _cell_text(v)
                         if isinstance(v, str):
                             text, fx = fix_text(v)
                             fixes += fx is not None
+                            text = _with_notes(text, v, parts)
                         rs, cs = merged.get((c.row, c.column), (1, 1))
                         grid.cells.append(make_cell(c.row - 1, c.column - 1,
                                                     v if not isinstance(v, str) else text, text,
@@ -92,6 +102,20 @@ def read_xlsx(path: Path) -> tuple[list[Grid], dict]:
         wb.close()
         fh.close()
     return grids, {"n_sheets": len(grids), "text_fixes": fixes}
+
+
+def _with_notes(text: str, raw: str, parts: list[tuple[str, bool]]) -> str:
+    """The text of a cell with the numbers of footnotes marked, when it is a figure with such a number.
+    The marks are set after the legacy fonts are decoded: "¹ ³" would pass for letters."""
+    marked = with_superscripts(parts) if any(sup for _, sup in parts) else raw
+    return text if marked == raw else marked
+
+
+def _xls_runs(book, sheet, row: int, col: int, text: str) -> list[tuple[str, bool]]:
+    """The pieces of a text cell of an .xls file by font: (text, whether it is superscript)."""
+    runs = [(0, None), *(sheet.rich_text_runlist_map.get((row, col)) or []), (len(text), None)]
+    return [(text[a:b], font is not None and book.font_list[font].escapement == 1)
+            for (a, font), (b, _) in pairwise(runs)]
 
 
 def read_xls(path: Path) -> tuple[list[Grid], dict]:
@@ -127,6 +151,8 @@ def read_xls(path: Path) -> tuple[list[Grid], dict]:
                             font = None
                     text, fx = fix_text(v, font)
                     fixes += fx is not None
+                    if has_fmt:
+                        text = _with_notes(text, v, _xls_runs(book, sh, r, k, v))
                     v = text
                 elif cell.ctype == xlrd.XL_CELL_DATE:
                     try:

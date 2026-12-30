@@ -19,6 +19,7 @@ import duckdb
 import pyarrow as pa
 
 from ..config import SQL_DIR, Paths
+from ..extract.numbers import holds_several_numbers
 from .registry import load_series
 
 log = logging.getLogger(__name__)
@@ -214,6 +215,17 @@ class SeriesBuilder:
     def count(self, key: str, n: int = 1) -> None:
         self.stats[key] = self.stats.get(key, 0) + n
 
+    def single_numbers(self, obs: Iterable[Obs]) -> list[Obs]:
+        """The values without those read from a cell that holds several numbers, which has no value of
+        its own; they are counted in ``build_info`` (``stats.cells_with_several_numbers``)."""
+        out = []
+        for o in obs:
+            if holds_several_numbers(o.value_text):
+                self.count("cells_with_several_numbers")
+            else:
+                out.append(o)
+        return out
+
     def collect(self, ctx: Context) -> Iterator[Obs]:  # pragma: no cover - abstract
         raise NotImplementedError
 
@@ -259,7 +271,7 @@ def build_series(paths: Paths, codes: list[str] | None = None) -> dict:
 def build_one(paths: Paths, builder: SeriesBuilder) -> dict:
     ctx = Context(paths, builder.code)
     try:
-        obs = list(builder.collect(ctx))
+        obs = builder.single_numbers(builder.collect(ctx))
         releases = ctx.releases()
         # tables read from publications of other series (a handbook table in a census database)
         own = {r["pub_id"] for r in releases}
