@@ -21,6 +21,7 @@ import duckdb
 import pyarrow as pa
 
 from ..config import CENSUS_RESULTS, SQL_DIR, Paths
+from ..extract.numbers import CUT_MARK
 from ..extract.run import EXTRACTOR_VERSION
 from ..series.registry import publication_series, series_rows, table_template
 
@@ -296,7 +297,8 @@ def _load_content(con: duckdb.DuckDBPyConnection, paths: Paths) -> None:
             CREATE TEMP TABLE _grid AS
             WITH c AS (
                 SELECT t.table_id, c."row", c.col, c.number,
-                       regexp_replace(trim(c.text), '\\s+', ' ', 'g') AS txt,
+                       regexp_replace(trim(CASE WHEN c.number IS NULL THEN c.text ELSE rtrim(c.text, '{CUT_MARK}') END),
+                                      '\\s+', ' ', 'g') AS txt,
                        list_contains(t.header_rows, c."row") AS is_header,
                        list_contains(t.stub_cols, c.col) AND c."row" >= t.first_data_row
                            AND c.number IS NULL AS is_stub

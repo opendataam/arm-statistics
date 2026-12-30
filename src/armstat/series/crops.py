@@ -352,7 +352,8 @@ def block(source: str, cells: list[dict], first: int, last: int) -> Normalised:
         if first <= c["row"] < last:
             rows.setdefault(c["row"] - first, []).append(Cell(
                 row=c["row"] - first, col=c["col"], text=c["text"] or "", number=c["number"],
-                row_span=min(c["row_span"] or 1, last - c["row"]), col_span=c["col_span"] or 1))
+                row_span=min(c["row_span"] or 1, last - c["row"]), col_span=c["col_span"] or 1,
+                is_piece=c.get("is_piece", False)))
     grid = Grid(source=source)
     glued: set[int] = set()
     for row in rows.values():

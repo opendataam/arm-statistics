@@ -38,7 +38,7 @@ def to_grid(source: str, cells: list[dict], caption: str | None = None) -> Grid:
     """The grid of the cells of :meth:`Context.staging_cells`."""
     return Grid(source=source, caption=caption, cells=[
         Cell(row=c["row"], col=c["col"], text=c["text"] or "", number=c["number"], row_span=c["row_span"] or 1,
-             col_span=c["col_span"] or 1) for c in cells])
+             col_span=c["col_span"] or 1, is_piece=c.get("is_piece", False)) for c in cells])
 
 
 # ------------------------------------------------------------------ quarters

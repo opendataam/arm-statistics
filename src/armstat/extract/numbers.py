@@ -54,6 +54,8 @@ _BLANK = r"[^\S\n\r\t\v\f]"  # spaces within a line; a tab or a line break separ
 _THOUSANDS = rf"[1-9]\d{{0,5}}(?:{_BLANK}+\d{{3}})+|[1-9]\d{{0,2}}(?:{_BLANK}+\d{{3}}(?:\d{{3}})?)+"
 _ONE_NUMBER_RE = re.compile(
     rf"^[+\-−–]?{_BLANK}*(?:{_THOUSANDS}|\d+)(?:{_BLANK}*(?:\.{_BLANK}*|,)\d+)?{_BLANK}*%?$")
+# after the text of a cell and its observation: a line of the PDF table cuts the number, this is a piece of it
+CUT_MARK = "\u2502"
 _SUPERSCRIPTS = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 _NOTE_NUMBERS_RE = re.compile(r"\s*\d{1,2}(?:\s*[,;]\s*\d{1,2})*\s*")  # "1", "1,6"
 
@@ -102,6 +104,12 @@ def holds_several_numbers(value: object) -> bool:
         return False
     s = _FOOTNOTE_RE.sub("", _INVISIBLE_RE.sub("", value).strip()).strip()
     return _APART_RE.search(s) is not None and _ONE_NUMBER_RE.match(s) is None
+
+
+def is_piece_of_number(value: object) -> bool:
+    """Whether the text of an observation is marked as a piece of a number ("101.│" of 101.4), see
+    :mod:`armstat.extract.glued`."""
+    return isinstance(value, str) and value.endswith(CUT_MARK)
 
 
 def with_superscripts(parts: Iterable[tuple[str, bool]]) -> str:
