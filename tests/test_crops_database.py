@@ -1,4 +1,4 @@
-"""The built ``fsp`` and ``crop_harvest``: a series of the crop tables has one crop."""
+"""The built ``fsp`` and ``crop_harvest``: a series of the crop tables has one crop; dates of the livestock."""
 
 import re
 from itertools import pairwise
@@ -62,3 +62,29 @@ def test_the_blocks_of_the_workbooks_are_tables():
         years = dict(con.execute("""SELECT table_name_hy, count(DISTINCT year(period_end)) FROM v_series
                                     WHERE regexp_matches(table_name_hy, '^(3\\.2\\.1|6\\.[1237]) ') GROUP BY 1""").fetchall())
     assert set(years.values()) == {21} and len(years) == 5  # winter wheat, cabbage, cucumbers, tomatoes, carrots
+
+
+def test_livestock_is_as_of_1_january():
+    with duckdb.connect(str(DBS["fsp"]), read_only=True) as con:
+        rows = con.execute("""
+            SELECT o.period_type, month(o.period_start), day(o.period_start), o.period_start = o.period_end,
+                   count(DISTINCT o.pub_id), count(*)
+            FROM observations o JOIN timeseries s USING (ts_id)
+            JOIN dimension_values d ON d.dimension_code = 'table' AND d.value_code = s.dims['table']
+            WHERE regexp_matches(d.name_hy, '(եղջ|Կով|Խոզ|Ոչխար|Թռչուն).*գլխաքանակը հունվարի 1') GROUP BY ALL""").fetchall()
+    assert [r[:4] for r in rows] == [("date", 1, 1, True)]
+    assert rows[0][4] > 80 and rows[0][5] > 30000
+
+
+def test_quarters_of_milk_add_up_to_the_year():
+    """The last issue with each figure: they are revised."""
+    with duckdb.connect(str(DBS["fsp"]), read_only=True) as con:
+        rows = con.execute("""
+            WITH milk AS (SELECT item_name_hy AS marz, period_type, period_start, year(period_end) AS y, arg_max(value, pub_id) AS v
+                          FROM v_series WHERE regexp_matches(table_name_hy, '^Կաթ .հազ') AND indicator_code = 'value'
+                          GROUP BY ALL)
+            SELECT marz, y, sum(v) FILTER (period_type = 'quarter'), max(v) FILTER (period_type = 'year')
+            FROM milk GROUP BY 1, 2 HAVING count(*) FILTER (period_type = 'quarter') = 4 AND count(*) FILTER (period_type = 'year') = 1
+            """).fetchall()
+    assert len(rows) > 150
+    assert sum(abs(q - y) <= 0.05 * y + 0.3 for _, _, q, y in rows) > 0.95 * len(rows)

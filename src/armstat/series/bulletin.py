@@ -38,6 +38,7 @@ from datetime import date, timedelta
 from functools import lru_cache
 from statistics import median
 
+from ..extract.grid import normalise
 from ..extract.numbers import is_year_like
 from ..extract.textfix import decode_armscii
 from .align import Candidates, TableCells, align_table
@@ -57,6 +58,7 @@ from .crops import (
     page_sections,
     under_two_headings,
 )
+from .headers import labels_in_order, noted_years, quarters_in_full, to_grid, with_years
 from .labels import MONTHS_HY, normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
@@ -156,6 +158,8 @@ _ABS_CHANGE_RE = re.compile(
 # "ապրիլի 1-ի դրությամբ": the first day of the month just named; the lines of a heading printed several
 # times over itself repeat "ապրիլի 1" and leave "-ի դրությամբ" to the end
 _FIRST_DAY_RE = re.compile(r"[ի\s]*0?1(?!\d|\s*\d{3}|[.,]\d)")
+# "հունվարի 1-ի դրությամբ" of the years over the columns, not of a year of its own
+_NEW_YEAR_RE = re.compile(r"(?<!\d)(?<!\d\s)(?<!թ)(?<!թ[.\s])(?<!թ\.\s)հունվարի\s*1\s*(?:-\s*ի\s*)?դրությամբ", re.I)
 _RATIO_RE = re.compile(r"%|տոկոսներով|в\s*процентах|\bper\s*cent\b|\bpercent\b", re.I)
 # the period compared with: followed by "նկատմամբ" / "համեմատ", maybe after one word ("2003թ. տարեվերջի
 # նկատմամբ", "2007թ. I կիսամ- յակի նկատմամբ")
@@ -528,6 +532,8 @@ class BulletinBuilder(SeriesBuilder):
     max_lookback_years = 15  # periods older than this relative to the issue are parsing errors
     # tables of a PDF or Word issue fall under territory headings ("Կոտայք") named once per block
     territory_headings = False
+    # look for years under which other figures stand (see :mod:`armstat.series.headers`)
+    repairs_headers = False
 
     dimensions = (
         Dimension("section", "Section of the bulletin", "Տեղեկագրի բաժին", "Раздел бюллетеня"),
@@ -796,7 +802,46 @@ class BulletinBuilder(SeriesBuilder):
         return tables
 
     def _observations(self, ctx: Context, tables: list[dict]) -> list[dict]:
-        return ctx.staging_observations(tables)
+        rows = ctx.staging_observations(tables)
+        return self._repair_headers(ctx, tables, rows) if self.repairs_headers else rows
+
+    def _repair_headers(self, ctx: Context, tables: list[dict], rows: list[dict]) -> list[dict]:
+        """The observations with the right column labels where a year of the header has the number of a
+        footnote or the columns of a Word table do not lie under their headers, and with the quarters
+        written in full."""
+        obs_of: dict[int, list[dict]] = defaultdict(list)
+        for r in rows:
+            obs_of[r["table_id"]].append(r)
+        years: dict[int, tuple[int, dict[int, int]]] = {}
+        for t in tables:
+            if (obs := obs_of.get(t["table_id"])) and t.get("period_end"):
+                for row in sorted({o["row"] for o in obs})[:2]:
+                    if found := noted_years([o for o in obs if o["row"] == row], t["period_end"].year + 1):
+                        years[t["table_id"]] = row, found
+                        break
+        cells: dict[int, list[dict]] = defaultdict(list)
+        for c in ctx.staging_cells([t for t in tables if t["table_id"] in years or t["source"] == "docx"]):
+            cells[c["table_id"]].append(c)
+        for t in tables:
+            tid = t["table_id"]
+            if tid not in cells or tid not in obs_of:
+                continue
+            grid = to_grid(t["source"], cells[tid], t["caption"])
+            if tid in years:
+                header = with_years(grid, *years[tid])
+                obs_of[tid] = [{"table_id": tid, **o} for o in header.observations]
+                self.count("tables_with_noted_years")
+            else:
+                header = normalise(grid)
+            if t["source"] == "docx":
+                labels = labels_in_order(grid, header.header_rows, {o["row"] for o in obs_of[tid]})
+                for o in obs_of[tid]:
+                    o["col_label"] = labels.get((o["row"], o["col"]), o["col_label"])
+                self.count("labels_by_order", sum((o["row"], o["col"]) in labels for o in obs_of[tid]))
+        out = [o for t in tables for o in obs_of.get(t["table_id"], [])]
+        for o in out:
+            o["col_label"] = quarters_in_full(o["col_label"])
+        return out
 
     def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         """Tables without those Armstat published by mistake: each gives its place to the right
@@ -1058,7 +1103,7 @@ class BulletinBuilder(SeriesBuilder):
                 below = next((q.year for q in ps[i + 1:] if q.year and not self._is_reference(label, q)), None)
                 filled.append(p.with_year(below or last_year or table_year))
             col_info[col] = (label, filled)
-        self._bare_years_as_issue_months(t, col_info)
+        self._years_alone(t, col_info)
         # rows: a row is a "period row" (months in rows), a "measure row" ("in % to the previous
         # month" in the stub of a table with periods in columns) or an item row
         row_info: dict[int, dict] = {}
@@ -1200,11 +1245,12 @@ class BulletinBuilder(SeriesBuilder):
             if target.year < pub_end.year - self.max_lookback_years:
                 self.count("skipped_implausible_year")
                 continue
-            if target.form == "date":  # the stock "as of" the date of a snapshot issue
-                start = end = t["period_end"]
+            if target.form == "date":  # the stock "as of" the date of a snapshot issue or 1 January
+                start = end = t["period_end"] if t.get("period_type") == "date" else date(target.year, target.m1, 1)
             else:
                 start, end = target.dates()
-            if end > issue_end:
+            # an issue for 2002 has the stock of 1 January 2003
+            if end > (issue_end + timedelta(days=1) if target.form == "date" else issue_end):
                 self.count("skipped_after_issue_period")
                 continue
             # levels and absolute changes have the unit of the level (percentage points of a rate in %)
@@ -1341,6 +1387,10 @@ class BulletinBuilder(SeriesBuilder):
             if all(set(map(int, _YEAR_RE.findall(below[c]))) <= {y} for c, y in zip(cols, years, strict=True)):
                 out.update(zip(cols, years, strict=True))
         return out
+
+    def _years_alone(self, t: dict, col_info: dict[int, tuple]) -> None:
+        """What the years without months over the columns stand for."""
+        self._bare_years_as_issue_months(t, col_info)
 
     @staticmethod
     def _bare_years_as_issue_months(t: dict, col_info: dict[int, tuple]) -> None:
@@ -1857,6 +1907,9 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
             for t in blocks:
                 rows += [{"table_id": t["table_id"], **o}
                          for o in block(t["source"], cells[t["grid_id"]], *t["block"]).observations]
+            if self.repairs_headers:
+                for r in rows:
+                    r["col_label"] = quarters_in_full(r["col_label"])
         # the rows on the next page have no header: that of the first part, column by column
         main = {t["table_id"]: t["continues"] for t in tables if "continues" in t}
         labels = {(r["table_id"], r["col"]): r["col_label"] for r in rows if r["table_id"] in set(main.values())}
@@ -1933,6 +1986,33 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
 class FspBuilder(CropBulletinBuilder):
     code = "fsp"
     headings = FspHeadings
+    repairs_headers = True
+
+    def _years_alone(self, t: dict, col_info: dict[int, tuple]) -> None:
+        """Stocks of livestock are as of 1 January of the year, in every issue. Beside the quarters of the
+        year that has not ended yet the years are whole years, but not that one: over a column of an
+        earlier year it is the heading of the quarters, drawn too wide by a PDF ("2006 | 2005")."""
+        if self._as_of_new_year(t):
+            for col, (label, ps) in col_info.items():
+                col_info[col] = (label, [PeriodRef(p.year, 1, 1, p.span, "date") for p in ps])
+            return
+        super()._years_alone(t, col_info)
+        start, end = t.get("period_start"), t.get("period_end")
+        if t.get("period_type") not in ("ytd", "month") or not any(p.form == "quarter" for _, ps in col_info.values() for p in ps):
+            return
+        for col, (label, ps) in col_info.items():
+            if any(p.form != "year" for p in ps) or all(p.year != end.year for p in ps):
+                continue
+            earlier = [p for p in ps if p.year < end.year]
+            col_info[col] = (label, earlier or [PeriodRef(p.year, start.month, end.month, p.span, "range") for p in ps])
+
+    @staticmethod
+    def _as_of_new_year(t: dict) -> bool:
+        """The tables of livestock: "… գլխաքանակը հունվարի 1-ի դրությամբ". Every issue has them, and a
+        Word issue may keep nothing of the heading but the unit."""
+        subject = t.get("subject")
+        return bool((subject and subject.crop in FspHeadings.STOCKS)
+                    or any(_NEW_YEAR_RE.search(t.get(f) or "") for f in ("title", "caption", "header_text")))
 
 
 class ConstructionBuilder(SimpleBulletinBuilder):
