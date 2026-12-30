@@ -1,6 +1,6 @@
 # Малое и среднее предпринимательство в Республике Армения (`sme`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T09:48:11+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T16:37:42+00:00
 
 Спецификация и примечания: [`series/sme/`](.). База: `data/series/sme.duckdb`.
 
@@ -64,7 +64,7 @@ S94 и S96 в сборник не входят. `size` — класс по чи�
 | `tax_vat` | Начисленный налог на добавленную стоимость | mln_amd | annual | nace, size | 84 | 336 | 2022-01 – 2025-12 |
 | `turnover` | Объём (оборот) произведённых товаров и оказанных услуг | mln_amd | annual | nace, size | 84 | 756 | 2017-01 – 2025-12 |
 | `value_added` | Валовая добавленная стоимость в основных ценах | mln_amd | annual | nace, size | 98 | 672 | 2017-01 – 2025-12 |
-| `wage_average` | Средняя месячная номинальная заработная плата | amd | annual | nace, size | 82 | 736 | 2017-01 – 2025-12 |
+| `wage_average` | Средняя месячная номинальная заработная плата | amd | annual | nace, size | 82 | 735 | 2017-01 – 2025-12 |
 
 ## Измерения
 
@@ -81,8 +81,10 @@ S94 и S96 в сборник не входят. `size` — класс по чи�
 |---|---|
 | captions_taken_from_next_table | 26 |
 | captions_with_year_of_the_file | 86 |
+| cells_confirmed_by_the_total | 4 |
 | cells_dash_as_zero | 1814 |
 | cells_dash_in_averages | 52 |
+| cells_with_several_numbers | 1 |
 | conflicts.employees | 2 |
 | conflicts.enterprises_closed | 16 |
 | conflicts.tax_profit | 1 |

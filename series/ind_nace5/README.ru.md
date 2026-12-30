@@ -1,6 +1,6 @@
 # Основные показатели промышленных организаций по видам деятельности (5 знаков) (`ind_nace5`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T09:44:18+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T16:37:57+00:00
 
 Спецификация и примечания: [`series/ind_nace5/`](.). База: `data/series/ind_nace5.duckdb`.
 
@@ -49,12 +49,13 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
   3.9 того же выпуска, а если его нет — предыдущей таблицы. Продукция животноводства делится по видам
   (скот на убой, молоко, яйца, шерсть). Таблица, заголовок которой потерян, получает отдельную
   `table` с примечанием.
-- **Ячейки таблиц Word.** В части таблиц Word ячейки строк не стоят под ячейками шапки. Это видно по
+- **Ячейки таблиц Word и листов Excel.** В части таблиц Word и листов Excel ячейки строк не стоят под ячейками шапки. Это видно по
   строке без пустых ячеек, в которой ячеек столько же, сколько столбцов в шапке: два её числа стоят под
   одним заголовком, одно стоит под заголовком названий строк или ячейка заходит за границу двух
   заголовков. Ячейки такой строки сопоставляются со столбцами по порядку, как и строки с пустыми
   ячейками, у которых та же разметка. Любая другая строка сохраняет заголовок прямо над каждым числом.
-  `observations.source_col` — всегда место ячейки в самой таблице.
+  `observations.source_col` — всегда место ячейки в самой таблице. Лист Excel читается так, только если
+  часть его чисел занимает несколько столбцов, и только до следующей шапки.
 - **Даты в `fsp`.** Поголовье скота дано на 1 января, поэтому во всех выпусках у него `period_type =
   'date'` и `period_start = period_end` = 1 января года над столбцом. «I եռ.», «I եռ./qrtr» и слово,
   разрезанное строками шапки («I | եռամս- | յակ»), — кварталы. Год с номером сноски («20261»)
@@ -79,18 +80,18 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,041 | 2,156 | 2009-01 – 2026-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 1,174 | 13,545 | 2022-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 107,327 | 488,027 | 2001-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 108,982 | 488,861 | 2001-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 30,377 |
+| `item` | Строка таблицы | 30,524 |
 | `reference` | Период сравнения | 18 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 548 |
+| `table` | Таблица | 465 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 34 |
+| `variable` | Показатель столбца | 54 |
 
 Использовано выпусков: 64 (2002-07-31 – 2026-11-05)
 
@@ -98,21 +99,25 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 776 |
-| clusters_stitched | 137 |
-| collisions_column_position | 1867 |
-| collisions_full_text | 1867 |
+| cells_with_several_numbers | 2 |
+| clusters_pass1 | 694 |
+| clusters_stitched | 138 |
+| collisions_column_position | 1929 |
+| collisions_full_text | 1929 |
 | obs_pct_ref | 2255 |
 | obs_pct_yoy | 13545 |
-| obs_value | 612161 |
+| obs_value | 612872 |
 | ru_table_none | 4313 |
+| skipped_after_issue_period | 170 |
+| skipped_implausible_year | 4386 |
 | skipped_years | 0 |
-| table_clusters | 639 |
+| table_clusters | 556 |
 | tables | 4404 |
-| tables_continued_header_by_position | 165 |
-| tables_continued_header_carried | 3858 |
-| tables_continued_without_header | 1 |
+| tables_continued_header_by_position | 66 |
+| tables_continued_header_carried | 4032 |
+| tables_continued_without_header | 7 |
 | tables_mixed_script | 112 |
+| tables_with_shifted_cells | 0 |
 | unit_merged_overlap | 11 |
 | unit_merged_scale | 1 |
 | unit_not_merged | 18 |

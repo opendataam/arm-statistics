@@ -1,6 +1,6 @@
 # Արդյունաբերական կազմակերպությունների հիմնական ցուցանիշներն ըստ տնտեսական գործունեության տեսակների (5-նիշ) (`ind_nace5`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T09:44:18+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T16:37:57+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_nace5/`](.)։ Բազա՝ `data/series/ind_nace5.duckdb`։
 
@@ -53,13 +53,14 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
   շարունակություն»-ը ստանում է նույն թողարկման 3.9 աղյուսակի վերնագիրը, իսկ եթե այն չկա՝ նախորդ
   աղյուսակինը։ Անասնապահության արտադրանքը բաժանվում է ըստ տեսակների (սպանդի համար իրացված անասուններ,
   կաթ, ձու, բուրդ)։ Աղյուսակը, որի վերնագիրը կորած է, ստանում է առանձին `table`՝ նշումով։
-- **Word-ի աղյուսակների վանդակները։** Word-ի որոշ աղյուսակներում տողերի վանդակները վերնագրի վանդակների
+- **Word-ի աղյուսակների և Excel-ի թերթերի վանդակները։** Word-ի որոշ աղյուսակներում և Excel-ի որոշ թերթերում տողերի վանդակները վերնագրի վանդակների
   տակ չեն։ Դա ցույց է տալիս առանց դատարկ վանդակների այն տողը, որի վանդակների թիվը հավասար է վերնագրի
   սյունակների թվին. նրա երկու թիվը նույն վերնագրի տակ է, մեկը տողերի անվանումների վերնագրի տակ է կամ
   վանդակն անցնում է երկու վերնագրերի սահմանը։ Այդպիսի տողի վանդակները համադրվում են սյունակների հետ
   ըստ հերթականության, ինչպես նաև նույն դասավորությամբ դատարկ վանդակներով տողերը։ Մյուս բոլոր տողերը
   պահում են յուրաքանչյուր թվի անմիջապես վերևի վերնագիրը։ `observations.source_col`-ը միշտ վանդակի տեղն
-  է հենց աղյուսակում։
+  է հենց աղյուսակում։ Excel-ի թերթն այսպես է կարդացվում միայն այն դեպքում, երբ նրա թվերի մի մասը մի
+  քանի սյունակ է զբաղեցնում, և միայն մինչև հաջորդ վերնագիրը։
 - **`fsp`-ի ամսաթվերը։** Անասունների գլխաքանակը տրված է հունվարի 1-ի դրությամբ, ուստի բոլոր
   թողարկումներում այն ունի `period_type = 'date'` և `period_start = period_end` = սյունակի վրա նշված
   տարվա հունվարի 1-ը։ «I եռ.»-ը, «I եռ./qrtr»-ը և վերնագրի տողերով կտրված բառը («I | եռամս- | յակ»)
@@ -83,18 +84,18 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,041 | 2,156 | 2009-01 – 2026-09 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 1,174 | 13,545 | 2022-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 107,327 | 488,027 | 2001-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 108,982 | 488,861 | 2001-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 30,377 |
+| `item` | Աղյուսակի տող | 30,524 |
 | `reference` | Համեմատության ժամանակաշրջան | 18 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 548 |
+| `table` | Աղյուսակ | 465 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 34 |
+| `variable` | Սյունակի փոփոխական | 54 |
 
 Օգտագործված թողարկումներ: 64 (2002-07-31 – 2026-11-05)
 
@@ -102,21 +103,25 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 776 |
-| clusters_stitched | 137 |
-| collisions_column_position | 1867 |
-| collisions_full_text | 1867 |
+| cells_with_several_numbers | 2 |
+| clusters_pass1 | 694 |
+| clusters_stitched | 138 |
+| collisions_column_position | 1929 |
+| collisions_full_text | 1929 |
 | obs_pct_ref | 2255 |
 | obs_pct_yoy | 13545 |
-| obs_value | 612161 |
+| obs_value | 612872 |
 | ru_table_none | 4313 |
+| skipped_after_issue_period | 170 |
+| skipped_implausible_year | 4386 |
 | skipped_years | 0 |
-| table_clusters | 639 |
+| table_clusters | 556 |
 | tables | 4404 |
-| tables_continued_header_by_position | 165 |
-| tables_continued_header_carried | 3858 |
-| tables_continued_without_header | 1 |
+| tables_continued_header_by_position | 66 |
+| tables_continued_header_carried | 4032 |
+| tables_continued_without_header | 7 |
 | tables_mixed_script | 112 |
+| tables_with_shifted_cells | 0 |
 | unit_merged_overlap | 11 |
 | unit_merged_scale | 1 |
 | unit_not_merged | 18 |

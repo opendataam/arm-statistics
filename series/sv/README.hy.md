@@ -1,6 +1,6 @@
 # Հայաստանի Հանրապետության սոցիալ-տնտեսական վիճակը (`sv`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T12:46:32+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T17:55:54+00:00
 
 Մասնագրում և նշումներ՝ [`series/sv/`](.)։ Բազա՝ `data/series/sv.duckdb`։
 
@@ -111,13 +111,18 @@ Word)։ Առանց տողերի անվանումների աղյուսակներ�
 հունվար), իսկ մի քանի սյունակի վրա վերնագրի մեկ բջիջը, որն իրար հետևից թվարկում է նույնքան տարի
 («հունվար հունիս 2006թ. 2005թ.»), i-րդ տարին տալիս է i-րդ սյունակին։
 
-**Word-ի աղյուսակների բջիջները։** Word-ի որոշ աղյուսակներում, հիմնականում 2010–2015 թվականների,
-տողերի բջիջները վերնագրի բջիջների տակ չեն։ Դա ցույց է տալիս առանց դատարկ բջիջների այն տողը, որի
+**Word-ի աղյուսակների և Excel-ի թերթերի բջիջները։** Word-ի որոշ աղյուսակներում, հիմնականում
+2010–2015 թվականների, և Excel-ի որոշ թերթերում տողերի բջիջները վերնագրի բջիջների տակ չեն։ Դա ցույց է տալիս առանց դատարկ բջիջների այն տողը, որի
 բջիջների թիվը հավասար է վերնագրի սյունակների թվին. նրա երկու թիվը նույն վերնագրի տակ է, մեկը տողերի
 անվանումների վերնագրի տակ է կամ բջիջն անցնում է երկու վերնագրերի սահմանը։ Այդպիսի տողի բջիջները
 համադրվում են սյունակների հետ ըստ հերթականության, ինչպես նաև նույն դասավորությամբ դատարկ բջիջներով
 տողերը (`src/armstat/series/headers.py`)։ Մյուս բոլոր տողերը պահում են յուրաքանչյուր թվի անմիջապես
 վերևի վերնագիրը։ `observations.source_col`-ը միշտ բջջի տեղն է հենց աղյուսակում։
+
+Excel-ի թերթն այսպես է կարդացվում միայն այն դեպքում, երբ նրա թվերի մի մասը մի քանի սյունակ է
+զբաղեցնում, և միայն մինչև հաջորդ վերնագիրը. շատ թերթերում մի քանի աղյուսակ կա՝ մեկը մյուսի տակ։
+Ներքևի աղյուսակների թվերը պահում են առաջին վերնագրի՝ անմիջապես իրենց վերևում գտնվող անվանումը, որը
+կարող է իրենցը չլինել։
 
 **Ճշգրտված արժեքներ։** Նախորդ թողարկումից հետո վերանայված թիվը տեղեկագիրը նշում է շեղանկյունով
 (`793 602◊`). այն կարդացվում է որպես թիվ, իսկ `observations.value_text`-ը պահպանում է նշանը։ Տարեթվի
@@ -144,25 +149,25 @@ Word)։ Առանց տողերի անվանումների աղյուսակներ�
 
 | Կոդ | Ցուցանիշ | Միավոր | Պարբերականություն | Չափումներ | Շարքեր | Արժեքներ | Ժամանակաշրջան |
 |---|---|---|---|---|---|---|---|
-| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit, reference | 945 | 945 | 2001-01 – 2025-08 |
-| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit | 3,541 | 22,648 | 2000-01 – 2026-06 |
-| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 4,536 | 37,412 | 1998-01 – 2026-10 |
-| `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 12,638 | 108,882 | 1991-01 – 2026-10 |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 84,674 | 121,610 | 1988-01 – 2026-10 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 28,154 | 242,889 | 1991-01 – 2026-10 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 43,572 | 294,338 | 1992-01 – 2026-10 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 1,160,767 | 3,291,106 | 1990-01 – 2026-10 |
+| `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit, reference | 949 | 949 | 2001-01 – 2025-08 |
+| `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | monthly | section, table, item, variable, unit | 3,543 | 22,650 | 2000-01 – 2026-06 |
+| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 4,482 | 37,383 | 1998-01 – 2026-10 |
+| `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 12,596 | 108,719 | 1991-01 – 2026-10 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 84,724 | 121,813 | 1988-01 – 2026-10 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 28,186 | 242,990 | 1991-01 – 2026-10 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 43,446 | 293,409 | 1992-01 – 2026-10 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 1,158,481 | 3,290,859 | 1990-01 – 2026-10 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 45,238 |
+| `item` | Աղյուսակի տող | 45,176 |
 | `reference` | Համեմատության ժամանակաշրջան | 716 |
 | `section` | Տեղեկագրի բաժին | 202 |
-| `table` | Աղյուսակ | 11,080 |
+| `table` | Աղյուսակ | 11,067 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 15,652 |
+| `variable` | Սյունակի փոփոխական | 15,561 |
 
 Օգտագործված թողարկումներ: 324 (2000-02-14 – 2026-12-07)
 
@@ -170,45 +175,46 @@ Word)։ Առանց տողերի անվանումների աղյուսակներ�
 
 | key | value |
 |---|---|
-| abs_periods_from_columns | 15548 |
-| abs_unknown_reference | 382 |
-| clusters_pass1 | 12505 |
-| clusters_stitched | 1417 |
-| collisions_column_position | 155166 |
-| collisions_full_text | 161875 |
-| collisions_row_position | 32164 |
+| abs_periods_from_columns | 15550 |
+| abs_unknown_reference | 386 |
+| cells_with_several_numbers | 2784 |
+| clusters_pass1 | 12484 |
+| clusters_stitched | 1409 |
+| collisions_column_position | 154378 |
+| collisions_full_text | 161087 |
+| collisions_row_position | 32352 |
 | corrections_applied | 1 |
 | headings_completed | 52 |
-| labels_by_order | 33369 |
-| obs_abs_ref | 1010 |
-| obs_abs_yoy | 22663 |
-| obs_pct_dec | 42136 |
-| obs_pct_prev | 162561 |
-| obs_pct_ref | 134107 |
-| obs_pct_yoy | 286293 |
-| obs_share | 357002 |
-| obs_value | 3879951 |
-| ru_cols_exact | 281344 |
-| ru_cols_offset | 5277 |
-| ru_cols_unmatched | 47100 |
-| ru_rows_exact | 1036190 |
-| ru_rows_offset | 13378 |
-| ru_rows_unmatched | 30823 |
-| ru_table_none | 2713 |
-| ru_table_other_no | 12851 |
-| ru_table_same_no | 54850 |
-| share_from_structure | 113095 |
-| skipped_after_issue_period | 65699 |
+| labels_by_order | 35753 |
+| obs_abs_ref | 1014 |
+| obs_abs_yoy | 22665 |
+| obs_pct_dec | 42133 |
+| obs_pct_prev | 162572 |
+| obs_pct_ref | 134349 |
+| obs_pct_yoy | 286887 |
+| obs_share | 356157 |
+| obs_value | 3882508 |
+| ru_cols_exact | 282103 |
+| ru_cols_offset | 5259 |
+| ru_cols_unmatched | 46581 |
+| ru_rows_exact | 1038004 |
+| ru_rows_offset | 13246 |
+| ru_rows_unmatched | 29788 |
+| ru_table_none | 2670 |
+| ru_table_other_no | 12880 |
+| ru_table_same_no | 54865 |
+| share_from_structure | 113097 |
+| skipped_after_issue_period | 65710 |
 | skipped_implausible_year | 5337 |
-| skipped_unknown_reference | 129502 |
-| skipped_years | 3321 |
-| table_clusters | 11088 |
-| tables | 70432 |
+| skipped_unknown_reference | 129550 |
+| skipped_years | 3177 |
+| table_clusters | 11075 |
+| tables | 70433 |
 | tables_continued_without_header | 5 |
 | tables_mixed_script | 0 |
-| tables_with_shifted_cells | 525 |
+| tables_with_shifted_cells | 687 |
 | territory_links | 1003 |
-| unit_merged_overlap | 5600 |
-| unit_merged_scale | 27447 |
-| unit_not_merged | 13590 |
+| unit_merged_overlap | 5606 |
+| unit_merged_scale | 27473 |
+| unit_not_merged | 13597 |
 

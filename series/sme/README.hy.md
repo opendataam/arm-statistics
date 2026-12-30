@@ -1,6 +1,6 @@
 # Փոքր և միջին ձեռնարկատիրությունը Հայաստանի Հանրապետությունում (`sme`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T09:48:11+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T16:37:42+00:00
 
 Մասնագրում և նշումներ՝ [`series/sme/`](.)։ Բազա՝ `data/series/sme.duckdb`։
 
@@ -65,7 +65,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `tax_vat` | Ավելացված արժեքի հարկ | mln_amd | annual | nace, size | 84 | 336 | 2022-01 – 2025-12 |
 | `turnover` | Արտադրված ապրանքների և մատուցված ծառայությունների ծավալ (շրջանառություն) | mln_amd | annual | nace, size | 84 | 756 | 2017-01 – 2025-12 |
 | `value_added` | Համախառն ավելացված արժեք՝ հիմնական գներով | mln_amd | annual | nace, size | 98 | 672 | 2017-01 – 2025-12 |
-| `wage_average` | Միջին ամսական անվանական աշխատավարձ | amd | annual | nace, size | 82 | 736 | 2017-01 – 2025-12 |
+| `wage_average` | Միջին ամսական անվանական աշխատավարձ | amd | annual | nace, size | 82 | 735 | 2017-01 – 2025-12 |
 
 ## Չափումներ
 
@@ -82,8 +82,10 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|
 | captions_taken_from_next_table | 26 |
 | captions_with_year_of_the_file | 86 |
+| cells_confirmed_by_the_total | 4 |
 | cells_dash_as_zero | 1814 |
 | cells_dash_in_averages | 52 |
+| cells_with_several_numbers | 1 |
 | conflicts.employees | 2 |
 | conflicts.enterprises_closed | 16 |
 | conflicts.tax_profit | 1 |

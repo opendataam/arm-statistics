@@ -140,14 +140,14 @@ ORDER BY date, source;
 |---|---|---|
 | `agri_census_2024` | 94 | 470 |
 | `agri_machinery` | 11 | 4,637 |
-| `agri_realization` | 10 | 16,838 |
-| `construction` | 51 | 6,431 |
+| `agri_realization` | 10 | 16,525 |
+| `construction` | 51 | 6,429 |
 | `cpi` | 18 | 670,463 |
-| `crop_harvest` | 12 | 47,971 |
-| `fsp` | 12 | 60,863 |
+| `crop_harvest` | 12 | 47,967 |
+| `fsp` | 12 | 60,836 |
 | `housing` | 71 | 10,259 |
 | `marzes_in_figures` | 71 | 4,963 |
 | `population_census` | 142 | 5,255 |
 | `population` | 179 | 29,397 |
-| `sv` | 108 | 1,106,184 |
+| `sv` | 108 | 1,106,269 |
 

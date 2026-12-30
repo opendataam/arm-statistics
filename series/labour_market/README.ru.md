@@ -1,6 +1,6 @@
 # Рынок труда в Армении (`labour_market`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T09:48:07+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T16:22:06+00:00
 
 Спецификация и примечания: [`series/labour_market/`](.). База: `data/series/labour_market.duckdb`.
 
@@ -69,7 +69,7 @@ R — раздел 91.
 | `hours_actual` | Средняя фактическая продолжительность рабочей недели, часов | hours | annual | nace, sex, area | 110 | 878 | 2014-01 – 2022-12 |
 | `hours_usual` | Средняя обычная продолжительность рабочей недели, часов | hours | annual | nace, sex, area | 110 | 506 | 2014-01 – 2025-12 |
 | `internships` | Работники, прошедшие стажировку | persons | annual | nace, sex, sector | 63 | 181 | 2023-01 – 2025-12 |
-| `labour_cost` | Средние месячные расходы на одного работника, драмов | amd | annual | nace, component | 220 | 3,221 | 2010-01 – 2025-12 |
+| `labour_cost` | Средние месячные расходы на одного работника, драмов | amd | annual | nace, component | 220 | 3,220 | 2010-01 – 2025-12 |
 | `tourism_employed` | Занятые в сфере туризма, тыс. человек | th_persons | annual | tourism, region, sex, area | 49 | 139 | 2020-01 – 2025-12 |
 | `tourism_employed_by_trait` | Занятые в сфере туризма по возрасту, образованию и формальности занятости, тыс. человек | th_persons | annual | trait, sex, area | 55 | 55 | 2025-01 – 2025-12 |
 | `tourism_employment_rate` | Занятые в сфере туризма, % от всех занятых территории | percent | annual | region | 3 | 18 | 2020-01 – 2025-12 |
@@ -100,6 +100,7 @@ R — раздел 91.
 |---|---|
 | cells_dash_as_zero | 93 |
 | cells_not_available | 95 |
+| cells_with_several_numbers | 1 |
 | conflicts.hours_actual | 22 |
 | rows_repeated | 3 |
 | tables_other_subject | 14 |
