@@ -320,25 +320,27 @@ class CPIBuilder(SeriesBuilder):
                                       "table_id": t["table_id"]} for t in tables])
         con = duckdb.connect()
         con.register("_k", keys)
-        glob = str(ctx.paths.staging / "cells" / "*.parquet")
+        files = ctx.staging_files("cells", keys)
         out: dict[int, list[str]] = defaultdict(list)
         markers: dict[int, list[tuple]] = defaultdict(list)
-        for table_id, row, col, text in con.execute(f"""
-                SELECT k.table_id, c."row", c.col, c.text FROM read_parquet('{glob}') c
+        stubs: dict[int, dict[int, str]] = defaultdict(dict)
+        if not files:
+            return out, markers, stubs
+        for table_id, row, col, text in con.execute("""
+                SELECT k.table_id, c."row", c.col, c.text FROM read_parquet(?) c
                 JOIN _k k USING (sha256, run_id, table_no)
                 WHERE regexp_matches(c.text, 'տողով|^\\s*\\*+\\)?\\s*\\S') AND c.number IS NULL
-                ORDER BY k.table_id, c."row", c.col""").fetchall():
+                ORDER BY k.table_id, c."row", c.col""", [files]).fetchall():
             m = _MARKER_CELL_RE.match(text)
             if m:
                 markers[table_id].append((row, col, m.group(1)))
             else:
                 out[table_id].append(" ".join(text.split()))
-        stubs: dict[int, dict[int, str]] = defaultdict(dict)
-        for table_id, row, text in con.execute(f"""
+        for table_id, row, text in con.execute("""
                 SELECT k.table_id, c."row", string_agg(c.text, ' ' ORDER BY c.col)
-                FROM read_parquet('{glob}') c JOIN _k k USING (sha256, run_id, table_no)
+                FROM read_parquet(?) c JOIN _k k USING (sha256, run_id, table_no)
                 WHERE c.col <= 2 AND c.number IS NULL AND trim(coalesce(c.text, '')) <> ''
-                GROUP BY ALL""").fetchall():
+                GROUP BY ALL""", [files]).fetchall():
             stubs[table_id][row] = " ".join(text.split())
         return out, markers, stubs
 
