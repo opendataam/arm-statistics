@@ -1,6 +1,6 @@
 # Выпуск основных видов продукции в промышленных организациях (в натуральном выражении) (`ind_commodities`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T09:46:28+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T13:02:39+00:00
 
 Спецификация и примечания: [`series/ind_commodities/`](.). База: `data/series/ind_commodities.duckdb`.
 
@@ -49,12 +49,16 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
   3.9 того же выпуска, а если его нет — предыдущей таблицы. Продукция животноводства делится по видам
   (скот на убой, молоко, яйца, шерсть). Таблица, заголовок которой потерян, получает отдельную
   `table` с примечанием.
+- **Ячейки таблиц Word.** В части таблиц Word ячейки строк не стоят под ячейками шапки. Это видно по
+  строке без пустых ячеек, в которой ячеек столько же, сколько столбцов в шапке: два её числа стоят под
+  одним заголовком, одно стоит под заголовком названий строк или ячейка заходит за границу двух
+  заголовков. Ячейки такой строки сопоставляются со столбцами по порядку, как и строки с пустыми
+  ячейками, у которых та же разметка. Любая другая строка сохраняет заголовок прямо над каждым числом.
+  `observations.source_col` — всегда место ячейки в самой таблице.
 - **Даты в `fsp`.** Поголовье скота дано на 1 января, поэтому во всех выпусках у него `period_type =
   'date'` и `period_start = period_end` = 1 января года над столбцом. «I եռ.», «I եռ./qrtr» и слово,
   разрезанное строками шапки («I | եռամս- | յակ»), — кварталы. Год с номером сноски («20261»)
-  читается как год. В таблице Word, где ячейки строк не стоят под ячейками шапки, ячейки
-  сопоставляются со столбцами по порядку; строка с другим числом ячеек сохраняет ту ячейку шапки,
-  что стоит прямо над ней.
+  читается как год.
 - **Нет русских названий.** У этих бюллетеней нет русской версии; `name_ru` заполнено только у
   единиц и раздела.
 
@@ -73,9 +77,9 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,318 | 4,169 | 2004-01 – 2026-09 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 3,236 | 32,105 | 2002-01 – 2025-12 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 21 | 502 | 2001-01 – 2025-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 5,537 | 85,495 | 2001-01 – 2026-09 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 3,236 | 32,213 | 2002-01 – 2025-12 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 19 | 501 | 2001-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 5,223 | 85,251 | 2001-01 – 2026-09 |
 
 ## Измерения
 
@@ -86,7 +90,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `section` | Раздел бюллетеня | 1 |
 | `table` | Таблица | 11 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 28 |
+| `variable` | Показатель столбца | 26 |
 
 Использовано выпусков: 281 (2002-02-28 – 2026-11-05)
 
@@ -96,20 +100,21 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 |---|---|
 | clusters_pass1 | 19 |
 | clusters_stitched | 7 |
-| collisions_column_position | 117 |
-| collisions_full_text | 117 |
+| collisions_column_position | 56 |
+| collisions_full_text | 56 |
+| labels_by_order | 181 |
 | obs_pct_ref | 4169 |
-| obs_pct_yoy | 32105 |
+| obs_pct_yoy | 32213 |
 | obs_share | 607 |
-| obs_value | 95098 |
+| obs_value | 94990 |
 | ru_table_none | 679 |
 | skipped_after_issue_period | 990 |
 | skipped_years | 0 |
 | table_clusters | 12 |
 | tables | 680 |
-| tables_continued_header_carried | 398 |
-| tables_continued_without_header | 3 |
+| tables_continued_header_carried | 401 |
 | tables_mixed_script | 0 |
+| tables_with_shifted_cells | 2 |
 | unit_merged_overlap | 7 |
 | unit_merged_scale | 27 |
 | unit_not_merged | 13 |

@@ -1,6 +1,6 @@
 # Արդյունաբերական կազմակերպություններում հիմնական արտադրատեսակների թողարկումը (բնեղեն արտահայտությամբ) (`ind_commodities`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T09:46:28+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T13:02:39+00:00
 
 Մասնագրում և նշումներ՝ [`series/ind_commodities/`](.)։ Բազա՝ `data/series/ind_commodities.duckdb`։
 
@@ -53,13 +53,17 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
   շարունակություն»-ը ստանում է նույն թողարկման 3.9 աղյուսակի վերնագիրը, իսկ եթե այն չկա՝ նախորդ
   աղյուսակինը։ Անասնապահության արտադրանքը բաժանվում է ըստ տեսակների (սպանդի համար իրացված անասուններ,
   կաթ, ձու, բուրդ)։ Աղյուսակը, որի վերնագիրը կորած է, ստանում է առանձին `table`՝ նշումով։
+- **Word-ի աղյուսակների վանդակները։** Word-ի որոշ աղյուսակներում տողերի վանդակները վերնագրի վանդակների
+  տակ չեն։ Դա ցույց է տալիս առանց դատարկ վանդակների այն տողը, որի վանդակների թիվը հավասար է վերնագրի
+  սյունակների թվին. նրա երկու թիվը նույն վերնագրի տակ է, մեկը տողերի անվանումների վերնագրի տակ է կամ
+  վանդակն անցնում է երկու վերնագրերի սահմանը։ Այդպիսի տողի վանդակները համադրվում են սյունակների հետ
+  ըստ հերթականության, ինչպես նաև նույն դասավորությամբ դատարկ վանդակներով տողերը։ Մյուս բոլոր տողերը
+  պահում են յուրաքանչյուր թվի անմիջապես վերևի վերնագիրը։ `observations.source_col`-ը միշտ վանդակի տեղն
+  է հենց աղյուսակում։
 - **`fsp`-ի ամսաթվերը։** Անասունների գլխաքանակը տրված է հունվարի 1-ի դրությամբ, ուստի բոլոր
   թողարկումներում այն ունի `period_type = 'date'` և `period_start = period_end` = սյունակի վրա նշված
   տարվա հունվարի 1-ը։ «I եռ.»-ը, «I եռ./qrtr»-ը և վերնագրի տողերով կտրված բառը («I | եռամս- | յակ»)
-  եռամսյակներ են։ Ծանոթագրության համարով տարին («20261») կարդացվում է որպես տարի։ Word-ի այն
-  աղյուսակներում, որտեղ տողերի վանդակները վերնագրի վանդակների տակ չեն, վանդակները համադրվում են
-  սյունակների հետ ըստ հերթականության. վանդակների այլ քանակով տողը պահում է վերնագրի այն վանդակը, որն
-  անմիջապես իր վերևում է։
+  եռամսյակներ են։ Ծանոթագրության համարով տարին («20261») կարդացվում է որպես տարի։
 - **Ռուսերեն անվանումներ չկան։** Այս տեղեկագրերը ռուսերեն տարբերակ չունեն. `name_ru`-ն լրացված է
   միայն միավորների և բաժնի համար։
 
@@ -77,9 +81,9 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 1,318 | 4,169 | 2004-01 – 2026-09 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 3,236 | 32,105 | 2002-01 – 2025-12 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 21 | 502 | 2001-01 – 2025-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 5,537 | 85,495 | 2001-01 – 2026-09 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 3,236 | 32,213 | 2002-01 – 2025-12 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 19 | 501 | 2001-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 5,223 | 85,251 | 2001-01 – 2026-09 |
 
 ## Չափումներ
 
@@ -90,7 +94,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `section` | Տեղեկագրի բաժին | 1 |
 | `table` | Աղյուսակ | 11 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 28 |
+| `variable` | Սյունակի փոփոխական | 26 |
 
 Օգտագործված թողարկումներ: 281 (2002-02-28 – 2026-11-05)
 
@@ -100,20 +104,21 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|
 | clusters_pass1 | 19 |
 | clusters_stitched | 7 |
-| collisions_column_position | 117 |
-| collisions_full_text | 117 |
+| collisions_column_position | 56 |
+| collisions_full_text | 56 |
+| labels_by_order | 181 |
 | obs_pct_ref | 4169 |
-| obs_pct_yoy | 32105 |
+| obs_pct_yoy | 32213 |
 | obs_share | 607 |
-| obs_value | 95098 |
+| obs_value | 94990 |
 | ru_table_none | 679 |
 | skipped_after_issue_period | 990 |
 | skipped_years | 0 |
 | table_clusters | 12 |
 | tables | 680 |
-| tables_continued_header_carried | 398 |
-| tables_continued_without_header | 3 |
+| tables_continued_header_carried | 401 |
 | tables_mixed_script | 0 |
+| tables_with_shifted_cells | 2 |
 | unit_merged_overlap | 7 |
 | unit_merged_scale | 27 |
 | unit_not_merged | 13 |

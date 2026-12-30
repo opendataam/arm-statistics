@@ -1,6 +1,6 @@
 # Социально-экономическое положение Республики Армения (`sv`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T12:06:37+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T12:46:32+00:00
 
 Спецификация и примечания: [`series/sv/`](.). База: `data/series/sv.duckdb`.
 
@@ -101,6 +101,14 @@ IDF; строки, состоящие только из периодов (мес
 ячейка заголовка над несколькими столбцами, перечисляющая подряд столько же лет («հունվար հունիս
 2006թ. 2005թ.»), отдаёт i-й год i-му столбцу.
 
+**Ячейки таблиц Word.** В части таблиц Word, в основном 2010–2015 годов, ячейки строк не стоят под
+ячейками шапки. Это видно по строке без пустых ячеек, в которой ячеек столько же, сколько столбцов в
+шапке: два её числа стоят под одним заголовком, одно стоит под заголовком названий строк или ячейка
+заходит за границу двух заголовков. Ячейки такой строки сопоставляются со столбцами по порядку, как и
+строки с пустыми ячейками, у которых та же разметка (`src/armstat/series/headers.py`). Любая другая
+строка сохраняет заголовок прямо над каждым числом. `observations.source_col` — всегда место ячейки в
+самой таблице.
+
 **Уточнённые значения.** Число, пересмотренное после предыдущего выпуска, бюллетень помечает ромбом
 (`793 602◊`); оно читается как число, а `observations.value_text` сохраняет знак. Похожее на год
 число пропускается, только если это действительно год: столбец лет, шапка, повторённая между
@@ -127,13 +135,13 @@ IDF; строки, состоящие только из периодов (мес
 | Код | Показатель | Единица | Периодичность | Измерения | Рядов | Значений | Период |
 |---|---|---|---|---|---|---|---|
 | `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | monthly | section, table, item, variable, unit, reference | 945 | 945 | 2001-01 – 2025-08 |
-| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | monthly | section, table, item, variable, unit | 3,534 | 22,568 | 2000-01 – 2026-06 |
-| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 4,538 | 37,412 | 1998-01 – 2026-10 |
-| `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 12,829 | 109,013 | 1991-01 – 2026-10 |
-| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 84,794 | 121,680 | 1988-01 – 2026-10 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 28,150 | 242,569 | 1991-01 – 2026-10 |
-| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 43,825 | 296,041 | 1992-01 – 2026-10 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,161,541 | 3,294,957 | 1990-01 – 2026-10 |
+| `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | monthly | section, table, item, variable, unit | 3,541 | 22,648 | 2000-01 – 2026-06 |
+| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 4,536 | 37,412 | 1998-01 – 2026-10 |
+| `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 12,638 | 108,882 | 1991-01 – 2026-10 |
+| `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 84,674 | 121,610 | 1988-01 – 2026-10 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 28,154 | 242,889 | 1991-01 – 2026-10 |
+| `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 43,572 | 294,338 | 1992-01 – 2026-10 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 1,160,767 | 3,291,106 | 1990-01 – 2026-10 |
 
 ## Измерения
 
@@ -144,7 +152,7 @@ IDF; строки, состоящие только из периодов (мес
 | `section` | Раздел бюллетеня | 202 |
 | `table` | Таблица | 11,080 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 15,692 |
+| `variable` | Показатель столбца | 15,652 |
 
 Использовано выпусков: 324 (2000-02-14 – 2026-12-07)
 
@@ -156,22 +164,23 @@ IDF; строки, состоящие только из периодов (мес
 | abs_unknown_reference | 382 |
 | clusters_pass1 | 12505 |
 | clusters_stitched | 1417 |
-| collisions_column_position | 158779 |
-| collisions_full_text | 165608 |
-| collisions_row_position | 32104 |
+| collisions_column_position | 155166 |
+| collisions_full_text | 161875 |
+| collisions_row_position | 32164 |
 | corrections_applied | 1 |
 | headings_completed | 52 |
+| labels_by_order | 33369 |
 | obs_abs_ref | 1010 |
-| obs_abs_yoy | 22583 |
+| obs_abs_yoy | 22663 |
 | obs_pct_dec | 42136 |
 | obs_pct_prev | 162561 |
-| obs_pct_ref | 134131 |
-| obs_pct_yoy | 285590 |
-| obs_share | 356978 |
-| obs_value | 3880734 |
-| ru_cols_exact | 280924 |
-| ru_cols_offset | 5579 |
-| ru_cols_unmatched | 47648 |
+| obs_pct_ref | 134107 |
+| obs_pct_yoy | 286293 |
+| obs_share | 357002 |
+| obs_value | 3879951 |
+| ru_cols_exact | 281344 |
+| ru_cols_offset | 5277 |
+| ru_cols_unmatched | 47100 |
 | ru_rows_exact | 1036190 |
 | ru_rows_offset | 13378 |
 | ru_rows_unmatched | 30823 |
@@ -187,8 +196,9 @@ IDF; строки, состоящие только из периодов (мес
 | tables | 70432 |
 | tables_continued_without_header | 5 |
 | tables_mixed_script | 0 |
+| tables_with_shifted_cells | 525 |
 | territory_links | 1003 |
-| unit_merged_overlap | 5582 |
-| unit_merged_scale | 27403 |
-| unit_not_merged | 13614 |
+| unit_merged_overlap | 5600 |
+| unit_merged_scale | 27447 |
+| unit_not_merged | 13590 |
 
