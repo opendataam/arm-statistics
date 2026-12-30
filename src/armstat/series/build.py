@@ -106,7 +106,7 @@ class Context:
         information."""
         cur = self.registry.execute(f"""
             SELECT t.table_id, t.sha256, t.table_no, t.sheet_name, t.title, t.caption, t.unit, t.template_id,
-                   t.source, t.pub_id, t.header_text, t.row_labels, t.n_numbers, t.is_primary, p.published_date, p.period_type, p.period_start, p.period_end,
+                   t.source, t.page_no, t.n_cols, t.pub_id, t.header_text, t.row_labels, t.n_numbers, t.is_primary, p.published_date, p.period_type, p.period_start, p.period_end,
                    p.title_hy AS pub_title_hy, p.title_en AS pub_title_en,
                    d.run_id, d.text_script, d.format,
                    (SELECT arg_min(f.file_name, f.file_id) FROM files f WHERE f.sha256 = t.sha256) AS file_name
@@ -155,6 +155,18 @@ class Context:
             ORDER BY k.table_id, o."row", o.col""").to_arrow_table().to_pylist()
         con.close()
         return rows
+
+    def staging_pages(self, tables: list[dict]) -> dict[tuple[str, int], str]:
+        """Text of all pages of the files of the given tables: {(sha256, page_no): text}."""
+        keys = pa.Table.from_pylist([{"sha256": s, "run_id": r} for s, r in {(t["sha256"], t["run_id"]) for t in tables}],
+                                    schema=pa.schema([("sha256", pa.string()), ("run_id", pa.string())]))
+        con = duckdb.connect()
+        con.register("_keys", keys)
+        glob = str(self.paths.staging / "pages" / "*.parquet")
+        rows = con.execute(f"""SELECT p.sha256, p.page_no, p.text FROM read_parquet('{glob}') p
+                               JOIN _keys k USING (sha256, run_id)""").fetchall()
+        con.close()
+        return {(sha, no): text or "" for sha, no, text in rows}
 
     def staging_labels(self, tables: list[dict]) -> dict[int, dict]:
         """Row and column labels by position: {table_id: {"rows": {row: label}, "cols": {col: label}}}."""

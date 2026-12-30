@@ -32,13 +32,20 @@ units and shares, and how the same table is matched across issues. Differences f
   table of its block; the tables of the following pages have only the row of column numbers as
   their title. Every table of a PDF or Word file takes the country, Yerevan or marz of the last
   heading before it as its title, which names the `table`.
+- **Crop headings (`fsp`, `crop_harvest`).** The tables of sown areas, yield and harvest by marz have
+  the same rows and columns for every crop, so the crop is read from the heading of each table: from
+  the text of the PDF page, from the rows of the grid or from the caption. A sheet or a page with
+  several tables is split at their headings ("3.2.1", "6.7 …"). One crop with one set of measures is
+  one `table` in all issues; a table whose crop is not known gets a `table` of its own with a note
+  and is joined with no crop. Rows of column numbers, and columns in which a PDF ran the figures of
+  two years together, are left out.
 - **No Russian names.** These bulletins have no Russian version; `name_ru` is empty except for the
   units and the section.
 
-Apart from the territory headings of `ind_nace2_marz`, the builder works without series-specific
-rules, so check the results before use: a table whose layout changed may be split into several
-`table` values, and `v_revisions` shows periods published with different values by several issues
-(revisions or a wrong match).
+Apart from the territory headings of `ind_nace2_marz` and the crop headings of `fsp` and
+`crop_harvest`, the builder works without series-specific rules, so check the results before use: a
+table whose layout changed may be split into several `table` values, and `v_revisions` shows periods
+published with different values by several issues (revisions or a wrong match).
 
 ## Indicators
 

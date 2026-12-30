@@ -1,6 +1,6 @@
 # Պարենային անվտանգություն և աղքատություն (`fsp`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:04:38+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T22:11:14+00:00
 
 Մասնագրում և նշումներ՝ [`series/fsp/`](.)։ Բազա՝ `data/series/fsp.duckdb`։
 
@@ -36,10 +36,18 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
   նրա բլոկի առաջին աղյուսակի վերևում. հաջորդ էջերի աղյուսակների վերնագրի փոխարեն միայն
   սյունակների համարների տողն է։ PDF կամ Word ֆայլի յուրաքանչյուր աղյուսակ ստանում է իրենից առաջ
   վերջին վերնագրի երկիրը, Երևանը կամ մարզը որպես իր վերնագիր, որը և `table`-ի անվանումն է։
+- **Մշակաբույսերի վերնագրեր (`fsp`, `crop_harvest`)։** Ըստ մարզերի ցանքատարածությունների,
+  բերքատվության և բերքի աղյուսակների տողերն ու սյունակները նույնն են բոլոր մշակաբույսերի համար, ուստի
+  մշակաբույսը վերցվում է յուրաքանչյուր աղյուսակի վերնագրից՝ PDF էջի տեքստից, ցանցի տողերից կամ
+  մակագրությունից։ Մի քանի աղյուսակ պարունակող թերթը կամ էջը բաժանվում է ըստ դրանց վերնագրերի
+  («3.2.1», «6.7 …»)։ Մեկ մշակաբույսը ցուցանիշների մեկ կազմով մեկ `table` է բոլոր թողարկումներում.
+  աղյուսակը, որի մշակաբույսը հայտնի չէ, ստանում է առանձին `table`՝ նշումով, և չի միավորվում որևէ
+  մշակաբույսի հետ։ Սյունակների համարների տողերը և այն սյունակները, որոնցում PDF-ը միացրել է երկու
+  տարվա թվերը, չեն վերցվում։
 - **Ռուսերեն անվանումներ չկան։** Այս տեղեկագրերը ռուսերեն տարբերակ չունեն. `name_ru`-ն լրացված է
   միայն միավորների և բաժնի համար։
 
-Բացի `ind_nace2_marz`-ի տարածքների վերնագրերից, կառուցիչն աշխատում է առանց շարքին հատուկ կանոնների,
+Բացի `ind_nace2_marz`-ի տարածքների և `fsp`-ի ու `crop_harvest`-ի մշակաբույսերի վերնագրերից, կառուցիչն աշխատում է առանց շարքին հատուկ կանոնների,
 ուստի օգտագործելուց առաջ ստուգեք արդյունքները. կառուցվածքը փոխած աղյուսակը կարող է բաժանվել
 `table`-ի մի քանի արժեքների, իսկ `v_revisions`-ը ցույց է տալիս այն ժամանակաշրջանները, որոնք մի քանի
 թողարկումներ հրապարակել են տարբեր արժեքներով (վերանայումներ կամ սխալ համադրում)։
@@ -55,18 +63,18 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,372 | 1,574 | 2000-01 – 2022-03 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 67 | 574 | 1996-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 382 | 1,214 | 2001-01 – 2024-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 39,287 | 333,027 | 1994-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 37,267 | 327,616 | 1994-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 1,839 |
+| `item` | Աղյուսակի տող | 1,829 |
 | `reference` | Համեմատության ժամանակաշրջան | 23 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 299 |
+| `table` | Աղյուսակ | 320 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 1,619 |
+| `variable` | Սյունակի փոփոխական | 1,580 |
 
 Օգտագործված թողարկումներ: 95 (2002-03-14 – 2026-11-25)
 
@@ -76,24 +84,29 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|
 | clusters_pass1 | 350 |
 | clusters_stitched | 50 |
-| collisions_column_position | 7553 |
-| collisions_full_text | 7553 |
+| collisions_column_position | 7327 |
+| collisions_full_text | 7327 |
 | collisions_row_position | 2 |
+| grids_split_at_headings | 66 |
+| grids_under_two_headings | 25 |
+| headings_from_page_text | 127 |
 | obs_pct_dec | 687 |
 | obs_pct_ref | 2366 |
 | obs_pct_yoy | 1285 |
 | obs_share | 5530 |
-| obs_value | 657587 |
-| ru_table_none | 7798 |
+| obs_value | 657524 |
+| ru_table_none | 7809 |
 | share_from_structure | 4734 |
 | skipped_after_issue_period | 458 |
 | skipped_unknown_reference | 2536 |
-| table_clusters | 300 |
-| tables | 7800 |
+| table_clusters | 321 |
+| tables | 7811 |
 | tables_continued_header_carried | 22 |
 | tables_mixed_script | 7171 |
+| tables_of_split_grids | 71 |
+| tables_same_crop_in_issue | 6 |
 | territory_links | 78 |
-| unit_merged_overlap | 454 |
-| unit_merged_scale | 1110 |
-| unit_not_merged | 411 |
+| unit_merged_overlap | 465 |
+| unit_merged_scale | 1108 |
+| unit_not_merged | 367 |
 
