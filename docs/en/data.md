@@ -139,13 +139,19 @@ Specific features that the extraction handles:
   `1 203,161`) or has a number with several comma groups, otherwise a decimal comma
   (`cells.text` and `observations.value_text` keep the published text);
 - **numbers of footnotes** set as superscript digits after a figure: `101.3¹` is 101.3, not 101.31
-  (extractor versions `pdf=16`, `excel=8`, `word=7`);
+  (since extractor versions `pdf=16`, `excel=8`, `word=7`);
 - **several numbers in one cell** (`armstat.extract.glued`): where a PDF table has no line between two
   rows or columns, or a line runs through a number, the numbers are set apart by their places on the
   page, if the labels of the rows or columns tell which is which. Otherwise the cell keeps its text
   (`38076 31245 121.9`) and gives no value to the time series; `build_info` counts such cells as
   `stats.cells_with_several_numbers`. A space out of place (`1 376 82.5`) is no value either, except in
   `sme` where the size classes add up with it;
+- **numbers cut by a line** (`armstat.extract.glued`, since `pdf=17`): a line of a PDF table may run
+  through a number and leave `101.` and `4` in two cells, or cut off its first digits or its minus
+  (`853` of 4853). The number goes whole to one column, if the page has it as one, its row has a label
+  and its column a heading. Otherwise, as with the captions of a chart, the piece gives no value:
+  `cells.text` and `observations.value_text` mark it with `│` (`101.│`), `build_info` counts such
+  cells as `stats.cells_with_a_piece_of_a_number`;
 - **continuation rows** without a label (e.g. a second row with percentages);
 - workbooks with technical, hidden or chart-only sheets.
 

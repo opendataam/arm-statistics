@@ -15,7 +15,8 @@ Staging datasets (``data/staging/<name>/part-*.parquet``):
 
 A cell that holds several numbers ("2 45 7", "35\\n33") counts as numeric here, with its digits run
 together, since the heuristics tell data from headings by it; the series databases leave it out
-(:meth:`armstat.series.build.SeriesBuilder.single_numbers`).
+(:meth:`armstat.series.build.SeriesBuilder.single_numbers`), and so they do with a piece of a number that
+a line of a PDF table cuts: its text has the mark "│" at the end ("101.│") in both datasets.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ from .grid import Grid, apply_comma_thousands, cell_record, close_spaced_numbers
 log = logging.getLogger(__name__)
 
 # Extractor version per format family: bump one to re-process only those files.
-EXTRACTOR_VERSIONS = {"pdf": "16", "excel": "8", "word": "7"}
+EXTRACTOR_VERSIONS = {"pdf": "17", "excel": "8", "word": "7"}
 EXTRACTOR_VERSION = ",".join(f"{k}={v}" for k, v in sorted(EXTRACTOR_VERSIONS.items()))
 
 

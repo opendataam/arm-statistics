@@ -5,21 +5,26 @@ rows or columns a cell holds the numbers of both ("4588897\\n286813\\n4378143", 
 and a line that runs through a number leaves its halves in two cells ("101." and "6 98.2" of 101.6 and
 98.2). The words of the page are whole and have a place, so that such a row is read again:
 
-* a number belongs to the column its middle is in (:func:`_mend_cut_numbers`), a cell merged over
-  several columns gives each its number (:func:`_split_merged`);
+* a number belongs to the column its middle is in (:func:`_cut_numbers`), also where the line cuts off
+  its first digits or its minus ("853" of 4853), or is the side of the table; a cell merged over several
+  columns gives each its number (:func:`_split_merged`);
 * two numbers stand under two numbers of the header ("1991  1992"): the column is two columns
   (:func:`_split_columns`);
 * the lines of the cells stand on the lines of the row labels: the row is several rows
   (:func:`_split_rows`).
 
-Only rows with several numbers in one cell are read again, and only where every number finds a place
-of its own. Elsewhere the cell stays as it is, and the series builders leave it out
-(:func:`armstat.extract.numbers.holds_several_numbers`).
+Only rows with several numbers in one cell or with cut numbers are read again, and only where every
+number finds a place of its own; a cut number needs a label and a heading too (:func:`_is_named`).
+Elsewhere the cell stays as it is, a piece of a number is marked (:func:`_mark_pieces`), and the series
+builders leave both out (:func:`armstat.extract.numbers.holds_several_numbers`,
+:func:`armstat.extract.numbers.is_piece_of_number`).
 """
 
 from __future__ import annotations
 
 import re
+import statistics
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -34,6 +39,12 @@ _DIGIT_RE = re.compile(r"\d")
 _SPACED_RE = re.compile(r"\d\s+\d")
 _NOTE_RE = re.compile(r"\d{1,2}(?:,\d{1,2})*")
 _YEAR_RE = re.compile(r"(?:19|20)\d\d")
+_NOTE_DIGITS = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹", "0123456789")
+_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
+_DECIMAL_RE = re.compile(r"[+\-−–]?(?:0|[1-9]\d*)[.,]\d+")
+_FIGURE_RE = re.compile(r"[\d.,+\-−–]")
+_AT_POINT_RE = re.compile(r"[.,]\d+|\d+[.,]")
+_INTERVAL_RE = re.compile(r"(\d+)\s*[-−–]\s*(\d+)")
 SAME_LINE = 2.5  # pt between the baselines of the words of one line
 # the gap between the thousands of one number is up to 0.4 of the height of its line, that between
 # the numbers of two columns 1.6 and more
@@ -86,6 +97,7 @@ class PageWords:
     words: list[Word]
     notes: list[Word] = field(default_factory=list)  # superscript numbers of footnotes
     read_chars: Callable[[], list[Word]] = list  # the characters of the page, one by one
+    _heights: list[tuple[float, int]] = field(default_factory=list)  # (middle, number) of the words from top to bottom
 
     @classmethod
     def of(cls, page) -> PageWords:
@@ -112,7 +124,10 @@ class PageWords:
         return self.read_chars()
 
     def inside(self, box: BBox) -> list[Word]:
-        return [w for w in self.words if box[0] <= w.xc <= box[2] and box[1] <= w.yc <= box[3]]
+        if len(self._heights) != len(self.words):
+            self._heights = sorted((w.yc, i) for i, w in enumerate(self.words))
+        a, b = bisect_left(self._heights, box[1], key=lambda h: h[0]), bisect_right(self._heights, box[3], key=lambda h: h[0])
+        return [w for i in sorted(i for _, i in self._heights[a:b]) if box[0] <= (w := self.words[i]).xc <= box[2]]
 
     def with_note(self, w: Word) -> Word:
         """The word with the number of a footnote at its end as such: "98.33" -> "98.3³"."""
@@ -124,7 +139,7 @@ class PageWords:
     def lines(self, box: BBox) -> list[list[Word]]:
         """The words in a cell line by line, those of one number joined, also with the number of a
         footnote after it, which stands higher ("51 465.0 ²")."""
-        words = [self._whole(w, box) for w in self.inside(box)]
+        words = [self.whole(w, box) for w in self.inside(box)]
         notes = [w for w in words if any(_same(w, n) for n in self.notes)]
         lines = [self._joined(line) for line in _in_lines([w for w in words if w not in notes])]
         alone = []
@@ -139,17 +154,23 @@ class PageWords:
                 alone.append(n)
         return _in_lines([w for line in lines for w in line] + alone)
 
-    def _whole(self, w: Word, box: BBox) -> Word:
+    def whole(self, w: Word, box: BBox) -> Word:
         """A number that reaches over a side of its cell, with a tab where two numbers meet there: the
         page has "123.9132.3" for a word when the numbers of two columns are set close to each other."""
         for x in (box[0], box[2]):
             if w.x0 < x - 1 and w.x1 > x + 1 and _DIGIT_RE.search(w.text):
                 chars = _once(sorted((c for c in self.chars if w.x0 - 0.5 <= c.xc <= w.x1 + 0.5 and w.y0 - 1 <= c.yc <= w.y1 + 1),
                                      key=lambda c: c.xc))
+                if "".join(c.text for c in chars) != w.text:
+                    continue
                 gaps = [(b.x0 - a.x1) / (w.y1 - w.y0) for a, b in pairwise(chars)]
                 i = next((i for i, c in enumerate(chars) if c.xc > x), 0)
-                if i and "".join(c.text for c in chars) == w.text and gaps[i - 1] > EVEN_GAP + max([0, *gaps[:i - 1], *gaps[i:]]):
+                if i and gaps[i - 1] > EVEN_GAP + max([0, *gaps[:i - 1], *gaps[i:]]):
                     return Word(w.x0, w.y0, w.x1, w.y1, f"{w.text[:i]}\t{w.text[i:]}")
+                wide = EVEN_GAP + max(0, statistics.median(gaps)) if len(gaps) > 2 else float("inf")
+                if max(gaps, default=0) > wide:  # the numbers of three columns or more
+                    parts = [("\t" if g > wide else "") + c.text for g, c in zip([0, *gaps], chars, strict=True)]
+                    return Word(w.x0, w.y0, w.x1, w.y1, "".join(parts))
         return w
 
     def _joined(self, line: list[Word]) -> list[Word]:
@@ -226,27 +247,24 @@ def _apart(text: str) -> bool:
 def separate_numbers(t: RuledTable) -> dict[str, int]:
     """Give the numbers run together in the cells of a table cells of their own, in place. Returns what
     was done, by kind."""
-    done = {"apart": 0, "cut": 0, "merged": 0, "columns": 0, "rows": 0}
+    done = {"apart": 0, "cut": 0, "merged": 0, "columns": 0, "rows": 0, "pieces": 0}
     _mark_notes(t)
     done["apart"] = _mark_numbers_apart(t)
     rows = sorted({c.row for c in t.grid.cells if _several(c.text)})
-    if not rows:
-        return done
-    cut = {r: whole for r in rows if (whole := _cut_numbers(t, r))}
-    if cut and all(_is_named(t, r, k) for r, whole in cut.items() for k, ws in whole.items() if ws):
-        # the same lines run through the header and the other rows
-        cut |= {r: whole for r in range(t.grid.n_rows) if r not in rows and (whole := _cut_numbers(t, r))}
-        for r, whole in cut.items():
-            _mend_cut_numbers(t, r, whole)
+    cut = _rows_to_mend(t, rows)
+    for r, whole in cut.items():
+        _mend_cut_numbers(t, r, whole)
+    if cut:
         for r in range(t.grid.n_rows):
             _mend_cut_words(t, r)
-        done["cut"] = sum(len(whole) for whole in cut.values())
+    done["cut"] = sum(len(whole) for whole in cut.values())
     done["merged"] = sum(_split_merged(t, r) for r in rows)
     if done["merged"]:
         for r in range(t.grid.n_rows):
             _part_label(t, r)
     done["columns"] = _split_columns(t)
     done["rows"] = _split_rows(t)
+    done["pieces"] = _mark_pieces(t)
     t.grid.cells.sort(key=lambda c: (c.row, c.col))
     return done
 
@@ -291,23 +309,182 @@ def _set(t: RuledTable, row: int, col: int, words: list[Word], box: BBox, **span
 
 # ------------------------------------------------------------------ numbers cut by a line
 
+def _rows_to_mend(t: RuledTable, glued: list[int]) -> dict[int, dict[int, list[Word]]]:
+    """{row: its cut numbers} for the rows whose cut numbers all have names, and for the rows of the
+    header over them, which the same lines run through. ``glued``: the rows with several numbers in a
+    cell. Where all of those are mended, the other rows are, too."""
+    crossed = {r for (r, _), b in t.boxes.items() for w in t.words.inside(b)
+               if (w.x0 < b[0] - 1 or w.x1 > b[2] + 1) and _DIGIT_RE.search(w.text)}
+    cut = {r: whole for r in sorted(crossed) if (whole := _cut_numbers(t, r))}
+    named = {r for r, whole in cut.items()
+             if all(_is_named(t, r, k, apart=True) for k, ws in whole.items() if ws and ws[0].is_value)}
+    if any(r in cut for r in glued) and all(r in named for r in glued if r in cut):
+        return cut
+    first = min(named, default=0)
+    return {r: whole for r, whole in cut.items() if r in named or r < first}
+
+
+def _figures(text: str) -> str:
+    """The characters of the numbers of a text, without spaces, signs of units and a point at the end."""
+    return "".join(_FIGURE_RE.findall(text)).rstrip(".,")
+
+
+def _characters(text: str) -> str:
+    """The characters of a cell to compare with those of the page: a letter of a legacy font is another
+    one there, and the number of a footnote is a digit."""
+    text = "".join("a" if ch.isalpha() else ch for ch in "".join(text.split()))
+    return text.translate(_NOTE_DIGITS)
+
+
+def _is_whole(c: Cell | None, words: list[Word]) -> bool:
+    """Whether a cell has all of the numbers whose middle is in it, and nothing of the others."""
+    return _figures(c.text if c else "") == _figures("".join(w.text for w in words))
+
+
+def _mark_pieces(t: RuledTable) -> int:
+    """Mark the cells left with a piece of a number ("101." of 101.4), which is no value."""
+    n = 0
+    for c in t.grid.cells:
+        box = t.boxes.get((c.row, c.col))
+        if box is None or c.number is None or holds_several_numbers(c.text) \
+                or _is_whole(c, [w for line in t.lines(c) for w in line]):
+            continue
+        around = [w for w in t.words.words if _overlaps(w, box)]
+        if _is_cut_at_point(c.text.strip(), [w.text for w in around]):
+            c.is_piece = True
+            n += 1
+            continue
+        over = [(w, x) for w in around for x in t.words.whole(w, box).text.split("\t")]
+        piece, noted = _figures(c.text), _figures(c.text.translate(_NOTE_DIGITS))  # "98.3³" is "98.33" on the page
+        if not any(x in (piece, noted) for _, word in over for x in _numbers(word)) \
+                and any(piece in _figures(x) and not _run_together(t, c.row, w, x) for w, x in over):
+            c.is_piece = True
+            n += 1
+    return n
+
+
+def _is_cut_at_point(text: str, words: list[str]) -> bool:
+    """"126." or ".9" of a word 126.9, whatever the gaps between its digits; not the number of a row, "4."."""
+    if not _AT_POINT_RE.fullmatch(text) or any(text in w.split() for w in words):
+        return False
+    rest = re.escape(text[-2:]) + r"\d" if text[-1] in ".," else r"\d" + re.escape(text[:2])
+    return any(re.search(rest, w) for w in words)
+
+
+def _numbers(text: str) -> list[str]:
+    """The numbers of a word: "(101.6%)" has 101.6, "2001թ." 2001; "-12.5" is not 12.5."""
+    figures = _figures(text)
+    if _is_value(text) and figures[:1] in ("-", "−", "–"):
+        return [figures]
+    return [figures, *_NUMBER_RE.findall(text)] if _is_value(text) else _NUMBER_RE.findall(text)
+
+
+def _run_together(t: RuledTable, row: int, w: Word, text: str) -> bool:
+    """Two numbers of a row that touch each other, for the page one word ("82266.896101.6"), with the line
+    between them: the cells have the numbers as they are."""
+    beside = [c.text for c in t.grid.cells if c.row == row and (b := t.boxes.get((row, c.col))) and _overlaps(w, b)]
+    return not _is_value(text) and len(beside) > 1 and all(_DECIMAL_RE.fullmatch(x) for x in beside)
+
+
+def _overlaps(w: Word, box: BBox) -> bool:
+    return min(w.x1, box[2]) - max(w.x0, box[0]) > 0.5 and min(w.y1, box[3]) - max(w.y0, box[1]) > 0.5
+
+
 def _cut_numbers(t: RuledTable, row: int) -> dict[int, list[Word]]:
-    """{column: its number} for the cells of a row that a line runs through a number of. A number goes
-    whole to the cell its middle is in, if each of the cells touched gets one number and nothing else."""
+    """{column: its number} for the cells of a row that a line cuts a number of, also the line at the side
+    of the table and that after the row label, which keeps its words. Each of the cells gets one number
+    at most (:func:`_places`), and the pieces in the cells are those of the numbers and nothing else."""
     boxes = {k: b for (r, k), b in t.boxes.items() if r == row}
-    touched: set[int] = set()
-    whole: dict[int, list[Word]] = {}
-    for k, b in boxes.items():
-        whole[k] = [w for line in t.words.lines(b) for w in line]
+    whole = {k: [w for line in t.words.lines(b) for w in line] for k, b in boxes.items()}
+    groups: list[set[int]] = []  # the cells that one number after another reaches over
+    side: set[int] = set()  # those with a number that reaches out of the table
     for ws in whole.values():
         for w in ws:
-            if _DIGIT_RE.search(w.text):
-                over = {k for k, b in boxes.items() if min(w.x1, b[2]) - max(w.x0, b[0]) > 1 and b[1] <= w.yc <= b[3]}
-                if len(over) > 1:
-                    touched |= over
-    if not all(len(whole[k]) <= 1 and all(w.is_value for w in whole[k]) for k in touched):
-        return {}
-    return {k: whole[k] for k in sorted(touched)}
+            if not _DIGIT_RE.search(w.text):
+                continue
+            over = {k for k, b in boxes.items() if _reaches(w, b)}
+            if over and (w.x0 < min(boxes[k][0] for k in over) - 1 or w.x1 > max(boxes[k][2] for k in over) + 1):
+                side |= over
+            elif len(over) < 2:
+                continue
+            groups = [g for g in groups if not g & over] + [over.union(*(g for g in groups if g & over))]
+    out: dict[int, list[Word]] = {}
+    for g in groups:
+        columns = sorted(g)
+        texts = {k: c.text if (c := t.cell(row, k)) else "" for k in columns}
+        first = columns[0]
+        label = first if any(ch.isalpha() for ch in texts[first]) and not all(w.is_value for w in whole[first]) else None
+        columns = [k for k in columns if k != label]
+        texts |= {k: _without_overflow(t, texts[k], boxes[k]) for k in columns}
+        numbers = sorted((w for k in columns for w in whole[k]), key=lambda w: w.x0)
+        place = _places(numbers, {k: boxes[k] for k in columns})
+        if sorted(_characters(x) for k in columns if (x := texts[k])) == sorted(_characters(w.text) for w in numbers):
+            # nothing is cut, wherever the middle of a word is that takes in the space before it; a number
+            # with a space between its digits ("2 13677") is written as the page has it
+            out |= {k: ws for k in columns if _several(texts[k])
+                    and (ws := [w for w in numbers if _characters(w.text) == _characters(texts[k])][:1])}
+            continue
+        pieces = _characters("".join(texts[k] for k in columns))
+        figures = _characters("".join(w.text for w in numbers))
+        name = None
+        if label is not None and pieces and figures.endswith(pieces):
+            name = _without_piece(texts[label], figures[:len(figures) - len(pieces)])
+            pieces = figures if name else ""
+        if place is not None and pieces and (label is None or name) and (
+                pieces == figures or (g & side and pieces in figures)):
+            out |= place
+            if name:
+                x0, y0, x1, y1 = boxes[label]
+                out[label] = [Word(x0, y0, x1, y1, name)]
+        elif len(g) > 1:  # the numbers beside it may be out of place, too
+            return {}
+    return {k: out[k] for k in sorted(out)}
+
+
+def _without_overflow(t: RuledTable, text: str, box: BBox) -> str:
+    """The text of a cell without the ends of words of the cell beside it, which run over into it
+    ("turn | over\n520992." of "turnover" and 520992.5)."""
+    if not any(ch.isalpha() for ch in text):
+        return text
+    beside = [x for w in t.words.words
+              if _overlaps(w, box) and not box[0] <= w.xc <= box[2] and not _DIGIT_RE.search(w.text)
+              for x in (w.text, t.decode(w.text, (w.x0 - 1, w.y0, w.x1 + 1, w.y1)))]
+    return "\n".join(" ".join(x for x in line.split() if _DIGIT_RE.search(x) or not any(x in word for word in beside))
+                     for line in text.split("\n"))
+
+
+def _reaches(w: Word, box: BBox) -> bool:
+    return min(w.x1, box[2]) - max(w.x0, box[0]) > 1 and box[1] <= w.yc <= box[3]
+
+
+def _places(numbers: list[Word], boxes: dict[int, BBox]) -> dict[int, list[Word]] | None:
+    """{column: its number, if any}, from left to right: the column that the middle of a number is in.
+    Where that gives two numbers to one column ("4 | 3.3 101.5" of 43.3 and 101.5), the only way to give
+    each number a column of its own that it reaches over; ``None`` when there is none or another one."""
+    if not all(w.is_value for w in numbers):
+        return None
+    middle = [next((k for k, b in boxes.items() if b[0] <= w.xc <= b[2]), None) for w in numbers]
+    if None not in middle and len(set(middle)) == len(middle):
+        return {k: [w for w, m in zip(numbers, middle, strict=True) if m == k] for k in boxes}
+    ways: list[list[int]] = [[]]
+    for w in numbers:
+        ways = [[*way, k] for way in ways for k, b in boxes.items() if _reaches(w, b) and (not way or k > way[-1])]
+        if len(ways) > 1000:
+            return None
+    if len(ways) != 1:
+        return None
+    return {k: [w for w, m in zip(numbers, ways[0], strict=True) if m == k] for k in boxes}
+
+
+def _without_piece(label: str, piece: str) -> str | None:
+    """The label of a row without the first digits of the number beside it: "Bread 9" with "9.5" of 99.5."""
+    lines = label.split("\n")
+    ends = [i for i, x in enumerate(lines) if x.endswith(piece) and (rest := x[:-len(piece)].rstrip())
+            and (rest[-1].isalpha() or x[:-len(piece)] != rest)] if piece else []
+    if len(ends) != 1:
+        return None
+    lines[ends[0]] = lines[ends[0]][:-len(piece)].rstrip()
+    return "\n".join(lines)
 
 
 def _mend_cut_numbers(t: RuledTable, row: int, whole: dict[int, list[Word]]) -> None:
@@ -316,13 +493,23 @@ def _mend_cut_numbers(t: RuledTable, row: int, whole: dict[int, list[Word]]) -> 
         _set(t, row, k, words, t.boxes[row, k], row_span=old.row_span if old else 1, col_span=old.col_span if old else 1)
 
 
-def _is_named(t: RuledTable, row: int, col: int) -> bool:
+def _is_named(t: RuledTable, row: int, col: int, apart: bool = False) -> bool:
     """Whether a number has a label in its row and a header over it, words or the numbers of the columns
     in a row with a label ("Ա 1 2 3"): the captions of the bars of a chart, which ``find_tables`` takes
-    for a table, have none."""
+    for a table, have none. ``apart``: the label is beside the number and the header over it, not around
+    it as the frame of a chart, a cell of all its words, or a label merged over the figures of its row."""
+    box, zone = t.boxes.get((row, col)), t.zone(col)
+    left = box[0] if box else zone[0] if zone else float("inf")
+    bottom = box[3] if box else t.rows[row][3]
     named = {c.row for c in t.grid.cells if _is_name(c.text)}
-    label = any(c.col < col and c.row <= row < c.row + c.row_span and _is_name(c.text) for c in t.grid.cells)
-    return label and any(c.row < row and c.row in named and c.col <= col < c.col + c.col_span for c in t.grid.cells)
+
+    def side(c: Cell, i: int) -> float:
+        return t.boxes[c.row, c.col][i] if (c.row, c.col) in t.boxes else 0.0
+
+    label = any(c.col < col and c.row <= row < c.row + c.row_span and _is_name(c.text)
+                and (not apart or side(c, 2) <= left + 1) for c in t.grid.cells)
+    return label and any(c.row < row and c.row in named and c.col <= col < c.col + c.col_span
+                         and (not apart or side(c, 3) < bottom - 1) for c in t.grid.cells)
 
 
 def _is_name(text: str) -> bool:
@@ -359,7 +546,7 @@ def _split_merged(t: RuledTable, row: int) -> int:
     for c in [c for c in t.grid.cells if c.row == row and c.col_span > 1
               and (_several(c.text) or _numbers_columns(c.text.split(), c.col_span))]:
         lines, columns = t.lines(c), t.columns_of(c)
-        if len(lines) != 1 or len(columns) < 2:
+        if len(lines) != 1 or len(columns) < 2 or _is_interval(c.text):
             continue
         place = [_column(w, columns) for w in lines[0]]
         if None in place or len(set(place)) != len(place):
@@ -373,9 +560,16 @@ def _split_merged(t: RuledTable, row: int) -> int:
             x0, x1 = t.zone(k)
             _set(t, row, k, [w], (x0, box[1], x1, box[3]), row_span=c.row_span)
         if numbering:  # the letter was decoded with the cell, alone it may not be
-            t.cell(row, place[0]).text = c.text.split()[0]
+            letter = t.cell(row, place[0])
+            letter.text, letter.number = c.text.split()[0], None
         n += 1
     return n
+
+
+def _is_interval(text: str) -> bool:
+    """An interval as a heading of two columns ("16 – 25" years of age), not 16 and -25."""
+    m = _INTERVAL_RE.fullmatch(text.strip())
+    return m is not None and int(m[1]) < int(m[2])
 
 
 def _numbers_columns(words: list[str], n_columns: int) -> bool:

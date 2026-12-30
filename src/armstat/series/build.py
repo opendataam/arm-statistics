@@ -19,7 +19,7 @@ import duckdb
 import pyarrow as pa
 
 from ..config import SQL_DIR, Paths
-from ..extract.numbers import holds_several_numbers
+from ..extract.numbers import CUT_MARK, holds_several_numbers, is_piece_of_number
 from .registry import load_series
 
 log = logging.getLogger(__name__)
@@ -123,7 +123,7 @@ class Context:
     def staging_cells(self, tables: list[dict], if_merged: Sequence[dict] = ()) -> list[dict]:
         """Raw cells (text, parsed number, spans) of the given tables, for tables whose headers or
         numbers the normalised observations miss. ``if_merged``: tables read only when one of their
-        numbers takes several columns."""
+        numbers takes several columns. ``is_piece``: a piece of a number, its mark removed."""
         keys = pa.Table.from_pylist(
             [{"sha256": t["sha256"], "run_id": t["run_id"], "table_no": t["table_no"], "table_id": t["table_id"], "whole": whole}
              for ts, whole in ((tables, True), (if_merged, False)) for t in ts],
@@ -135,8 +135,10 @@ class Context:
         if not files:
             con.close()
             return []
-        rows = con.sql("""
-            SELECT k.table_id, c."row", c.col, c.row_span, c.col_span, c.text, c.number
+        rows = con.sql(f"""
+            SELECT k.table_id, c."row", c.col, c.row_span, c.col_span, c.number,
+                   coalesce(c.number IS NOT NULL AND ends_with(c.text, '{CUT_MARK}'), false) AS is_piece,
+                   CASE WHEN is_piece THEN rtrim(c.text, '{CUT_MARK}') ELSE c.text END AS text
             FROM read_parquet(?) c
             JOIN _keys k USING (sha256, run_id, table_no)
             QUALIFY k.whole OR bool_or(c.col_span > 1 AND c.number IS NOT NULL) OVER (PARTITION BY k.table_id)
@@ -254,12 +256,15 @@ class SeriesBuilder:
         self.stats[key] = self.stats.get(key, 0) + n
 
     def single_numbers(self, obs: Iterable[Obs]) -> list[Obs]:
-        """The values without those read from a cell that holds several numbers, which has no value of
-        its own; they are counted in ``build_info`` (``stats.cells_with_several_numbers``)."""
+        """The values without those read from a cell that holds several numbers or a piece of one, which
+        has no value of its own; they are counted in ``build_info`` (``stats.cells_with_several_numbers``,
+        ``stats.cells_with_a_piece_of_a_number``)."""
         out = []
         for o in obs:
             if holds_several_numbers(o.value_text):
                 self.count("cells_with_several_numbers")
+            elif is_piece_of_number(o.value_text):
+                self.count("cells_with_a_piece_of_a_number")
             else:
                 out.append(o)
         return out

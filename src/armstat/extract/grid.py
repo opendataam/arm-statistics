@@ -23,7 +23,14 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .numbers import comma_kind, holds_several_numbers, is_year_like, parse_number, uses_comma_thousands
+from .numbers import (
+    CUT_MARK,
+    comma_kind,
+    holds_several_numbers,
+    is_year_like,
+    parse_number,
+    uses_comma_thousands,
+)
 
 _UNIT_RE = re.compile(
     r"(млн|млрд|тыс\.|тысяч|процент|%|драм|долл|тонн|человек|"  # ru
@@ -49,6 +56,12 @@ class Cell:
     row_span: int = 1
     col_span: int = 1
     is_formula: bool = False
+    is_piece: bool = False  # a piece of a number that a line of a PDF table cuts, not a value
+
+    @property
+    def published(self) -> str:
+        """The text for the staging files, with the mark of a piece of a number ("101.│")."""
+        return self.text + CUT_MARK if self.is_piece else self.text
 
 
 @dataclass
@@ -302,7 +315,7 @@ def normalise(grid: Grid, max_title_rows: int = 6) -> Normalised:
                     "row_label_inherited": inherited,
                     "col_label": " | ".join(col_path) if col_path else None,
                     "value": c.number,
-                    "value_text": c.text,
+                    "value_text": c.published,
                 }
             )
     quality = "good" if header_rows and stub_cols else "partial"
@@ -357,7 +370,7 @@ def cell_record(c: Cell) -> dict:
     return {
         "row": c.row,
         "col": c.col,
-        "text": c.text,
+        "text": c.published,
         "number": c.number,
         "row_span": c.row_span,
         "col_span": c.col_span,
