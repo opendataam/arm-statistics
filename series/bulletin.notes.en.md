@@ -17,6 +17,8 @@ units and shares, and how the same table is matched across issues. Differences f
   machinery as of 1 January) give values with `period_type = 'date'` and
   `period_start = period_end` = that date, unless a column names its own period. In other issues a
   table as of the day after their period ("as of 1 April" in January–March) has the period of the issue.
+- **Titles with several periods.** The one compared with ("January–June 2016, in % to January–June
+  2015") is not the period of the table.
 - **Legacy fonts.** As in `sv`, labels of old PDF files left in 8-bit Armenian fonts
   (`ÎáõÉïÇí³ïáñÝ»ñ`) are decoded from ArmSCII-8 before matching.
 - **Format of an issue.** Values come from the primary tables of the registry: Excel, else Word,

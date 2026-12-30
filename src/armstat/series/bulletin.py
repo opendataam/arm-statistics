@@ -965,7 +965,7 @@ class BulletinBuilder(SeriesBuilder):
         # a snapshot issue ("as of 1 January 2026") may name its date as a month ("2026թ. հունվար")
         issue_end = (pub_end.replace(day=calendar.monthrange(pub_end.year, pub_end.month)[1])
                      if t.get("period_type") == "date" else pub_end)
-        title_ps = [p for p in find_periods(title) if p.year and not self._as_of_next_day(title, p, issue_end)]
+        title_ps = self._title_periods(title, issue_end)
         table_year = title_ps[-1].year if title_ps else pub_end.year
         # names
         self.add_dim_value("section", t["section"], **self.section_names.get(t["section"], {}))
@@ -1498,6 +1498,30 @@ class BulletinBuilder(SeriesBuilder):
         if ref.m1 == ref.m2 == 12 and ref.year == target.year - 1:
             return "dec"
         return "ref"
+
+    @classmethod
+    def _title_periods(cls, title: str, issue_end: date) -> list[PeriodRef]:
+        """The periods of a title that can be the period of the table; the last one is.
+
+        Left out: a period compared with ("2005թ. … (1998թ. … նկատմամբ)"), and the first day after the
+        issue with all that is named before it, such as the date of the law on the marzes in the
+        paragraph above "2003թ. հունվարի 1-ի դրությամբ". Then the table has the period of the issue.
+
+        A period after the issue does not replace the one compared with, or the table would be left
+        out: the catalog may have a wrong year for the issue (1141 of construction)."""
+        ps = [p for p in find_periods(title) if p.year]
+        if ps and cls._as_of_next_day(title, ps[-1], issue_end):
+            return []
+        own = [p for p in ps if not _COMPARED_WITH_RE.match(title[p.span[1]:p.span[1] + 40])
+               and not cls._as_of_next_day(title, p, issue_end)]
+        # of a year alone only the start is compared: it stands for its months up to the issue
+        if own and own[-1].dates()[0 if own[-1].form == "year" else 1] <= issue_end:
+            if len(own) < len(ps) and own[-1].form != "year":
+                # lines of the headings of the columns in a wrong order ("2006թ. հունվարը … 2005թ.
+                # հունվարի 2002թ. նկատմամբ"): the period that ends with the issue is the one
+                own.sort(key=lambda p: p.form != "year" and p.dates()[1] == issue_end)
+            return own
+        return [p for p in ps if not cls._as_of_next_day(title, p, issue_end)]
 
     @staticmethod
     def _as_of_next_day(title: str, p: PeriodRef, issue_end: date) -> bool:
