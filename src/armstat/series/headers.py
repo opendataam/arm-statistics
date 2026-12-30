@@ -3,10 +3,11 @@
 The extracted observations take the label of a column from the header cells right above it. That
 may be the header of another column or none, and the figure gets a wrong name and period:
 
-* the cells of the header of a Word table and those of the rows below end at slightly different
-  places: "2015" lies over the figures of 2015 and a part of those of the first quarter of 2016, or the
-  first figure of a row under the header of the row labels. The first cell after the label of a
-  row is still that of the first column, so the cells go with the columns in their order;
+* the cells of the header of a Word table, or of a sheet copied from one, and those of the rows
+  below end at slightly different places: "2015" lies over the figures of 2015 and a part of those
+  of the first quarter of 2016, or the first figure of a row under the header of the row labels.
+  The first cell after the label of a row is still that of the first column, so the cells go with
+  the columns in their order;
 * one of the years has the number of a footnote, "2023 | 2024 | 2025 | 2026¹" with "20261" in the
   cell: the row is then no row of years but one of figures, and no column has a year;
 * the quarters are abbreviated, "2016 | I եռ." or "I եռ./qrtr", or cut into pieces, which is no period for
@@ -29,6 +30,7 @@ _HEADING_RE = re.compile(r"գլխաքանակը", re.I)  # "Կովերի գլխ�
 # "I եռ.", "I եռ./qrtr", "I եռ. qrtr 1" and the word cut by the lines of a header: "I | եռամս- | յակ"
 _QUARTER_RE = re.compile(r"(?:(?<=[\s|(-])|(?<=\d\d\d\dթ)|(?<=թ\.)|^)(IV|I{1,3})[\s|]*(?:" + r"[\s|-]*".join(("ե", "[ռո]", "ա", "մ", "ս", "յ?", "ա", "կ"))
                          + r"|ե[ռո](?:\s*\.|(?!\w))(?:\s*/?\s*qrtr\.?(?:\s*\d(?!\d))?)?)", re.I)
+_NO_FIGURE_RE = re.compile(r"\s*(?:[-–—−…. ]+|[xXхХ])\s*")  # in the place of a figure
 MAX_YEARS_BETWEEN = 5  # columns: "1996 | 2001 | 2002"
 
 
@@ -113,9 +115,37 @@ def header_columns(grid: Grid, header_rows: list[int]) -> list[tuple[int, int, b
     cells = {(a, b) for a, b in cells if not any(a < x < b for x in firsts)}
     cells = {(a, b) for a, b in cells if not any((x, y) != (a, b) and a <= x and y <= b for x, y in cells)}
     columns = _in_a_row(cells)
-    if columns and columns[-1][1] < grid.n_cols:
+    # the other tables of a sheet may be wider: what lies right of the header is no column of it
+    if columns and columns[-1][1] < grid.n_cols and grid.source != "sheet":
         columns.append((columns[-1][1], grid.n_cols, False))
     return columns
+
+
+def _next_header(grid: Grid, header_rows: list[int], columns: list[tuple[int, int, bool]]) -> int:
+    """The row where the next table of a sheet begins, with a header of its own: names of columns or
+    years and no figure. No header are the name of a row, which begins at the left edge ("incl.:") or
+    goes on from the row above, a line over all columns ("January-June 2019") and a row with a dash or
+    "x" for a figure."""
+    rows: dict[int, list[Cell]] = {}
+    for c in grid.cells:
+        if c.row > header_rows[-1] and c.text.strip():
+            rows.setdefault(c.row, []).append(c)
+    first = grid.n_cols  # the first column with figures so far
+    of_a_row = -1  # the last row with figures or the rest of its name
+    for row in sorted(rows):
+        cells = sorted(rows[row], key=lambda c: c.col)
+        figures = [c for c in cells if c.number is not None]
+        if len(figures) > 1 and all(is_year_like(c.number, c.text) for c in figures):
+            return row
+        if figures:
+            first, of_a_row = min(first, figures[0].col), row
+        elif not any(_NO_FIGURE_RE.fullmatch(c.text) for c in cells) and (names := [c for c in cells if c.col > 0]):
+            begin, end = names[0].col, names[0].col + names[0].col_span
+            if len(cells) == 1 and begin < first and row == of_a_row + 1:
+                of_a_row = row
+            elif len(names) > 1 or begin > first or end < columns[-1][1] or sum(begin <= x < end for x, *_ in columns) < 2:
+                return row
+    return grid.n_rows
 
 
 def _within(cells: set[tuple[int, int]], columns: list[tuple[int, int, bool]]) -> bool:
@@ -132,10 +162,20 @@ def columns_in_order(grid: Grid, header_rows: list[int], figures: dict[int, list
     of its figures lie under one header, one lies under that of the row labels or a cell lies across
     the edge of a column; its cells go with the columns in their order. A row with empty cells shows
     nothing itself: it goes like a shifted one when all its cells are laid out the same way. Where
-    a row that lies right has these cells too, the nearest of them tells."""
+    a row that lies right has these cells too, the nearest of them tells.
+
+    A sheet is shifted only when its figures take several columns, and its header holds up to the
+    next one: a sheet may have several tables, whose rows may happen to have as many cells."""
     columns = header_columns(grid, header_rows) if header_rows else None
     if not columns or len(columns) < 2:
         return {}
+    unnamed: set[int] = set()  # columns without a name in a sheet, where two tables may lie side by side
+    if grid.source == "sheet":
+        if not any(c.number is not None and c.col_span > 1 for c in grid.cells):
+            return {}
+        end, filled = _next_header(grid, header_rows, columns), grid.filled()
+        figures = {row: cols for row, cols in figures.items() if row < end}
+        unnamed = {i for i, (first, *_) in enumerate(columns) if not any(filled[r][first].strip() for r in header_rows)}
     under = {x: i for i, (first, end, _) in enumerate(columns) for x in range(first, end)}
     rows: dict[int, set[tuple[int, int]]] = {row: set() for row in figures}
     for c in grid.cells:
@@ -151,13 +191,14 @@ def columns_in_order(grid: Grid, header_rows: list[int], figures: dict[int, list
         if places is None or not all(filled for *_, filled in places):
             continue
         key = frozenset(cells)
-        lies = [under[c] for c in figures[row]]
+        lies = [under.get(c, len(columns)) for c in figures[row]]
         right = len(set(lies)) == len(lies) and 0 not in lies
-        if len(places) == len(columns) and 0 not in figures[row] and not (right and _within(cells, columns)):
+        if (len(places) == len(columns) and 0 not in figures[row] and not (right and _within(cells, columns))
+                and not any(a in figures[row] for i, (a, *_) in enumerate(places) if i in unnamed)):
             shifted.add(key)
             layouts[key] = {(a, b): i for i, (a, b, _) in enumerate(places)}
         elif right:
-            layouts.setdefault(key, {cell: under[cell[0]] for cell in cells})
+            layouts.setdefault(key, {cell: under.get(cell[0], len(columns)) for cell in cells})
         else:
             continue
         rows_of.setdefault(key, []).append(row)

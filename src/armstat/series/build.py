@@ -10,7 +10,7 @@ release of every value, computes summaries and writes the database with the comm
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -118,14 +118,15 @@ class Context:
         cols = [d[0] for d in cur.description]
         return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
 
-    def staging_cells(self, tables: list[dict]) -> list[dict]:
+    def staging_cells(self, tables: list[dict], if_merged: Sequence[dict] = ()) -> list[dict]:
         """Raw cells (text, parsed number, spans) of the given tables, for tables whose headers or
-        numbers the normalised observations miss."""
+        numbers the normalised observations miss. ``if_merged``: tables read only when one of their
+        numbers takes several columns."""
         keys = pa.Table.from_pylist(
-            [{"sha256": t["sha256"], "run_id": t["run_id"], "table_no": t["table_no"], "table_id": t["table_id"]}
-             for t in tables],
+            [{"sha256": t["sha256"], "run_id": t["run_id"], "table_no": t["table_no"], "table_id": t["table_id"], "whole": whole}
+             for ts, whole in ((tables, True), (if_merged, False)) for t in ts],
             schema=pa.schema([("sha256", pa.string()), ("run_id", pa.string()), ("table_no", pa.int32()),
-                              ("table_id", pa.int64())]))
+                              ("table_id", pa.int64()), ("whole", pa.bool_())]))
         con = duckdb.connect()
         con.register("_keys", keys)
         glob = str(self.paths.staging / "cells" / "*.parquet")
@@ -133,6 +134,7 @@ class Context:
             SELECT k.table_id, c."row", c.col, c.row_span, c.col_span, c.text, c.number
             FROM read_parquet('{glob}') c
             JOIN _keys k USING (sha256, run_id, table_no)
+            QUALIFY k.whole OR bool_or(c.col_span > 1 AND c.number IS NOT NULL) OVER (PARTITION BY k.table_id)
             ORDER BY k.table_id, c."row", c.col""").to_arrow_table().to_pylist()
         con.close()
         return rows
