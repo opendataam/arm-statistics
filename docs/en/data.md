@@ -130,6 +130,12 @@ Specific features that the extraction handles:
 - **hierarchical stubs**: indentation and rows like *including / of which / այդ թվում /
   в том числе*;
 - **code columns** (COICOP, NACE codes) left of the names;
+- **numbers of the rows** (`1.`, `2.`, `3.`, the column «Հ/Հ» or `№`) are a part of the label
+  (`1. Մանե`), not values (since `pdf=18`, `excel=9`, `word=8`). A column holds such numbers when they go up
+  by one, a label follows each of them, and they are written with a point, have a header that says so,
+  repeat the numbers of the table on the left or begin at 1 before the first label;
+- **tables side by side** (`1. | Մանե | 914 | 1. | Նարեկ | 1200`): the numbers of the rows right of the first
+  figures begin the second table, and its figures take the labels next to them, not those at the left edge;
 - **bilingual tables**: Armenian stub on the left and English/Russian stub on the right;
 - **numbers stored as text** with spaces / non-breaking spaces as thousand separators,
   decimal commas, footnote marks (`12.3*`), the mark of a revised value (`793 602◊`, also as the
