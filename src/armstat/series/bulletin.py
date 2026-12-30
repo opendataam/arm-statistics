@@ -42,6 +42,19 @@ from ..extract.numbers import is_year_like
 from ..extract.textfix import decode_armscii
 from .align import Candidates, TableCells, align_table
 from .build import Context, Dimension, Indicator, Obs, SeriesBuilder
+from .crops import (
+    MARZ_RE,
+    CropHarvestHeadings,
+    FspHeadings,
+    block,
+    complete_measures,
+    find_section,
+    heading_rows,
+    letters,
+    numbers_of,
+    page_sections,
+    under_two_headings,
+)
 from .labels import MONTHS_HY, normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
@@ -686,12 +699,8 @@ class BulletinBuilder(SeriesBuilder):
             t["section"] = ((file_section(t["file_name"]) or item_sections.get(t["sha256"]) or "-")
                             if self.sections_from_files else "-")
         hy = [t for t in hy if t["section"] not in self.skip_sections and (t["n_numbers"] or 0) > 0]
-        hy = self._one_script_per_issue(hy)
-        for t in hy:
-            for f in ("title", "caption", "unit", "header_text", "row_labels"):
-                t[f] = repair_armscii(t[f])
-            if t["text_script"] == "mixed":
-                self._split_table_labels(t)
+        hy = self._prepare_tables(ctx, self._one_script_per_issue(hy))
+        self._repair_labels(hy)
         if self.territory_headings:
             self._carry_territories(hy)
         log.info("%s: %d Armenian tables, %d Russian tables", self.code, len(hy), len(ru))
@@ -709,7 +718,7 @@ class BulletinBuilder(SeriesBuilder):
         align_stats: Counter = Counter()
         for i in range(0, len(pubs), self.batch_size):
             batch = [t for p in pubs[i:i + self.batch_size] for t in by_pub[p]]
-            rows = ctx.staging_observations(batch)
+            rows = self._observations(ctx, batch)
             mixed = {t["table_id"] for t in batch if t["text_script"] == "mixed"}
             for r in rows:
                 for f in ("row_label", "row_group", "col_label"):
@@ -746,6 +755,20 @@ class BulletinBuilder(SeriesBuilder):
         for k, v in align_stats.items():
             self.count(k, v)
         self._finalize_names()
+
+    def _repair_labels(self, tables: list[dict]) -> None:
+        for t in tables:
+            for f in ("title", "caption", "unit", "header_text", "row_labels"):
+                t[f] = repair_armscii(t[f])
+            if t["text_script"] == "mixed":
+                self._split_table_labels(t)
+
+    def _prepare_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
+        """The tables to match across issues; a subclass may split them or give them a heading."""
+        return tables
+
+    def _observations(self, ctx: Context, tables: list[dict]) -> list[dict]:
+        return ctx.staging_observations(tables)
 
     def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         """Tables without those Armstat published by mistake: each gives its place to the right
@@ -1531,8 +1554,198 @@ class IndSizeBuilder(SimpleBulletinBuilder):
     code = "ind_size"
 
 
-class FspBuilder(SimpleBulletinBuilder):
+class CropBulletinBuilder(SimpleBulletinBuilder):
+    """Bulletins with a table of the same rows and columns for every crop (see
+    :mod:`armstat.series.crops`): such a table belongs to the crop its heading names. The heading is
+    taken from the grid, the text of the page or the caption; a grid with several headings is split
+    at them. Tables of one crop and one set of measures are one table across issues, whatever their
+    layout; a table by marz whose crop is not known is a table of its own. The other tables are
+    matched as in every bulletin, by the grids as they were extracted."""
+
+    headings: type[FspHeadings] | type[CropHarvestHeadings]
+
+    def _prepare_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
+        self._as_extracted = [{**t} for t in tables]
+        pages = ctx.staging_pages([t for t in tables if t["source"] == "pdf"])
+        sections: dict[tuple[str, int], list] = {}
+        out: list[dict] = []
+        for i in range(0, len(tables), 500):
+            part = tables[i:i + 500]
+            cells: dict[int, list[dict]] = defaultdict(list)
+            for c in ctx.staging_cells([t for t in part if t["source"] in ("pdf", "sheet")]):
+                cells[c["table_id"]].append(c)
+            for t in part:
+                for b in self._split_at_headings(t, cells[t["table_id"]]) or [t]:
+                    out.append(b)
+                    if "subject" in b:
+                        continue
+                    if b["source"] == "pdf" and b["page_no"]:
+                        key = (b["sha256"], b["page_no"])
+                        if key not in sections:
+                            sections[key] = page_sections(pages.get(key, ""), self.headings)
+                        first, last = b.get("block", (0, float("inf")))
+                        self._heading_from_page(b, [c for c in cells[t["table_id"]] if first <= c["row"] < last], sections[key])
+                    if "subject" not in b:
+                        self._heading_from_caption(b)
+        self._unnumbered_headings(out)
+        self._continued_tables(out)
+        for t in out:
+            if t.get("subject") is None and not t.get("other_heading") and self.headings.without_heading(t):
+                t["crop_unknown"] = True
+            if t.get("crop_unknown"):
+                self.count("tables_crop_unknown")
+        return out
+
+    def _split_at_headings(self, t: dict, cells: list[dict]) -> list[dict] | None:
+        """The tables of a grid with headings among its rows; ``None``: no such rows, or the one
+        heading above the table of a sheet, which is its title already."""
+        heads = heading_rows(cells, self.headings)
+        subjects = [self.headings.of_section(text) for *_, text in heads]
+        if not any(subjects) or (len(heads) == 1 and t["source"] == "sheet"):
+            return None
+        ends = [first for first, *_ in heads] + [max(c["row"] for c in cells) + 1]
+        starts = [0] + [row + 1 for _, row, _ in heads]
+        out = []
+        for k, (first, last) in enumerate(zip(starts, ends, strict=True)):
+            n = block(t["source"], cells, first, last)
+            labels = " | ".join(dict.fromkeys(o["row_label"] or "" for o in n.observations))
+            # nothing under "4. Technical crops, …", which stands right above "4.1 …"; above the first
+            # heading may be a table whose own heading is not a row of the grid
+            if not n.observations or (k == 0 and not MARZ_RE.search(labels)):
+                continue
+            header = [c["text"] for c in cells if c["row"] - first in n.header_rows]
+            part = {**t, "table_id": -(t["table_id"] * 100 + k), "grid_id": t["table_id"], "block": (first, last),
+                    "unit": n.unit, "header_text": " | ".join(dict.fromkeys(header)), "row_labels": labels,
+                    "n_numbers": len(n.observations)}
+            if k:
+                text, subject = heads[k - 1][2], subjects[k - 1]
+                part.update(title=text, caption=text, subject=subject, other_heading=subject is None)
+            out.append(part)
+        self.count("grids_split_at_headings")
+        self.count("tables_of_split_grids", len(out))
+        return out
+
+    def _heading_from_page(self, t: dict, cells: list[dict], sections: list) -> None:
+        numbers = numbers_of(c["text"] for c in cells if c["number"] is not None)
+        i = find_section(numbers, sections)
+        if i is None and under_two_headings(numbers, sections):
+            t["other_heading"] = True
+            t["crop_unknown"] = self.headings.without_heading(t)
+            self.count("grids_under_two_headings")
+        elif i == 0:
+            t["above_headings"] = True  # maybe the end of the table of the page before
+        elif i:
+            subject = self.headings.of_section(sections[i][0])
+            if subject is None:
+                t["other_heading"] = True
+            else:
+                t.update(subject=subject, title=subject.title, caption=subject.title)
+                self.count("headings_from_page_text")
+
+    def _heading_from_caption(self, t: dict) -> None:
+        if t.get("other_heading") or t.get("above_headings"):
+            return
+        subject = (self.headings.subject(repair_armscii(t["caption"]))
+                   or self.headings.subject(repair_armscii(t["title"])))
+        if subject is not None:
+            t["subject"] = subject
+            if t["source"] != "sheet" and t["text_script"] != "mixed":  # without the footnotes before it
+                t.update(title=subject.title, caption=subject.title)
+
+    def _unnumbered_headings(self, tables: list[dict]) -> None:
+        """A heading without its number at the end of a caption: known from other issues."""
+        known = {t["subject"].crop: t["subject"] for t in tables if t.get("subject") and not t["subject"].measures}
+        for t in tables:
+            if t["source"] == "pdf" or t.get("subject") or t.get("other_heading"):
+                continue
+            text = letters(repair_armscii(t["caption"]) or "")
+            crop = max((k for k in known if len(k) >= 15 and text.endswith(k)), key=len, default=None)
+            if crop:
+                t.update(subject=known[crop], title=known[crop].title, caption=known[crop].title)
+                self.count("headings_without_number")
+
+    def _continued_tables(self, tables: list[dict]) -> None:
+        """The last rows of a table by marz on the next page of a PDF, above its first heading."""
+        by_file: dict[str, list[dict]] = defaultdict(list)
+        for t in tables:
+            if t["source"] == "pdf":
+                by_file[t["sha256"]].append(t)
+        for file_tables in by_file.values():
+            main: dict | None = None
+            for t in sorted(file_tables, key=lambda x: x["table_no"]):
+                if t.get("subject") or t.get("other_heading"):
+                    main = t if t.get("subject") else None
+                elif (t.get("above_headings") and main is not None and t["page_no"] == main["page_no"] + 1
+                        and t["n_cols"] == main["n_cols"] and self.headings.without_heading(t)):
+                    t.update(subject=main["subject"], title=main["title"], caption=main["caption"],
+                             continues=main["table_id"])
+                    self.count("tables_continued_on_next_page")
+
+    def _observations(self, ctx: Context, tables: list[dict]) -> list[dict]:
+        rows = super()._observations(ctx, [t for t in tables if "block" not in t])
+        blocks = [t for t in tables if "block" in t]
+        if blocks:
+            grids = {t["grid_id"]: {**t, "table_id": t["grid_id"]} for t in blocks}
+            cells: dict[int, list[dict]] = defaultdict(list)
+            for c in ctx.staging_cells(list(grids.values())):
+                cells[c["table_id"]].append(c)
+            for t in blocks:
+                rows += [{"table_id": t["table_id"], **o}
+                         for o in block(t["source"], cells[t["grid_id"]], *t["block"]).observations]
+        # the rows on the next page have no header: that of the first part, column by column
+        main = {t["table_id"]: t["continues"] for t in tables if "continues" in t}
+        labels = {(r["table_id"], r["col"]): r["col_label"] for r in rows if r["table_id"] in set(main.values())}
+        for r in rows:
+            if r["table_id"] in main and not r["col_label"]:
+                r["col_label"] = labels.get((main[r["table_id"]], r["col"]))
+        with_crop = {t["table_id"] for t in tables if t.get("subject")}
+        columns: dict[int, dict[int, str | None]] = defaultdict(dict)
+        for r in rows:
+            if r["table_id"] in with_crop:
+                columns[r["table_id"]][r["col"]] = r["col_label"]
+        completed = {(t, col): label for t, cols in columns.items() for col, label in complete_measures(cols).items()}
+        for r in rows:
+            r["col_label"] = completed.get((r["table_id"], r["col"]), r["col_label"])
+        return rows
+
+    def _cluster(self, tables: list[dict]) -> dict[int, Group]:
+        self._repair_labels(self._as_extracted)
+        matched = super()._cluster(self._as_extracted)
+        assigned: dict[int, Group] = {}
+        groups: dict[tuple[str, int], Group] = {}  # (heading, which one in the issue)
+        # the larger one first: a header read as a table of its own ("2001 | 2002 | …") comes second
+        for t in sorted(tables, key=lambda x: -(x["n_numbers"] or 0)):
+            if "continues" in t:
+                continue
+            if t.get("crop_unknown"):
+                kind, key = "crop?", f"{t['sha256']}|{t['table_no']}|{t.get('block')}"
+            elif t.get("subject"):
+                kind, key = "crop", t["subject"].key
+            elif "block" in t:  # another table in the grid of a crop ("3.9. Cattle, …" under the grapes)
+                kind, key = "heading", letters(t["title"] or "")
+            else:
+                assigned[t["table_id"]] = matched[t["table_id"]]
+                continue
+            n = 0
+            while (key, n) in groups and t["pub_id"] in groups[(key, n)].pubs:
+                n += 1
+            if n:
+                self.count("tables_same_crop_in_issue")
+            code = f"{t['section']}.{_code(kind, key, str(n), n=6)}"
+            if kind == "crop?":
+                self.add_dim_value("table", code, note="the crop is not known: the heading of the table is lost")
+            g = assigned[t["table_id"]] = groups.setdefault((key, n), Group(-len(groups) - 1, t["section"], code=code))
+            g.add(t["table_id"], t["pub_id"], t["published_date"] or date.min, None)
+        for t in tables:
+            if "continues" in t:
+                assigned[t["table_id"]] = assigned[t["continues"]]
+        self.stats.update(tables=len(assigned), table_clusters=len({g.uid for g in assigned.values()}))
+        return assigned
+
+
+class FspBuilder(CropBulletinBuilder):
     code = "fsp"
+    headings = FspHeadings
 
 
 class ConstructionBuilder(SimpleBulletinBuilder):
@@ -1547,8 +1760,9 @@ class AgriRealizationBuilder(SimpleBulletinBuilder):
     code = "agri_realization"
 
 
-class CropHarvestBuilder(SimpleBulletinBuilder):
+class CropHarvestBuilder(CropBulletinBuilder):
     code = "crop_harvest"
+    headings = CropHarvestHeadings
 
 
 class AgriMachineryBuilder(SimpleBulletinBuilder):
