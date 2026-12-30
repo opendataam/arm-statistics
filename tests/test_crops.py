@@ -155,8 +155,8 @@ class _Context:
     def __init__(self, cells, pages=None):
         self.cells, self.pages = cells, pages or {}
 
-    def staging_cells(self, tables):
-        ids = {t["table_id"] for t in tables}
+    def staging_cells(self, tables, if_merged=()):
+        ids = {t["table_id"] for t in [*tables, *if_merged]}
         return [dict(c) for c in self.cells if c["table_id"] in ids]
 
     def staging_pages(self, tables):

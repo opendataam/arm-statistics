@@ -826,15 +826,16 @@ class BulletinBuilder(SeriesBuilder):
 
     def _in_their_columns(self, ctx: Context, tables: list[dict], rows: list[dict],
                           years: dict[int, tuple[int, dict[int, int]]] | None = None, count: bool = True) -> list[dict]:
-        """The observations with the right column and its label where the cells of a Word table do not
-        lie under the headers of their columns; ``source_col`` keeps the place of the cell. ``years``:
-        the headers to read again first (:meth:`_noted_years`)."""
+        """The observations with the right column and its label where the cells of a Word table or a
+        sheet do not lie under the headers of their columns; ``source_col`` keeps the place of the
+        cell. ``years``: the headers to read again first (:meth:`_noted_years`)."""
         years = years or {}
         obs_of: dict[int, list[dict]] = defaultdict(list)
         for r in rows:
             obs_of[r["table_id"]].append(r)
         cells: dict[int, list[dict]] = defaultdict(list)
-        for c in ctx.staging_cells([t for t in tables if t["table_id"] in years or t["source"] == "docx"]):
+        whole = [t for t in tables if t["table_id"] in years or t["source"] == "docx"]
+        for c in ctx.staging_cells(whole, [t for t in tables if t["source"] == "sheet" and t["table_id"] not in years]):
             cells[c["table_id"]].append(c)
         stats: Counter = Counter()
         for t in tables:
@@ -848,7 +849,7 @@ class BulletinBuilder(SeriesBuilder):
                 stats["tables_with_noted_years"] += 1
             else:
                 header = normalise(grid)
-            if t["source"] != "docx":
+            if t["source"] == "pdf":
                 continue
             figures: dict[int, list[int]] = defaultdict(list)
             for o in obs_of[tid]:

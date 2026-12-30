@@ -95,13 +95,17 @@ A month takes the year printed under it ("հունվար | 2017թ." is January 2
 cell over several columns that lists as many years one after another ("հունվար հունիս 2006թ.
 2005թ.") gives the i-th year to the i-th column.
 
-**Cells of Word tables.** In some Word tables, mostly of 2010–2015, the cells of the rows do not stand
+**Cells of Word tables and sheets.** In some Word tables, mostly of 2010–2015, and in some sheets the cells of the rows do not stand
 under the cells of the header. A row without empty cells and with as many cells as the header has
 columns shows it: two of its figures stand under one heading, one stands under the heading of the row
 names, or a cell crosses the border of two headings. The cells of such a row go with the columns in
 their order, and so do the rows with empty cells that are laid out the same way
 (`src/armstat/series/headers.py`). Every other row keeps the heading right above each figure.
 `observations.source_col` is always the place of the cell in the table.
+
+A sheet is read this way only when some of its figures take several columns, and only up to the next
+header: many sheets have several tables one under another. The figures of the lower tables keep the
+heading right above them in the first header, which may not be their own.
 
 **Revised values.** The bulletin marks a figure revised since the previous issue with a lozenge
 (`793 602◊`); it is read as a number, and `observations.value_text` keeps the mark. A year among

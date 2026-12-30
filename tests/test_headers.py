@@ -2,6 +2,8 @@
 
 from datetime import date
 
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from armstat.extract.grid import normalise
@@ -32,8 +34,8 @@ class _Context:
     def __init__(self, cells):
         self.cells = cells
 
-    def staging_cells(self, tables):
-        return [dict(c) for c in self.cells if c["table_id"] in {t["table_id"] for t in tables}]
+    def staging_cells(self, tables, if_merged=()):
+        return [dict(c) for c in self.cells if c["table_id"] in {t["table_id"] for t in [*tables, *if_merged]}]
 
     def staging_observations(self, tables):
         return [{"table_id": t["table_id"], **o} for t in tables
@@ -131,9 +133,9 @@ def test_cells_of_a_word_table_go_with_the_columns_in_their_order():
     assert {o["col_label"] for o in obs if o["value"] in (15.2, 25.3, 17.4)} == {"2016 | I եռ./qrtr"}
 
 
-def _moved(rows, header_rows=None):
+def _moved(rows, header_rows=None, source="docx"):
     """{(row, column of the cell): first column of its header} of a table."""
-    grid = to_grid("docx", _cells(rows))
+    grid = to_grid(source, _cells(rows))
     n = normalise(grid)
     if header_rows is not None:
         assert n.header_rows == header_rows
@@ -263,6 +265,101 @@ def test_a_russian_table_has_the_same_columns():
     obs = b._in_their_columns(ctx, [t], ctx.staging_observations([t]), count=False)
     assert {o["col_label"].split(" | ")[0] for o in obs if o["value"] in (13.2, 17.2, 0.7)} == {"Экспорт"}
     assert {o["col"] for o in obs} == {2, 4, 6, 8, 10, 12} and "labels_by_order" not in b.stats
+
+
+# ------------------------------------------------------------------ sheets
+
+# wages, issue 2170: the figures take other columns of the sheet than their headers
+PAY = {0: [(0, 1, 3, "Կազմակերպություններն ըստ չափի"), (1, 1, 3, "Կազմակերպությունների թիվը"), (2, 3, 1, "Ընդամենի"),
+           (5, 1, 3, "Աշխատողների թվաքանակը, մարդ"), (6, 3, 1, "Ընդամենի"), (9, 2, 3, "Աշխատողների միջին թվաքանակը, մարդ"), (11, 1, 1, "Միջին")],
+       1: [(2, 3, 1, "նկատմամբ,"), (6, 3, 1, "նկատմամբ,"), (11, 1, 1, "ամսական աշխատավարձը, դրամ")],
+       2: [(2, 3, 1, "%"), (6, 3, 1, "%")],
+       3: [(0, 12, 1, "Ընդամենը")],
+       **{r: [(0, 1, 1, x), *((c, n, 1, v) for (c, n), v in zip(((1, 2), (3, 1), (4, 3), (7, 1), (8, 2), (10, 2)), values, strict=True))]
+          for r, (x, *values) in enumerate((("Ընդամենը", 42931, 100, 588243, 100, 13.7, 179002), ("1-9 աշխատող", 33888, 78.9, 92536, 15.7, 2.7, 96505),
+                                            ("10-49 աշխատող", 7130, 16.6, 151299, 25.7, 21.2, 133588)), 4)}}
+PAY_COLUMNS = {1: 1, 3: 2, 4: 5, 7: 6, 8: 9, 10: 11}
+
+
+def test_figures_of_a_sheet_in_other_columns_than_their_headers():
+    t = _table(source="sheet", title="Աշխատանքի վարձատրություն", period_type="ytd", period_start=date(2019, 1, 1), period_end=date(2019, 3, 31))
+    ctx = _Context(_cells(PAY))
+    before = {o["value"]: o["col_label"] for o in ctx.staging_observations([t])}
+    assert before[179002].startswith("Աշխատողների միջին թվաքանակը") and before[588243].startswith("Ընդամենի")
+    b = SVBuilder()
+    obs = {o["value"]: o for o in b._observations(ctx, [t])}
+    assert obs[179002]["col_label"].startswith("Միջին | ամսական աշխատավարձը") and obs[588243]["col_label"].startswith("Աշխատողների թվաքանակը")
+    assert obs[13.7]["col_label"].startswith("Աշխատողների միջին թվաքանակը") and obs[179002]["source_col"] == 10
+    assert b.stats["labels_by_order"] == 9 and b.stats["tables_with_shifted_cells"] == 1
+    assert _moved(PAY, [0, 1, 2, 3], "sheet") == {(r, c): x for r in (4, 5, 6) for c, x in PAY_COLUMNS.items()}
+
+
+def _below(*lines):
+    """The rows of PAY and further down the lines, then one more row laid out like them."""
+    rows = {**PAY, **dict(enumerate(lines, 7))}
+    return max(rows) + 1, {**rows, max(rows) + 1: [(c, n, 1, v if c else "50 և ավելի աշխատող") for c, n, _, v in PAY[6]]}
+
+
+@pytest.mark.parametrize("lines", [
+    [[(0, 12, 1, "Պետական")]], [[(1, 11, 1, "2019թ. հունվար-մարտ")]], [[(0, 1, 1, "Կազմակերպություններ"), (1, 11, 1, "2018թ.")]],
+    [[(0, 1, 1, "այդ թվում`")]], [[(0, 1, 1, "250 և ավելի"), (1, 2, 1, "-"), (4, 3, 1, "x")]]])
+def test_the_header_of_a_sheet_holds_after_lines_between_the_rows(lines):
+    row, rows = _below(*lines)
+    assert {c: x for (r, c), x in _moved(rows, [0, 1, 2, 3], "sheet").items() if r == row} == PAY_COLUMNS
+
+
+@pytest.mark.parametrize("header", [
+    [(1, 2, 1, "2018թ."), (3, 9, 1, "2019թ.")], [(1, 2, 1, "միավոր")], [(8, 2, 1, "հազ. դրամ")],
+    [(0, 1, 1, "Մարզեր"), (1, 2, 1, 2016), (3, 1, 1, 2017), (4, 3, 1, 2018)]])
+def test_the_header_of_a_sheet_ends_where_the_next_table_begins(header):
+    row, rows = _below([(0, 12, 1, "Թափուր աշխատատեղեր")], header)
+    assert {r for r, _ in _moved(rows, [0, 1, 2, 3], "sheet")} == {4, 5, 6}
+
+
+def test_a_name_that_goes_on_in_the_next_row_is_no_header():
+    """Wages by activity, issue 2464: the names stand in the second column, below their codes."""
+    rows = {0: [(0, 1, 1, "ԿԴԵՍ"), (2, 1, 1, "Всего, драм"), (3, 2, 1, "%, всего"), (5, 1, 1, "%, негосударственный")],
+            1: [(0, 1, 1, "F"), (1, 1, 1, "Строительство"), (2, 1, 1, 209047), (3, 1, 1, 103.7), (4, 2, 1, 112.5)],
+            2: [(0, 1, 2, "G"), (1, 1, 1, "Оптовая и розничная торговля;"), (2, 1, 2, 146209), (3, 1, 2, 106.1), (4, 2, 2, 105.5)],
+            3: [(1, 1, 1, "Ремонт автомобилей")],
+            4: [(0, 1, 1, "H"), (1, 1, 1, "Перевозки"), (2, 1, 1, 212156), (3, 1, 1, 111.7), (4, 2, 1, 111.8)]}
+    assert _moved(rows, [0], "sheet") == {(r, c): x for r in (1, 2, 4) for c, x in ((2, 2), (3, 3), (4, 5))}
+
+
+def test_what_is_no_shift_in_a_sheet():
+    # the figures take one column each: rows of another table (issue 1939, section 530)
+    assert _moved({0: [(2, 1, 1, "Всего")], 1: [(0, 1, 2, "Взрослые"), (1, 1, 1, "всего"), (2, 1, 1, 593271)], 2: [(1, 1, 1, "на 100 000"), (2, 1, 1, 24819.9)],
+                   3: [(0, 1, 1, "Анемия"), (1, 1, 1, 12.2)], 4: [(0, 1, 1, "Гипертензия"), (1, 1, 1, 2.9)]}, source="sheet") == {}
+    # a wider table below: the empty columns right of the header are none of its columns (issue 2085, table 6)
+    wide = {0: [(1, 2, 1, "1 000 человек"), (3, 1, 1, "%")], **{r: [(0, 1, 1, x), (1, 1, 1, 568.1), (2, 1, 1, 545.8), (3, 1, 1, 96.1)] for r, x in ((1, "15-24"), (2, "25-29"))},
+            4: [(0, 1, 1, "Занятые"), (1, 4, 1, 190.9)]}
+    assert _moved(wide, [0], "sheet") == {}
+    # two tables side by side: a figure would get into the column without a name between them (issue 2762, table 6)
+    beside = {0: [(1, 4, 1, "2024թ."), (5, 1, 1, "2025թ."), (6, 1, 1, "2025թ."), (9, 1, 1, "2024"), (10, 1, 1, "2025")],
+              **{r: [(0, 1, 1, x), *((c, 1, 1, v) for c, v in enumerate((0.456, 0.302, 0.834, 0.885, 0.461, 0.59), 1))] for r, x in ((1, "Լոռի"), (2, "Կոտայք"))},
+              3: [(0, 1, 1, "Շիրակ"), (1, 4, 1, 0.391)]}
+    assert _moved(beside, [0], "sheet") == {}
+
+
+def test_cells_of_sheets_are_read_when_a_number_takes_several_columns(tmp_path):
+    from armstat.config import Paths
+    from armstat.series.build import Context
+
+    paths = Paths(tmp_path)
+    (paths.staging / "cells").mkdir(parents=True)
+    cells = [{"sha256": "x", "run_id": "r", "table_no": no, "row": r, "col": c, "row_span": 1, "col_span": n, "text": str(v),
+              "number": float(v) if isinstance(v, int) else None}
+             for no, rows in enumerate(([[("a", 1), (5, 1)]], [[("a", 1), (6, 2)], [("b", 1), (7, 1)]], [[("name", 3)], [("a", 1), (8, 1)]]), 1)
+             for r, row in enumerate(rows) for c, (v, n) in enumerate(row)]
+    (paths.staging / "documents").mkdir()
+    pq.write_table(pa.Table.from_pylist(cells), paths.staging / "cells" / "part.parquet")
+    pq.write_table(pa.table({"sha256": ["x"], "run_id": ["r"]}), paths.staging / "documents" / "part.parquet")
+    ctx = Context.__new__(Context)
+    ctx.paths, ctx._parts = paths, None
+    one, two, three = ({"sha256": "x", "run_id": "r", "table_no": no, "table_id": no} for no in (1, 2, 3))
+    of = lambda rows: [(c["table_id"], c["text"]) for c in rows]  # noqa: E731
+    assert of(ctx.staging_cells([one])) == [(1, "a"), (1, "5")]
+    assert of(ctx.staging_cells([one], [two, three])) == [(1, "a"), (1, "5"), (2, "a"), (2, "6"), (2, "b"), (2, "7")]
 
 
 # ------------------------------------------------------------------ years with footnotes
