@@ -552,9 +552,9 @@
             "hy": "Աղյուսակի համարը ֆայլում (1-ից)։"
           },
           "pub_id": {
-            "en": "Publication the file belongs to (the earliest one if the file is linked from several).",
-            "ru": "Публикация, к которой относится файл (самая ранняя, если файл связан с несколькими).",
-            "hy": "Հրապարակումը, որին պատկանում է ֆայլը (ամենավաղը, եթե ֆայլը կապված է մի քանիսի հետ)։"
+            "en": "Publication the file belongs to (if the file is linked from several: the one whose month is in the file name, otherwise the earliest).",
+            "ru": "Публикация, к которой относится файл (если файл связан с несколькими: та, чей месяц указан в имени файла, иначе самая ранняя).",
+            "hy": "Հրապարակումը, որին պատկանում է ֆայլը (եթե ֆայլը կապված է մի քանիսի հետ՝ այն, որի ամիսը նշված է ֆայլի անվան մեջ, այլապես ամենավաղը)։"
           },
           "series_code": {
             "en": "Report series of the publication.",

@@ -1,6 +1,19 @@
-# Tables Armstat published by mistake in one of the files of an issue, while another file of the same
-# issue has the right one. A table is named by the SHA-256 of its file and its number in the file
+# Mistakes of Armstat in the catalog and in the files.
+#
+# [[issue]]: issues whose English title names a wrong period. The period of an issue is read from its
+# English title; `period` replaces it as long as the title is still `title_en`.
+#
+# [[table]]: tables published by mistake in one of the files of an issue, while another file of the
+# same issue has the right one. A table is named by the SHA-256 of its file and its number in the file
 # (data_tables.sha256, table_no). An entry whose file was published anew does not apply and is logged.
+
+[[issue]]
+pub_id = 1141
+title_en = "Construction in the Republic of Armenia, January-March 2009. (in Armenian)"
+period = "January-March 2010"
+note = """
+The Armenian title, the cover and the tables are of January-March 2010, published on 30 April 2010. The
+issue of January-March 2009 is 962."""
 
 [[table]]
 series = "sv"

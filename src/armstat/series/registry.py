@@ -40,14 +40,20 @@ def load_series(path: Path = SERIES_CONFIG) -> tuple[dict, ...]:
 
 
 @lru_cache(maxsize=1)
-def _corrections() -> tuple[dict, ...]:
+def _corrections() -> dict[str, list[dict]]:
     with CORRECTIONS.open("rb") as f:
-        return tuple(tomllib.load(f).get("table", ()))
+        return tomllib.load(f)
 
 
 def table_corrections(series_code: str) -> list[dict]:
     """Tables published by mistake and the right ones of the same issue (series/corrections.toml)."""
-    return [c for c in _corrections() if c["series"] == series_code]
+    return [c for c in _corrections().get("table", ()) if c["series"] == series_code]
+
+
+def issue_periods() -> dict[int, dict]:
+    """Issues whose English title names a wrong period: {pub_id: {title_en, period, ...}}
+    (series/corrections.toml)."""
+    return {c["pub_id"]: c for c in _corrections().get("issue", ())}
 
 
 def classify(title_en: str | None, title_hy: str | None = None) -> str:
@@ -65,8 +71,13 @@ def publication_series(pubs: list[dict]) -> list[dict]:
     """[{pub_id, title_en, title_hy}] -> [{pub_id, series_code, period_type, period_start, period_end,
     period_label}]"""
     out = []
+    wrong = issue_periods()
     for p in pubs:
-        period = parse_title_period(p.get("title_en"))
+        title = p.get("title_en")
+        # the entry holds for the title it was written for: Armstat may correct the title itself
+        if p["pub_id"] in wrong and title == wrong[p["pub_id"]]["title_en"]:
+            title = wrong[p["pub_id"]]["period"]
+        period = parse_title_period(title)
         out.append({
             "pub_id": p["pub_id"],
             "series_code": classify(p.get("title_en"), p.get("title_hy")),
