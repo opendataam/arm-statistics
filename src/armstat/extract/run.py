@@ -166,6 +166,8 @@ def extract_one(sha: str, fmt: str, path: Path) -> dict[str, list[dict]]:
 
 
 def _write_parts(staging: Path, rows: dict[str, list[dict]]) -> None:
+    """A chunk has the same file name in all datasets: by it ``series.build.Context.staging_files`` finds
+    the files of a document."""
     part = uuid.uuid4().hex[:12]
     for name in DATASETS:
         if not rows[name]:
