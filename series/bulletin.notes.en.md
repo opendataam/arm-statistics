@@ -15,7 +15,10 @@ units and shares, and how the same table is matched across issues. Differences f
   the right of a table). Issues published only in English are not used.
 - **Snapshot issues.** Publications "as of" a date (population as of 1 January, agricultural
   machinery as of 1 January) give values with `period_type = 'date'` and
-  `period_start = period_end` = that date, unless a column names its own period.
+  `period_start = period_end` = that date, unless a column names its own period. In other issues a
+  table as of the day after their period ("as of 1 April" in January–March) has the period of the issue.
+- **Titles with several periods.** The one compared with ("January–June 2016, in % to January–June
+  2015") is not the period of the table.
 - **Legacy fonts.** As in `sv`, labels of old PDF files left in 8-bit Armenian fonts
   (`ÎáõÉïÇí³ïáñÝ»ñ`) are decoded from ArmSCII-8 before matching.
 - **Format of an issue.** Values come from the primary tables of the registry: Excel, else Word,
@@ -33,10 +36,16 @@ units and shares, and how the same table is matched across issues. Differences f
   one `table` in all issues; a table whose crop is not known gets a `table` of its own with a note
   and is joined with no crop. Rows of column numbers, and columns in which a PDF ran the figures of
   two years together, are left out.
+- **Subjects of tables by marz (`fsp`).** Livestock, wages, unemployment, poverty and pest tables also
+  have the same rows and columns, so the subject is read from their headings in the same way, and only
+  tables of one subject are joined. "Table 3.9. continuation" takes the heading of table 3.9 of the
+  same issue, or else of the table before. The livestock output is split into its products (animals
+  sold for slaughter, milk, eggs, wool). A table whose heading is lost gets a `table` of its own with
+  a note.
 - **No Russian names.** These bulletins have no Russian version; `name_ru` is empty except for the
   units and the section.
 
-Apart from the territory headings of `ind_nace2_marz` and the crop headings of `fsp` and
-`crop_harvest`, the builder works without series-specific rules, so check the results before use: a
+Apart from the territory headings of `ind_nace2_marz`, the crop headings of `fsp` and `crop_harvest`
+and the subjects of `fsp`, the builder works without series-specific rules, so check the results before use: a
 table whose layout changed may be split into several `table` values, and `v_revisions` shows periods
 published with different values by several issues (revisions or a wrong match).

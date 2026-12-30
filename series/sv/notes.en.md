@@ -104,4 +104,6 @@ equals the year-to-date value (±0.5%) in ≈85% of ≈20,200 checks; the differ
 series is split in two. Many tables are one-off cross-sections (education by academic year,
 crime, lists of countries or products) and give short series. PDF tables (2000–2009) are
 detected only when ruled. Periods are read from headers; a small share of cells whose period
-cannot be determined is skipped (see the build statistics).
+cannot be determined is skipped (see the build statistics). A table "as of 1 April" in the issue of
+January–March is the state at the end of that issue and has its period. When a title names several
+periods, the one compared with ("September 2012, in % to December 2011") is not the period of the table.

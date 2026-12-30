@@ -47,6 +47,11 @@ def letters(text: str) -> str:
     return _LETTERS_RE.sub("", text.lower())
 
 
+def by_marz(row_labels: str | None) -> bool:
+    """The rows of a table are the marzes, or a part of them at least."""
+    return len(set(MARZ_RE.findall(row_labels or ""))) >= 3
+
+
 def _measures(text: str, m: re.Match) -> str:
     return "all" if _MORE_RE.match(text, m.end()) else str(m.lastgroup)
 
@@ -54,11 +59,13 @@ def _measures(text: str, m: re.Match) -> str:
 @dataclass(frozen=True)
 class Subject:
     """What a table is about: the crop and "area", "harvest", "yield", "all" (several of them) or
-    "" (a subheading that names the crop only)."""
+    "" (a subheading that names the crop only). Another table by marz has a topic ("cattle",
+    "wages") in place of the crop: an issue may have several tables of one topic."""
 
     crop: str
     measures: str
     title: str  # the heading, without its number
+    topic: bool = False
 
     @property
     def key(self) -> str:
@@ -67,8 +74,10 @@ class Subject:
 
 class FspHeadings:
     """Headings of ``fsp``: "Աղյուսակ 3.4. Կարտոֆիլի ցանքատարածություններ, միջին բերքատվություն և
-    համախառն բերք, ըստ մարզերի". Only the tables of the crops have a subject here; the grain and the
-    leguminous crops are one table, named "Հացահատիկի", "Հացահատիկային մշակաբույսերի" before 2007."""
+    համախառն բերք, ըստ մարզերի". The grain and the leguminous crops are one table, named "Հացահատիկի",
+    "Հացահատիկային մշակաբույսերի" before 2007. The other tables by marz (livestock, wages, poverty,
+    …) have a topic: their rows and columns are alike too, and a Word issue keeps only the last line
+    of a heading, often the English one."""
 
     start = re.compile(r"[Աա]?ղյուսակ\s*\d+\s*\.\s*\d+\s*\.?")
     in_cell = re.compile(r"^\s*(?:\d+\s+)?Աղյուսակ\s*\d+\s*\.\s*\d+")
@@ -79,19 +88,99 @@ class FspHeadings:
     _CROP_RE = re.compile("(?:" + "|".join(f"(?P<{code}>{rx})" for code, rx in _CROPS) + r")(?:\s+մշակաբույսերի)?\s+"
                           rf"(?={_AREA}|{_HARVEST}|{_YIELD})")
 
+    _TOPICS = (("cattle", r"Խոշոր\s+եղջ[ա-և]+\s+անասունների\s+գլխաքանակ|Number of cattles?"),
+               ("cows", r"Կովերի\s+գլխաքանակ|Number of cows"),
+               ("pigs", r"Խոզերի\s+գլխաքանակ|Number of pigs"),
+               ("sheep", r"Ոչխարների\s+և\s+այծերի\s+գլխաքանակ|Number of sheep"),
+               ("poultry", r"Թռչ[ա-և]+\s+գլխաքանակ|Number of poultry"),
+               ("livestock_products", r"Կենդանական\s+ծագման\s+գյուղատնտեսական\s+մթերքի\s+արտադրություն"
+                                      r"|Livestock production by"),
+               ("wages", r"(?:Միջին\s+(?:ամսական\s+)?)?անվանական\s+աշխատավարձ|nominal wages"),
+               ("registered_unemployment", r"Պաշտոնապես\s+գրանցված\s+գործազրկության\s+մակարդակ"
+                                           r"|Officially registered unemployment rate"),
+               ("unemployment", r"Գործազրկության\s+մակարդակ|Unemployment rate"),
+               ("participation", r"մասնակցության\s+մակարդակ|Participation rates? of population"),
+               ("population", r"Բնակչության\s+թվաքանակ|սեռատարիքային\s+կազմի|Number of population|sex and age composition"),
+               ("poverty", r"Աղքատության\s+(?:և\s+չքավորության\s+)?մակարդակ|Poverty incidence"),
+               ("food_spending", r"Սննդամթերքի\s+(?:\([^)]*\)\s+)?վրա\s+կատարված\s+ծախսեր|expenditures of the household on food"),
+               ("consumer_spending", r"Սպառողական\s+ծախսեր|Per capita consumer expenditures"),
+               ("dietary_energy", r"Սպառված\s+սննդամթերքի\s+էներգետիկ|Consumed food dietary energy"),
+               ("locusts", r"Մորեխների\s+առկայություն|Availability of locusts"),
+               ("rodents", r"Մկնանման\s+կրծողների\s+բների\s+քանակ|Number of rodents"),
+               ("infected_areas", r"Մորեխներ(?:ի|ով)\s+և\s+մկնանման\s+կրծողներ(?:ի|ով)|Mass reproduction and occurrence"))
+    _TOPIC_RE = re.compile("|".join(f"(?P<{code}>{rx})" for code, rx in _TOPICS), re.I)
+    # all that is left of the heading of the consumer expenditures; that of the food names it
+    _CUT_RE = re.compile(r"(?P<consumer_spending>types of settlement and vulnerable groups \(monthly average\))", re.I)
+    # the year of the data stays in the title: "…, 2008թ."
+    _TOPIC_END_RE = re.compile(r"\*|[A-Za-z]{2}|\d{4}(?!\d|\s*[-–թ])|\d{5}")
+    _CONTINUED_RE = re.compile(r"ղյուսակ\s*(\d+)\s*\.\s*(\d+)[\s.–-]*ի?\s*շարունակություն|Table\s*(\d+)\s*\.\s*(\d+)[\s.]*continuation", re.I)
+    _NUMBERED_RE = re.compile(r"ղյուսակ\s*(\d+)\s*\.\s*(\d+)\s*\.?\s*(?:Table\s*\d+\s*\.\s*\d+\s*\.?\s*)?(?=[Ա-Ֆ][ա-և])")
+    # the table of the livestock production has a block of marzes for every product, under a row such
+    # as "Կաթ (հազ. տոննա)"; it goes on to the next page in the middle of any of them
+    _PRODUCT_RE = re.compile(r"\s*(?:(?P<livestock_sold>Իրացվել\s+է\s)|(?P<milk>Կաթ\s*\()|(?P<eggs>Ձու\s*\()|(?P<wool>Բուրդ\s*\())")
+
+    @classmethod
+    def continued(cls, text: str | None) -> str | None:
+        """The number of the table that goes on here: "Աղյուսակ 3.9.-ի շարունակություն" -> "3.9"."""
+        m = cls._CONTINUED_RE.search(_plain(text))
+        return ".".join(x for x in m.groups() if x) if m else None
+
+    @classmethod
+    def numbered(cls, text: str) -> dict[str, str]:
+        """The headings of the tables in a text by their numbers; a reference to a table ("(Աղյուսակ 3.9):
+        …") is not one."""
+        out: dict[str, str] = {}
+        text = _plain(text)
+        for m in cls._NUMBERED_RE.finditer(text):
+            rest = re.split(r"[Աա]?ղյուսակ\s*\d", text[m.end():m.end() + 300])[0]
+            end = cls._TOPIC_END_RE.search(rest)
+            out.setdefault(f"{m.group(1)}.{m.group(2)}", rest[:end.start() if end else None].strip(" ,"))
+        return out
+
+    @classmethod
+    def topic_of(cls, heading: str) -> Subject:
+        """The topic of a heading without its number: one of those above or the words themselves."""
+        m = cls._TOPIC_RE.match(heading)
+        return cls._topic(heading, m) if m else Subject(letters(heading)[:80], "", heading, topic=True)
+
+    @classmethod
+    def product(cls, text: str | None) -> Subject | None:
+        m = cls._PRODUCT_RE.match(text or "")
+        return Subject(str(m.lastgroup), "", _plain(text), topic=True) if m else None
+
     @classmethod
     def subject(cls, text: str | None) -> Subject | None:
-        """The subject of the first heading of a crop table in ``text``."""
+        """The subject of the first heading of a crop table in ``text``, or the last topic there (a
+        caption may begin with the notes of the table before)."""
         text = _plain(text)
         crop = cls._CROP_RE.search(text)
         if crop is None:
-            return None
+            topics = list(cls._TOPIC_RE.finditer(text)) or list(cls._CUT_RE.finditer(text))
+            return cls._topic(text, topics[-1]) if topics else None
         m = _MEASURE_RE.match(text, crop.end())
         end = re.compile(r"[*\d(]|[A-Za-z]{2}|Ցանքատարած|Տարածություն").search(text, m.end())
         return Subject(str(crop.lastgroup), _measures(text, m),
                        text[crop.start():end.start() if end else None].strip(" ,"))
 
-    of_section = subject
+    @classmethod
+    def of_section(cls, text: str) -> Subject | None:
+        """The subject of a part of a page or of a row of a grid, which begins with its heading: a topic
+        named further down is the one of the comment."""
+        flat = _plain(text)
+        topic = cls._TOPIC_RE.match(flat, cls._heading_start(flat))
+        return cls._topic(flat, topic) if topic else (s if (s := cls.subject(flat)) and not s.topic else None)
+
+    @classmethod
+    def _heading_start(cls, text: str) -> int:
+        """Where the words of the heading begin: after its Armenian and English numbers."""
+        m = re.match(r"(?:\d+\s+)?[Աա]?ղյուսակ\s*\d+\s*\.\s*\d+\s*\.?\s*(?:Table\s*\d+\s*\.\s*\d+\s*\.?\s*)?", text)
+        return m.end() if m else 0
+
+    @classmethod
+    def _topic(cls, text: str, m: re.Match) -> Subject:
+        end = cls._TOPIC_END_RE.search(text, m.end())
+        title = text[m.start():end.start() if end else None].strip(" ,")
+        return Subject(str(m.lastgroup), "", title, topic=True)
 
     @staticmethod
     def without_heading(t: dict) -> bool:

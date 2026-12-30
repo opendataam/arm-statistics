@@ -603,3 +603,63 @@ def test_a_month_hyphenated_over_two_lines_is_still_a_month():
     out = periods_of(b, t, _obs([(103.2,)], ["շաքարավազ"], 3, ["2008թ. հունվար- մարտը 2007թ. հունվար- մարտի նկատմամբ"]))
     assert out[103.2][2:] == (date(2008, 1, 1), date(2008, 3, 31))
     assert join_split_words("2000թ. | հունվար- դեկտեմ- բեր") == "2000թ. | հունվար- դեկտեմբեր"
+
+
+def test_the_first_day_after_the_issue_is_the_end_of_its_period():
+    """"ապրիլի 1-ի դրությամբ" in the issue of January-March was read as April, after the issue, and
+    the whole table was left out."""
+    def dates(title, end):
+        t = {"table_id": 1, "title": title, "caption": None, "unit": None, "period_start": date(2000, 1, 1),
+             "period_end": end, "section": "16", "pub_id": 1, "sha256": "x", "sheet_name": None, "table_no": 1}
+        b = SVBuilder()
+        b.section_names = {}
+        return {(o.period_start, o.period_end) for o in b._table(
+            t, Group(uid=1, section="16", code="16.t"), _obs([(5.0, 7.0)], ["Աճուրդ"], 3, ["Ընդամենը", "Մրցույթ"]), None, None)}
+
+    title = "Ձեռնարկությունների սեփականաշնորհման ընթացքը 2000թ. ապրիլի 1-ի դրությամբ"
+    assert dates(title, date(2000, 3, 31)) == {(date(2000, 1, 1), date(2000, 3, 31))}
+    assert dates(title, date(2000, 6, 30)) == {(date(2000, 4, 1), date(2000, 4, 30))}  # within the issue: as before
+    assert dates(title, date(2000, 2, 29)) == set()  # after the issue
+    # a bold heading made of copies of its lines
+    copies = "արդյունքները 2000թ. ապրիլի 1 արդյունքները 2000թ. ապրիլի 1-ի դրությամբ ի դրությամբ"
+    assert dates(copies, date(2000, 3, 31)) == {(date(2000, 1, 1), date(2000, 3, 31))}
+    assert dates("Սեփականաշնորհում 2001թ. հունվարի 1-ի դրությամբ", date(2000, 12, 31)) == {
+        (date(2000, 1, 1), date(2000, 12, 31))}
+
+
+def test_a_title_with_several_dates_gives_the_one_of_the_table():
+    """Not the date of a law named above the table, nor the period compared with; and a typo in the
+    second month of a range does not leave the first one alone."""
+    def dates(title, start, end):
+        t = {"table_id": 1, "title": title, "caption": None, "unit": None, "period_start": start,
+             "period_end": end, "section": "52", "pub_id": 1, "sha256": "x", "sheet_name": None, "table_no": 1}
+        b = SVBuilder()
+        b.section_names = {}
+        return {(o.period_start, o.period_end) for o in b._table(
+            t, Group(uid=1, section="52", code="52.t"), _obs([(5.0, 7.0)], ["Շիրակ"], 3, ["Ընդամենը", "Քաղաքային"]), None, None)}
+
+    # issues 531 and 231: the law on the marzes of 4 December 1995
+    law = "հիմք է հանդիսացել 1995թ. դեկտեմբերի 4-ին ընդունված ՀՀ օրենքը: ՀՀ վարչատարածքային բաժանումը ըստ մարզերի, "
+    year = (date(2002, 1, 1), date(2002, 12, 31))
+    assert dates(law + "2003թ. հունվարի 1-ի դրությամբ", *year) == {year}
+    assert dates("Իրավիճակը 2003թ. հունվարի 1-ի դրությամբ " + law + "2003թ. հունվարի 1-ի դրությամբ", *year) == {year}
+    # issue 76: 1999 in % of 1998
+    cis = "1999թ. ՀՈՒՆՎԱՐ-ԴԵԿՏԵՄԲԵՐԻՆ ԱՊՀ ԵՐԿՐՆԵՐԻ ՑՈՒՑԱՆԻՇՆԵՐԸ (տոկոսներով 1998թ. հունվար-դեկտեմբերի նկատմամբ)"
+    assert dates(cis, date(1999, 1, 1), date(1999, 12, 31)) == {(date(1999, 1, 1), date(1999, 12, 31))}
+    # an issue with a wrong year in the catalog (1141 of construction): the values are not lost
+    index = "2010թ. հունվար-մարտը 2009թ. հունվար- մարտի նկատմամբ, %"
+    q1 = (date(2009, 1, 1), date(2009, 3, 31))
+    assert dates(index, *q1) == {q1}
+    assert dates(index, date(2010, 1, 1), date(2010, 3, 31)) == {(date(2010, 1, 1), date(2010, 3, 31))}
+    # issue 262: lines of the headings of the columns in a wrong order
+    mixed = "2005 ն / 2006թ. հունվարը թ. դեկտեմբերի 2005թ. հունվարի 2002թ. նկատմամբ կատմամբ նկատմամբ"
+    assert dates(mixed, date(2006, 1, 1), date(2006, 1, 31)) == {(date(2006, 1, 1), date(2006, 1, 31))}
+    # the month has a Latin "h": only the year is read, and it is the one of the issue
+    latin = "2023թ. hունվար-մարտը 2022թ. հունվար-մարտի նկատմամբ, %"
+    assert dates(latin, date(2023, 1, 1), date(2023, 3, 31)) == {(date(2023, 1, 1), date(2023, 3, 31))}
+    # the only period named is kept even when it is compared with: as before
+    assert dates("Աճը 1998թ. հունվար-մարտի նկատմամբ", date(1999, 1, 1), date(1999, 3, 31)) == {
+        (date(1998, 1, 1), date(1998, 3, 31))}
+    # issue 286: a letter of "հունիսին" is missing
+    assert dates("ՑՈՒՑԱՆԻՇՆԵՐԸ 2005թ. հունվար-հունսին", date(2005, 1, 1), date(2005, 6, 30)) == {
+        (date(2005, 1, 1), date(2005, 6, 30))}

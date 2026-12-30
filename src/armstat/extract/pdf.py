@@ -201,10 +201,15 @@ def _fold_split_rows(grid: Grid) -> None:
 
 
 def _caption(page, bbox, legacy: list[tuple]) -> str | None:
-    """Text in the 60pt above a table."""
+    """Text in the 60pt above a table (``bbox`` and ``legacy`` in the coordinates of the displayed
+    page). The text of a turned page is clipped in the coordinates of the unrotated one: the same
+    strip there would be a column of the table."""
+    import pymupdf
+
     try:
         clip = (0, max(0, bbox[1] - 60), page.rect.width, bbox[1])
-        above = " ".join(page.get_text("text", clip=clip).split())
+        strip = pymupdf.Rect(clip) * page.derotation_matrix if page.rotation else clip
+        above = " ".join(page.get_text("text", clip=strip).split())
         return fix_cell_text(above, _spans_in(legacy, clip)) or None
     except Exception:
         return None

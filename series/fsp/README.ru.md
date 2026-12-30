@@ -1,6 +1,6 @@
 # Продовольственная безопасность и бедность (`fsp`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-29T22:11:14+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T08:43:55+00:00
 
 Спецификация и примечания: [`series/fsp/`](.). База: `data/series/fsp.duckdb`.
 
@@ -22,7 +22,10 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
   от таблицы). Выпуски только на английском не используются.
 - **Выпуски «на дату».** Публикации по состоянию на дату (население на 1 января, сельхозтехника на
   1 января) дают значения с `period_type = 'date'` и `period_start = period_end` = этой дате, если
-  столбец не называет свой период.
+  столбец не называет свой период. В остальных выпусках таблица «на следующий день» после их периода
+  («на 1 апреля» в январе–марте) получает период выпуска.
+- **Заголовки с несколькими периодами.** Тот, с которым сравнивают («январь–июнь 2016 в % к
+  январю–июню 2015»), не считается периодом таблицы.
 - **Старые шрифты.** Как и в `sv`, подписи старых PDF-файлов, оставшиеся в 8-битных
   армянских шрифтах (`ÎáõÉïÇí³ïáñÝ»ñ`), перекодируются из ArmSCII-8 до сопоставления.
 - **Формат выпуска.** Значения берутся из основных таблиц реестра: Excel, иначе Word, иначе PDF,
@@ -40,11 +43,17 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
   одна `table` во всех выпусках; таблица, культуру которой установить не удалось, получает отдельную
   `table` с примечанием и ни с одной культурой не объединяется. Строки с номерами колонок и колонки,
   где PDF склеил числа двух лет, не берутся.
+- **Предмет таблиц по марзам (`fsp`).** У таблиц поголовья скота, зарплат, безработицы, бедности и
+  вредителей строки и колонки тоже одинаковы, поэтому предмет так же берётся из заголовка, и
+  объединяются только таблицы одного предмета. «Продолжение таблицы 3.9» получает заголовок таблицы
+  3.9 того же выпуска, а если его нет — предыдущей таблицы. Продукция животноводства делится по видам
+  (скот на убой, молоко, яйца, шерсть). Таблица, заголовок которой потерян, получает отдельную
+  `table` с примечанием.
 - **Нет русских названий.** У этих бюллетеней нет русской версии; `name_ru` заполнено только у
   единиц и раздела.
 
-Кроме заголовков территорий в `ind_nace2_marz` и заголовков культур в `fsp` и `crop_harvest`,
-сборщик работает без правил, специфичных для серии, поэтому проверяйте результаты перед
+Кроме заголовков территорий в `ind_nace2_marz`, заголовков культур в `fsp` и `crop_harvest` и
+предмета таблиц `fsp`, сборщик работает без правил, специфичных для серии, поэтому проверяйте результаты перед
 использованием: таблица, у которой изменилась структура, может распасться на несколько значений
 `table`, а `v_revisions` показывает периоды, опубликованные несколькими выпусками с разными
 значениями (пересмотры или ошибочное сопоставление).
@@ -55,23 +64,23 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 |---|---|---|---|---|---|---|---|
 | `abs_ref` | Абсолютное изменение к другому периоду | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `abs_yoy` | Абсолютное изменение к соответствующему периоду предыдущего года | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 36 | 328 | 1998-01 – 2026-09 |
+| `pct_dec` | В % к декабрю предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 29 | 312 | 1998-01 – 2026-09 |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,372 | 1,574 | 2000-01 – 2022-03 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 67 | 574 | 1996-01 – 2026-09 |
-| `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 382 | 1,214 | 2001-01 – 2024-12 |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 37,267 | 327,616 | 1994-01 – 2026-09 |
+| `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 129 | 331 | 2000-01 – 2022-03 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 61 | 586 | 1996-01 – 2026-09 |
+| `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 756 | 1,955 | 2001-01 – 2024-12 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 34,597 | 325,244 | 1994-01 – 2026-09 |
 
 ## Измерения
 
 | Код | Название | Значений |
 |---|---|---|
-| `item` | Строка таблицы | 1,829 |
-| `reference` | Период сравнения | 23 |
+| `item` | Строка таблицы | 1,781 |
+| `reference` | Период сравнения | 20 |
 | `section` | Раздел бюллетеня | 1 |
-| `table` | Таблица | 320 |
+| `table` | Таблица | 322 |
 | `unit` | Единица измерения | 29 |
-| `variable` | Показатель столбца | 1,580 |
+| `variable` | Показатель столбца | 1,451 |
 
 Использовано выпусков: 95 (2002-03-14 – 2026-11-25)
 
@@ -79,31 +88,39 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
-| clusters_pass1 | 350 |
-| clusters_stitched | 50 |
-| collisions_column_position | 7327 |
-| collisions_full_text | 7327 |
+| clusters_pass1 | 315 |
+| clusters_stitched | 29 |
+| collisions_column_position | 7316 |
+| collisions_full_text | 7316 |
 | collisions_row_position | 2 |
-| grids_split_at_headings | 66 |
+| continued_tables_with_heading | 736 |
+| grids_split_at_headings | 136 |
+| grids_split_at_products | 155 |
 | grids_under_two_headings | 25 |
-| headings_from_page_text | 127 |
-| obs_pct_dec | 687 |
-| obs_pct_ref | 2366 |
-| obs_pct_yoy | 1285 |
-| obs_share | 5530 |
-| obs_value | 657524 |
-| ru_table_none | 7809 |
-| share_from_structure | 4734 |
-| skipped_after_issue_period | 458 |
-| skipped_unknown_reference | 2536 |
-| table_clusters | 321 |
-| tables | 7811 |
-| tables_continued_header_carried | 22 |
+| headings_from_page_text | 363 |
+| obs_pct_dec | 688 |
+| obs_pct_ref | 331 |
+| obs_pct_yoy | 1336 |
+| obs_share | 6894 |
+| obs_value | 665536 |
+| ru_table_none | 7988 |
+| share_from_structure | 5828 |
+| skipped_after_issue_period | 160 |
+| skipped_unknown_reference | 2620 |
+| skipped_years | 3257 |
+| table_clusters | 323 |
+| tables | 7990 |
+| tables_captioned_as_continued | 302 |
+| tables_continued_header_carried | 19 |
+| tables_continued_without_header | 3 |
+| tables_crop_unknown | 2 |
 | tables_mixed_script | 7171 |
-| tables_of_split_grids | 71 |
+| tables_of_split_grids | 138 |
 | tables_same_crop_in_issue | 6 |
-| territory_links | 78 |
-| unit_merged_overlap | 465 |
-| unit_merged_scale | 1108 |
-| unit_not_merged | 367 |
+| territory_links | 52 |
+| topic_clusters | 38 |
+| topic_tables | 2025 |
+| unit_merged_overlap | 411 |
+| unit_merged_scale | 633 |
+| unit_not_merged | 164 |
 
