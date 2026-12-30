@@ -351,9 +351,11 @@ def test_cells_of_sheets_are_read_when_a_number_takes_several_columns(tmp_path):
               "number": float(v) if isinstance(v, int) else None}
              for no, rows in enumerate(([[("a", 1), (5, 1)]], [[("a", 1), (6, 2)], [("b", 1), (7, 1)]], [[("name", 3)], [("a", 1), (8, 1)]]), 1)
              for r, row in enumerate(rows) for c, (v, n) in enumerate(row)]
+    (paths.staging / "documents").mkdir()
     pq.write_table(pa.Table.from_pylist(cells), paths.staging / "cells" / "part.parquet")
+    pq.write_table(pa.table({"sha256": ["x"], "run_id": ["r"]}), paths.staging / "documents" / "part.parquet")
     ctx = Context.__new__(Context)
-    ctx.paths = paths
+    ctx.paths, ctx._parts = paths, None
     one, two, three = ({"sha256": "x", "run_id": "r", "table_no": no, "table_id": no} for no in (1, 2, 3))
     of = lambda rows: [(c["table_id"], c["text"]) for c in rows]  # noqa: E731
     assert of(ctx.staging_cells([one])) == [(1, "a"), (1, "5")]
