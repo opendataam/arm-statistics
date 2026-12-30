@@ -81,6 +81,12 @@ Inside one table, cells that would map to the same series and period are told ap
 column text, then by column/row position, so no value is silently dropped. Quality metrics:
 `uv run python scripts/series_metrics.py sv`.
 
+In section 142 the tables of wages and of employees have the same rows and nearly the same headings,
+so they are told apart by what they measure (`src/armstat/series/subjects.py`): average wages of all
+employees, wages of part-time and contract workers, number of employees, ratio of the wages of women
+and men. Tables that measure different things are never put together. The extraction keeps three
+paragraphs of a Word heading; the beginning of a longer one is taken from the text of the file.
+
 **Column headings.** A PDF or Word table continued on the next page repeats only the row of
 column numbers ("Ա | 1 | 2 | 3"); its columns take the headings of the last table before it in
 the same file that ends with those numbers, or that stands over the same columns without them.
