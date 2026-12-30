@@ -1,6 +1,6 @@
 # Շինարարությունը Հայաստանի Հանրապետությունում (`construction`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T17:45:36+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T19:54:04+00:00
 
 Մասնագրում և նշումներ՝ [`series/construction/`](.)։ Բազա՝ `data/series/construction.duckdb`։
 
@@ -84,7 +84,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,947 | 2006-01 – 2025-12 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | monthly | section, table, item, variable, unit | 643 | 1,138 | 1990-01 – 2010-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 18,370 | 76,105 | 1990-01 – 2025-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | monthly | section, table, item, variable, unit | 18,368 | 76,103 | 1990-01 – 2025-12 |
 
 ## Չափումներ
 
@@ -103,6 +103,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
+| cells_with_a_piece_of_a_number | 2 |
 | cells_with_several_numbers | 28 |
 | clusters_pass1 | 380 |
 | clusters_stitched | 25 |

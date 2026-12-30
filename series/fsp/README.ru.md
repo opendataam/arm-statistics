@@ -1,6 +1,6 @@
 # Продовольственная безопасность и бедность (`fsp`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T17:44:18+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T19:53:37+00:00
 
 Спецификация и примечания: [`series/fsp/`](.). База: `data/series/fsp.duckdb`.
 
@@ -80,7 +80,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | quarterly | section, table, item, variable, unit, reference | 129 | 331 | 2000-01 – 2022-03 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | quarterly | section, table, item, variable, unit | 13 | 378 | 1996-01 – 2026-09 |
 | `share` | Удельный вес в итоге, % | percent | quarterly | section, table, item, variable, unit | 425 | 1,814 | 2001-01 – 2024-12 |
-| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 26,339 | 285,470 | 1994-01 – 2026-09 |
+| `value` | Значение (уровень) | see dimension unit | quarterly | section, table, item, variable, unit | 26,305 | 285,436 | 1994-01 – 2026-09 |
 
 ## Измерения
 
@@ -99,6 +99,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
+| cells_with_a_piece_of_a_number | 34 |
 | cells_with_several_numbers | 251 |
 | clusters_pass1 | 315 |
 | clusters_stitched | 29 |

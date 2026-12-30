@@ -1,6 +1,6 @@
 # Պարենային անվտանգություն և աղքատություն (`fsp`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T17:44:18+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T19:53:37+00:00
 
 Մասնագրում և նշումներ՝ [`series/fsp/`](.)։ Բազա՝ `data/series/fsp.duckdb`։
 
@@ -84,7 +84,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 129 | 331 | 2000-01 – 2022-03 |
 | `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 13 | 378 | 1996-01 – 2026-09 |
 | `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 425 | 1,814 | 2001-01 – 2024-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 26,339 | 285,470 | 1994-01 – 2026-09 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 26,305 | 285,436 | 1994-01 – 2026-09 |
 
 ## Չափումներ
 
@@ -103,6 +103,7 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
+| cells_with_a_piece_of_a_number | 34 |
 | cells_with_several_numbers | 251 |
 | clusters_pass1 | 315 |
 | clusters_stitched | 29 |

@@ -1,6 +1,6 @@
 # Строительство в Республике Армения (`construction`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T17:45:36+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T19:54:04+00:00
 
 Спецификация и примечания: [`series/construction/`](.). База: `data/series/construction.duckdb`.
 
@@ -80,7 +80,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 44 | 44 | 2008-01 – 2018-09 |
 | `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,947 | 2006-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 643 | 1,138 | 1990-01 – 2010-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 18,370 | 76,105 | 1990-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 18,368 | 76,103 | 1990-01 – 2025-12 |
 
 ## Измерения
 
@@ -99,6 +99,7 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 
 | key | value |
 |---|---|
+| cells_with_a_piece_of_a_number | 2 |
 | cells_with_several_numbers | 28 |
 | clusters_pass1 | 380 |
 | clusters_stitched | 25 |
