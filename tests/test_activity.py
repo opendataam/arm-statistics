@@ -320,3 +320,58 @@ def test_labour_cost_of_two_years_side_by_side():
     assert got[2023, "total", "total"] == 100
     assert got[2024, "total", "total"] == 106  # the change in % below is not read
     assert got[2024, "J", "wages"] == 18
+
+
+TOURISM_CODES = ("4911, 4930, 5011", "5610, 5629, 5630.", "9000,9102, 9103.", "5510. 5520, 5590", "7911, 7912, 7990.")
+
+
+def test_employed_in_tourism_by_year():
+    """The block in per cent has its heads in another order: only the thousand persons are read."""
+    shuffled = (TOURISM_CODES[3], TOURISM_CODES[1], TOURISM_CODES[0], TOURISM_CODES[4], TOURISM_CODES[2])
+    rows = {0: [(1, "4. Employed Persons in the Tourism Sector by Year, 2020-2025 (Main Job)", 1, 9)],
+            1: [(3, "Total employment"), (4, "Total"), *enumerate(TOURISM_CODES, 5), (11, "Total"),
+                *enumerate(shuffled, 12), (18, "% of Total Employment in the Same Group")],
+            3: [(2, "1 000 persons", 1, 8), (11, "% = 100", 1, 6)],
+            4: [(1, 2025), (2, "Total"), (3, 1198.1), (4, 109.3), (5, 41.6), (6, 36.5), (7, 17.4), (8, 9.3), (9, 4.45),
+                (18, 9.1)],
+            5: [(2, "Yerevan city"), (3, 451), (4, 57.6), (5, 20.3), (6, 19.4), (7, 10.9), (8, 3.4), (9, 3.6),
+                (11, 52.7), (12, 48.8), (13, 53.2), (14, 62.6), (15, 36.6), (16, 80.9), (18, 12.8)],
+            6: [(2, "Marzes"), (3, 747.1), (4, 51.7), (5, 21.3), (6, 17.1), (7, 6.5), (8, 5.9), (9, 0.85), (18, 6.9)],
+            7: [(1, 2024), (2, "Total"), (3, 1186.7), (4, 100.5), (5, 33), (6, 36.5), (7, 19.5), (8, 9), (9, 2.5),
+                (18, 8.5)]}
+    b = LabourMarketBuilder()
+    obs = list(b.choose(b.candidates([(table(1, "", "xlsx"), grid(rows, True))])))
+    got = {(o.period_end.year, o.dims["region"], o.dims["tourism"]): o.value for o in obs if o.indicator == "tourism_employed"}
+    assert len(got) == 4 * 6
+    assert got[2025, "total", "total"] == 109.3  # not the total employment before it
+    assert got[2025, "total", "accommodation"] + got[2025, "total", "travel"] == pytest.approx(13.75)
+    assert (got[2025, "yerevan", "transport"], got[2025, "marzes", "travel"], got[2024, "total", "culture"]) == (20.3, 0.85, 19.5)
+    rate = {(o.period_end.year, o.dims["region"]): o.value for o in obs if o.indicator == "tourism_employment_rate"}
+    assert rate == {(2025, "total"): 9.1, (2025, "yerevan"): 12.8, (2025, "marzes"): 6.9, (2024, "total"): 8.5}
+
+
+def test_profile_of_the_employed_in_tourism():
+    heads = [(c + k, text) for c in (2, 8) for k, text in enumerate(("Total", "by Sex", "", "by Residency"))]
+    spans = [(c, text, 1, 2 if text.startswith("by") else 1) for c, text in heads if text]
+    rows = {0: [(1, "2. Persons employed in the tourism sector1 by socio-demographic characteristics, 2025 (Main Job)", 1, 12)],
+            1: spans,
+            2: [(c + k, text) for c in (3, 9) for k, text in enumerate(("Men", "Women", "Urban", "Rural"))],
+            3: [(2, "1 000 persons", 1, 5), (8, "1 000 persons", 1, 5)],
+            4: [(1, "Total National Employment"), *enumerate((1198.1, 697.5, 500.6, 754.6, 443.5), 2),
+                *enumerate((109.26, 73.7, 35.56, 89.81, 19.44), 8)],
+            5: [(1, "15-24"), *enumerate((77.5, 47.8, 29.7, 47.1, 30.4), 2), *enumerate((9.8, 6.5, 3.4, 8.1, 1.7), 8)],
+            6: [(1, "Yerevan city"), *enumerate((451, 249, 201.9, 451, "x"), 2), *enumerate((57.6, 38.9, 18.7, 57.6, "x"), 8)],
+            7: [(0, 5), (1, "Informal Employment"), *enumerate((328.9, 223.9, 104.9, 111.6, 217.3), 2),
+                *enumerate((23, 19.7, 3.23, 17.1, 5.9), 8)],
+            8: [(1, "Average monthly net wage (employees), AMD"), *enumerate((179197, 208931, 143578, 186381, 156513), 2),
+                *enumerate((178888, 196130, 150502, 181887, 161170), 8)],
+            9: [(0, TOURISM_CODES[4]), (1, "Travel agencies"), *enumerate((4.45, 1.32, 3.14, 4.03, 0.42), 8)]}
+    b = LabourMarketBuilder()
+    got = {(o.indicator, tuple(o.dims.values())): o.value
+           for o in b.choose(b.candidates([(table(1, "", "xlsx"), grid(rows, True))]))}
+    assert got["tourism_employed", ("total", "total", "female", "total")] == 35.56
+    assert got["tourism_employed", ("travel", "total", "total", "rural")] == 0.42
+    assert got["tourism_employed_by_trait", ("age_15_24", "male", "total")] == 6.5
+    assert got["tourism_employed_by_trait", ("informal", "total", "total")] == 23
+    assert got["tourism_net_wage", ("total", "total")] == 178888  # of tourism, not of all the employees
+    assert ("tourism_employed", ("total", "yerevan", "total", "rural")) not in got  # "x"

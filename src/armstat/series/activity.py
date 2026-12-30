@@ -8,7 +8,8 @@ tables of one of them into the dimension ``nace`` (a section letter, ``S95`` / `
 * :class:`SMEBuilder` (``sme``) - small and medium entrepreneurship: enterprises, turnover,
   employees, wages and value added by size class, business demography, assessed taxes;
 * :class:`LabourMarketBuilder` (``labour_market``) - labour market handbook: employed persons and
-  weekly hours of the labour force survey, labour cost, vocational training, working conditions.
+  weekly hours of the labour force survey, labour cost, vocational training, working conditions; and
+  the employed in tourism, a grouping of NACE classes with a dimension of its own (``tourism``).
 
 How a table is read:
 
@@ -1029,6 +1030,51 @@ def sector_of(text: str) -> str | None:
     return next((code for code, rx in _SECTOR_RE.items() if rx.match(t)), None)
 
 
+#: Activities that make up the employment in tourism (method of UN Tourism): code, the first NACE class of
+#: the group, which names it in both languages of the handbook, and the names.
+TOURISM_ACTIVITIES = (
+    ("transport", "4911", "Passenger transport, rental of transport equipment (4911, 4930, 5011, 5021, 5110, 7710)",
+     "Ուղևորափոխադրումներ, տրանսպորտային սարքավորումների վարձույթ (4911, 4930, 5011, 5021, 5110, 7710)",
+     "Пассажирский транспорт, прокат транспортных средств (4911, 4930, 5011, 5021, 5110, 7710)"),
+    ("catering", "5610", "Food and beverage service activities (5610, 5629, 5630)",
+     "Սննդի և խմիչքի մատուցման գործունեություն (5610, 5629, 5630)",
+     "Общественное питание (5610, 5629, 5630)"),
+    ("culture", "9000", "Cultural activities, sports and recreation services (9000, 9102, 9103, 7721, 9200, 9311, "
+     "9319, 9321, 9329)",
+     "Մշակութային գործունեություն, սպորտային և հանգստի ծառայություններ (9000, 9102, 9103, 7721, 9200, 9311, "
+     "9319, 9321, 9329)",
+     "Культура, спорт и отдых (9000, 9102, 9103, 7721, 9200, 9311, 9319, 9321, 9329)"),
+    ("accommodation", "5510", "Accommodation for visitors, with real estate activities (5510, 5520, 5590, 6810, 6820)",
+     "Կացարան այցելուների համար, ներառյալ անշարժ գույքի հետ կապված գործունեությունը (5510, 5520, 5590, 6810, 6820)",
+     "Размещение посетителей, включая операции с недвижимостью (5510, 5520, 5590, 6810, 6820)"),
+    ("travel", "7911", "Travel agencies and similar services (7911, 7912, 7990)",
+     "Տուրիստական գործակալություններ և նմանատիպ ծառայություններ (7911, 7912, 7990)",
+     "Турагентства и похожие услуги (7911, 7912, 7990)"),
+)
+_TOURISM_RE = _rx(r"employed (?:persons )?in the tourism sector|զբոսաշրջության ոլորտում")
+_TOURISM_CODE_RE = re.compile(r"^\s*(\d{4})\s*[,.]\s*\d{4}")
+_TOURISM_REGION_RE = {"yerevan": _rx(r"yerevan|երևան"), "marzes": _rx(r"^(?:marzes|մարզեր)"),
+                      "total": _rx(r"^(?:total|ընդամենը)")}
+_TOURISM_RATE_RE = _rx(r"^% of total employment|^% նույն խմբի")
+_NET_WAGE_RE = _rx(r"^average monthly net wage|^միջին ամսական զուտ աշխատավարձ")
+#: rows of the profile of the employed in tourism that are kept: code, names, pattern of the label
+TOURISM_TRAITS = (
+    *((f"age_{a}_{b}", f"Aged {a}-{b}", f"{a}-{b} տարեկան", f"{a}–{b} лет", _rx(rf"^{a}\s*-\s*{b}$"))
+      for a, b in ((15, 24), (25, 34), (35, 44), (45, 54), (55, 64))),
+    ("age_65", "Aged 65 and over", "65 և բարձր տարեկան", "65 лет и старше", _rx(r"^65\s*>$")),
+    ("education_low", "Basic education or lower", "Հիմնական ընդհանուր և ցածր կրթություն", "Основное общее образование и ниже",
+     _rx(r"^low \(general|^ցածր \(հիմնական")),
+    ("education_medium", "Secondary or vocational education", "Միջնակարգ կամ մասնագիտական կրթություն",
+     "Среднее или профессиональное образование", _rx(r"^medium \(secondary|^միջին \(միջնակարգ")),
+    ("education_high", "Tertiary or postgraduate education", "Բարձրագույն կամ հետբուհական կրթություն",
+     "Высшее или послевузовское образование", _rx(r"^high \(tertiary|^բարձր \(բարձրագույն")),
+    ("formal", "Formal employment (domestic)", "Ֆորմալ զբաղվածություն (ներքին)", "Формальная занятость (внутренняя)",
+     _rx(r"^formal employment|^ֆորմալ զբաղված")),
+    ("informal", "Informal employment (domestic)", "Ոչ ֆորմալ զբաղվածություն (ներքին)",
+     "Неформальная занятость (внутренняя)", _rx(r"^informal employment|^ոչ ֆորմալ զբաղված")),
+)
+
+
 class LabourMarketBuilder(ActivityBuilder):
     """Labour market handbook: the tables by NACE section.
 
@@ -1047,10 +1093,19 @@ class LabourMarketBuilder(ActivityBuilder):
         Dimension("component", "Component of labour cost", "Աշխատուժի ծախսերի բաղադրիչ", "Составляющая расходов на труд"),
         Dimension("conditions", "Working conditions of the employees", "Աշխատողների աշխատանքի պայմանները",
                   "Условия труда работников"),
+        Dimension("tourism", "Group of activities of the tourism sector", "Զբոսաշրջության ոլորտի գործունեության խումբ",
+                  "Группа видов деятельности сферы туризма"),
+        Dimension("region", "Yerevan / the ten marzes together", "Երևան / տասը մարզը միասին",
+                  "Ереван / десять марзов вместе"),
+        Dimension("trait", "Characteristic of the employed person or of the job",
+                  "Զբաղվածի կամ աշխատատեղի բնութագրիչ", "Признак занятого или рабочего места"),
     )
     _LFS = ("Labour force survey (sample survey of households), main job; method revised in 2018; population aged "
             "15-75 until 2017, 15-74 and later 15 and over since then")
     _ORG = "Organisations with 10 and more employees"
+    _TOURISM = ("Labour force survey, main job, population aged 15 and over: all persons employed in a group of NACE "
+                "classes chosen by the method of UN Tourism, whoever their customers are - the whole passenger "
+                "transport, catering, culture and sport")
     indicators = (
         Indicator("employed", "Employed persons, thousand", "Զբաղվածներ, հազ. մարդ", "Занятые, тыс. человек",
                   unit="th_persons", measure="level", frequency="annual", dimensions=("nace", "sex", "area"),
@@ -1090,8 +1145,25 @@ class LabourMarketBuilder(ActivityBuilder):
                   "Работники, охваченные обследованием условий труда", unit="persons", measure="level",
                   frequency="annual", dimensions=("nace", "sex", "conditions"),
                   description_en=_ORG + " of the activities where such conditions occur, end of year"),
+        Indicator("tourism_employed", "Employed in the tourism sector, thousand", "Զբոսաշրջության ոլորտում զբաղվածներ, հազ. մարդ",
+                  "Занятые в сфере туризма, тыс. человек", unit="th_persons", measure="level", frequency="annual",
+                  dimensions=("tourism", "region", "sex", "area"), description_en=_TOURISM),
+        Indicator("tourism_employment_rate", "Employed in the tourism sector, % of all the employed of the region",
+                  "Զբոսաշրջության ոլորտում զբաղվածներ, % տարածքի բոլոր զբաղվածների նկատմամբ",
+                  "Занятые в сфере туризма, % от всех занятых территории", unit="percent", measure="share",
+                  frequency="annual", dimensions=("region",), description_en=_TOURISM),
+        Indicator("tourism_employed_by_trait", "Employed in the tourism sector by age, education and formality, thousand",
+                  "Զբոսաշրջության ոլորտում զբաղվածներն ըստ տարիքի, կրթության և ֆորմալության, հազ. մարդ",
+                  "Занятые в сфере туризма по возрасту, образованию и формальности занятости, тыс. человек",
+                  unit="th_persons", measure="level", frequency="annual", dimensions=("trait", "sex", "area"),
+                  description_en=_TOURISM + ". Formal and informal jobs cover the domestic employment only: without "
+                                            "short-term labour migrants"),
+        Indicator("tourism_net_wage", "Average monthly net wage of the employees of the tourism sector, AMD",
+                  "Զբոսաշրջության ոլորտի վարձու աշխատողների միջին ամսական զուտ աշխատավարձ, դրամ",
+                  "Средняя месячная чистая зарплата наёмных работников сферы туризма, драмов", unit="amd",
+                  measure="average", frequency="annual", dimensions=("sex", "area"), description_en=_TOURISM),
     )
-    averages = frozenset({"hours_usual", "hours_actual"})
+    averages = frozenset({"hours_usual", "hours_actual", "tourism_net_wage", "tourism_employment_rate"})
 
     def __init__(self) -> None:
         super().__init__()
@@ -1116,6 +1188,11 @@ class LabourMarketBuilder(ActivityBuilder):
                            ("heavy", "Doing hard physical work", "Ծանր ֆիզիկական աշխատանք կատարողներ",
                             "Занятые тяжёлым физическим трудом")),
             "component": tuple((code, en, hy, ru) for code, _rx_, en, hy, ru in _COMPONENTS),
+            "tourism": (("total", "Tourism sector, total", "Զբոսաշրջության ոլորտ, ընդամենը", "Сфера туризма, всего"),
+                        *((code, en, hy, ru) for code, _nace, en, hy, ru in TOURISM_ACTIVITIES)),
+            "region": (("total", "Armenia", "Հայաստան", "Армения"), ("yerevan", "Yerevan", "Երևան", "Ереван"),
+                       ("marzes", "The ten marzes", "Տասը մարզը", "Десять марзов")),
+            "trait": tuple((code, en, hy, ru) for code, en, hy, ru, _rx_ in TOURISM_TRAITS),
         }.items():
             for code, en, hy, ru in values:
                 self.add_dim_value(dim, code, name_en=en, name_hy=hy, name_ru=ru)
@@ -1258,7 +1335,10 @@ class LabourMarketBuilder(ActivityBuilder):
     # -- Excel
     def _sheet(self, t: dict, grid: Grid) -> Iterator[Candidate | None]:
         title = norm(" ".join([t["title"] or "", *(c.text for r in sorted(grid.rows)[:2] for c in grid.rows[r])]))
-        if _rx(r"profile of employed persons|զբաղվածներն ըստ սոցիալ").search(title):
+        if _TOURISM_RE.search(title):  # before the profile of all the employed: the titles share its words
+            yield from self._tourism_years(t, grid)
+            yield from self._tourism_profile(t, grid, title)
+        elif _rx(r"profile of employed persons|զբաղվածներն ըստ սոցիալ").search(title):
             yield from self._profile(t, grid, title, "employed", _THOUSAND_PERSONS_RE)
         elif _rx(r"working hours|աշխատաժամերն").search(title):
             yield from self._profile(t, grid, title, "hours_usual", _HOURS_RE, _USUAL_RE)
@@ -1269,6 +1349,86 @@ class LabourMarketBuilder(ActivityBuilder):
         elif _rx(r"harmful|վնասակար").search(title):
             yield from self._conditions(t, grid, title)
             yield from self._conditions_totals(t, grid)
+
+    @staticmethod
+    def _tourism_code(text: str) -> str | None:
+        m = _TOURISM_CODE_RE.match(text)
+        return next((code for code, first, *_names in TOURISM_ACTIVITIES if m and m.group(1) == first), None)
+
+    def _tourism_years(self, t: dict, grid: Grid) -> Iterator[Candidate | None]:
+        """Employed in tourism by year, for the country, Yerevan and the marzes. The columns are known by the
+        NACE classes above them. Only the block in thousand persons is read: in the Armenian book the heads
+        of the block in per cent stand in another order than its values."""
+        head = next((r for r in sorted(grid.rows) if sum(1 for c in grid.rows[r] if self._tourism_code(c.text)) >= 5), None)
+        unit = next((c for r in sorted(grid.rows) for c in grid.rows[r]
+                     if c.col_span > 5 and _THOUSAND_PERSONS_RE.search(norm(c.text))), None)
+        if head is None or unit is None:
+            return
+        columns: dict[int, str] = {}
+        for c in grid.rows[head]:
+            if unit.col <= c.col <= unit.last_col and (code := self._tourism_code(c.text)):
+                columns[c.col] = code
+        total = min(columns, default=0) - 1
+        if len(columns) != 5 or not any(c.col == total and _TOTAL_COL_RE.match(norm(c.text)) for c in grid.rows[head]):
+            self.count("tables_without_columns")
+            return
+        columns[total] = "total"
+        rate = next((c.col for c in grid.rows[head] if _TOURISM_RATE_RE.match(norm(c.text))), None)
+        self.count("tables_used")
+        year = None
+        for r in sorted(r for r in grid.rows if r > unit.row):
+            cells = grid.rows[r]
+            year = next((y for c in cells if c.col < 2 and len(c.text.strip()) == 4 for y in years_in(c.text)), year)
+            label = next((norm(c.text) for c in cells if c.col == 2), "")
+            region = next((code for code, rx in _TOURISM_REGION_RE.items() if rx.search(label)), None)
+            if year is None or region is None:
+                continue
+            for c in cells:
+                if c.col in columns:
+                    yield self.candidate("tourism_employed", {"tourism": columns[c.col], "region": region, "sex": "total",
+                                                              "area": "total"}, year_period(year), t, c)
+                elif c.col == rate:
+                    yield self.candidate("tourism_employment_rate", {"region": region}, year_period(year), t, c)
+
+    def _tourism_profile(self, t: dict, grid: Grid, title: str) -> Iterator[Candidate | None]:
+        """Employed in tourism by sex and residence: the second block in thousand persons (the first has all
+        the employed), one row per characteristic. Its values are printed with more digits than in the
+        table by year, which has the priority."""
+        units = [c for r in sorted(grid.rows) for c in grid.rows[r]
+                 if c.col_span == 5 and _THOUSAND_PERSONS_RE.search(norm(c.text))]
+        years = years_in(title)
+        if len(units) != 2 or not years:
+            return
+        unit, period = units[1], year_period(years[0])
+        block = grid.columns(unit.col, unit.last_col)
+        head = self.columns(block, [r for r in block.rows if 0 < r < unit.row], lambda leaf: sex_area(leaf.path[-1]))
+        if not head or len(head[0]) != 5:
+            self.count("tables_without_columns")
+            return
+        self.count("tables_used")
+        seen: set[str] = set()
+        for r in sorted(r for r in grid.rows if r > unit.row):
+            values = [c for c in grid.rows[r] if unit.col <= c.col <= unit.last_col]
+            labels = [norm(c.text) for c in grid.rows[r] if c.col < 2]
+            if not values or not labels:
+                continue
+            activity = next((code for x in labels if (code := self._tourism_code(x))), None)
+            region = next((code for code, rx in _TOURISM_REGION_RE.items() if rx.search(labels[-1])), None)
+            trait = next((code for code, *_names, rx in TOURISM_TRAITS if rx.search(labels[-1])), None)
+            if activity or region:
+                key, indicator = f"{activity} {region}", "tourism_employed"
+                dims = {"tourism": activity or "total", "region": region or "total"}
+            elif trait:
+                key, indicator, dims = trait, "tourism_employed_by_trait", {"trait": trait}
+            elif _NET_WAGE_RE.search(labels[-1]):
+                key, indicator, dims = "wage", "tourism_net_wage", {}
+            else:
+                continue
+            if key in seen:  # Yerevan stands among the types of residence and again before the marzes
+                continue
+            seen.add(key)
+            for c, (sex, area) in align(Row(r, [], values), head[0], True) or ():
+                yield self.candidate(indicator, dims | {"sex": sex, "area": area}, period, t, c, priority=1)
 
     def _profile(self, t: dict, grid: Grid, title: str, indicator: str, unit_rx: re.Pattern,
                  total_rx: re.Pattern = _TOTAL_COL_RE) -> Iterator[Candidate | None]:

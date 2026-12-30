@@ -14,6 +14,9 @@ other databases:
   marzes from the tables of other series that distribute the census population by ethnicity and
   marz (2001: annex 2 of the 2004 monthly bulletin; 2022: table 8.8 of the 2024 demographic
   handbook);
+* :class:`AgriCensusBuilder` (``agri_census_2024``) - table 11 of the 2024 agricultural census:
+  holdings engaged in non-agricultural activities (processing, trade, agritourism) for the country,
+  the marzes, the 70 communities, Yerevan and its districts;
 * :class:`MarzesBuilder` (``marzes_in_figures``) and :class:`HousingBuilder` (``housing``) - rule
   driven: a :class:`Measure` names an indicator, the tables (title) and the columns it is read from.
 
@@ -841,4 +844,131 @@ class HousingBuilder(RuleBuilder):
     measures = HOUSING_MEASURES
 
 
-TERRITORIAL_BUILDERS = (PopulationCensusBuilder, MarzesBuilder, HousingBuilder)
+# --------------------------------------------------------------------------- agricultural census
+
+_TABLE_11_RE = re.compile(r"(?:Աղյուսակ|Table|Таблица)\s*11(?!\d)")
+_AGRITOURISM_RE = re.compile(r"ագրոտուրիզմ|agrot\w*urism|агротуризм", re.I)
+_TOTAL_TAIL_RE = re.compile(r",\s*(?:ընդամենը|total|всего)\s*$", re.I)
+_CENSUS_LANG_RANK = {"hy": 0, "en": 1, "ru": 2}
+
+
+class AgriCensusBuilder(TerritorialBuilder):
+    """Table 11 of the 2024 agricultural census: holdings engaged in non-agricultural activities.
+
+    Every volume (the country, Yerevan, a marz) is one Excel sheet per language: its first row is the
+    territory of the volume, the rows below are the parts of it. The columns are known by the row of
+    their numbers (1 ... 5) and by the agritourism in the heads of the last two."""
+
+    code = "agri_census_2024"
+    dimensions = (TERRITORY_DIMS[0],
+                  Dimension("activity", "Non-agricultural activity of the holding",
+                            "Տնտեսության ոչ գյուղատնտեսական գործունեություն", "Несельскохозяйственная деятельность хозяйства"),
+                  Dimension("status", "Legal status of the holding", "Տնտեսության իրավական կարգավիճակ",
+                            "Юридический статус хозяйства"))
+    indicators = (
+        Indicator("holdings_non_agricultural", "Holdings engaged in non-agricultural activities",
+                  "Ոչ գյուղատնտեսական գործունեությամբ զբաղված տնտեսություններ",
+                  "Хозяйства, занятые несельскохозяйственной деятельностью", unit="units", measure="level",
+                  frequency="irregular", dimensions=("territory", "activity", "status"),
+                  description_en="Census table 11, 11.10.2023-10.10.2024. A holding with several activities is counted "
+                                 "in each of them, so the activities add up to more than the total. Of the holdings "
+                                 "with legal status only those engaged in agritourism are published."),
+    )
+    COLUMNS = {1: ("total", "individual"), 2: ("processing", "individual"), 3: ("trade", "individual"),
+               4: ("agritourism", "individual"), 5: ("agritourism", "legal")}
+    PERIOD = ("period", date(2023, 10, 11), date(2024, 10, 10))
+    #: type of the volume's territory -> hint for the rows below it
+    PARTS = {"country": "marz", "capital": "yerevan_district", "marz": "community"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.dim_values.pop("area", None)
+        for dim, values in {
+            "activity": (("total", "Any non-agricultural activity", "Ցանկացած ոչ գյուղատնտեսական գործունեություն",
+                          "Любая несельскохозяйственная деятельность"),
+                         ("processing", "Processing industry", "Մշակող արդյունաբերություն", "Обрабатывающая промышленность"),
+                         ("trade", "Wholesale and retail trade", "Մեծածախ և մանրածախ առևտուր", "Оптовая и розничная торговля"),
+                         ("agritourism", "Agritourism", "Ագրոտուրիզմ", "Агротуризм")),
+            "status": (("individual", "Without legal status", "Ֆիզիկական անձի կարգավիճակով", "Со статусом физического лица"),
+                       ("legal", "With legal status", "Իրավաբանական անձի կարգավիճակով", "Со статусом юридического лица")),
+        }.items():
+            for code, en, hy, ru in values:
+                self.add_dim_value(dim, code, name_en=en, name_hy=hy, name_ru=ru)
+
+    def collect(self, ctx: Context) -> Iterator[Obs]:
+        tables = [t for t in ctx.tables("d.format IN ('xlsx', 'xls') AND t.n_numbers > 0") if _TABLE_11_RE.search(t["title"] or "")]
+        self.count("tables", len(tables))
+        cells: dict[int, list[dict]] = defaultdict(list)
+        for c in ctx.staging_cells(tables) if tables else []:
+            cells[c["table_id"]].append(c)
+        # the Armenian book gives the value, the English and the Russian ones are compared with it
+        best: dict[tuple, Obs] = {}
+        for t in sorted(tables, key=lambda t: (t["pub_id"], _CENSUS_LANG_RANK.get(t["text_script"], 3), t["sha256"])):
+            for ob in self._table(t, cells[t["table_id"]]):
+                key = (ob.pub_id, *sorted(ob.dims.items()))
+                if key not in best:
+                    best[key] = ob
+                    continue
+                self.count("values_compared")
+                if best[key].value != ob.value:
+                    self.count("conflicts")
+                    log.warning("%s: %s pub %s: %s <> %s (%s)", self.code, ob.dims, ob.pub_id, best[key].value, ob.value,
+                                t["file_name"])
+        yield from best.values()
+
+    def _table(self, t: dict, cells: list[dict]) -> Iterator[Obs]:
+        rows: dict[int, dict[int, dict]] = defaultdict(dict)
+        for c in cells:
+            if (c["text"] or "").strip():
+                rows[c["row"]][c["col"]] = c
+        numbers = next((r for r in sorted(rows) if [rows[r][k]["text"].strip() for k in sorted(rows[r]) if k][:5]
+                        == ["1", "2", "3", "4", "5"]), None)
+        if numbers is None:
+            self.count("tables_without_columns")
+            return
+        columns = {k: int(rows[numbers][k]["text"]) for k in rows[numbers] if k}
+        named = {columns.get(k) for r in rows if r < numbers for k, c in rows[r].items() if k and _AGRITOURISM_RE.search(c["text"])}
+        if not {4, 5} <= named:
+            self.count("tables_without_columns")
+            return
+        within: str | None = None
+        hint: str | None = None
+        found: dict[str, dict[int, float]] = {}
+        for r in sorted(r for r in rows if r > numbers):
+            values = {columns[k]: self._count_of(c) for k, c in rows[r].items() if k in columns}
+            if 0 not in rows[r] or not values or None in values.values():
+                continue  # "of which by communities:", the note below the table
+            label = _TOTAL_TAIL_RE.sub("", " ".join(rows[r][0]["text"].split()))
+            code = self.idx.resolve(label, hint, within if hint != "marz" else None)
+            kind = self.idx.get(code).type if code else None
+            if kind is None or (within is None and kind not in self.PARTS):
+                self.count("rows_not_territory")
+                log.warning("%s: row %r of pub %s is not a territory", self.code, label, t["pub_id"])
+                continue
+            if within is None:
+                within, hint = code, self.PARTS[kind]
+            self.territory_value(code)
+            found[code] = values
+            for k, c in rows[r].items():
+                if k in columns:
+                    activity, status = self.COLUMNS[columns[k]]
+                    yield Obs("holdings_non_agricultural", {"territory": code, "activity": activity, "status": status},
+                              *self.PERIOD, values[columns[k]], t["pub_id"], t["sha256"],
+                              t["sheet_name"] or str(t["table_no"]), c["row"], c["col"], c["text"])
+        parts = [v for code, v in found.items() if code != within]
+        for n in self.COLUMNS if within else ():
+            differs = sum(v[n] for v in parts) != found[within][n]
+            self.count("sums_that_differ" if differs else "sums_checked")
+            if differs:
+                log.warning("%s: column %s of pub %s: the parts do not add up to %s", self.code, n, t["pub_id"], within)
+
+    @staticmethod
+    def _count_of(cell: dict) -> float | None:
+        """A whole number of holdings ("2.0000000000000004" of a weighted sum is 2), a dash is 0."""
+        if re.fullmatch(r"\s*[-–—]\s*", cell["text"] or ""):
+            return 0.0
+        v = cell["number"]
+        return float(round(v)) if v is not None and v >= 0 and abs(v - round(v)) < 1e-6 else None
+
+
+TERRITORIAL_BUILDERS = (PopulationCensusBuilder, AgriCensusBuilder, MarzesBuilder, HousingBuilder)

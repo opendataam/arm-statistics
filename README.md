@@ -26,7 +26,8 @@ price index, industry, population, annual handbooks, …). The repository theref
   economic activity (NACE Rev. 2 sections): structural business statistics (`sbs`, 2023–2025), small and
   medium entrepreneurship (`sme`, 2017–2025: number, size, turnover, birth and death of enterprises, taxes)
   and the labour market (`labour_market`, employed persons of the labour force survey 2012–2025, hours,
-  labour cost) — see [series.md](docs/en/series.md).
+  labour cost, the employed in tourism); and the holdings of the 2024 agricultural census with non-agricultural
+  activities, agritourism among them, by community (`agri_census_2024`) — see [series.md](docs/en/series.md).
 
 The pipeline collects the catalog and all files, unpacks archives, extracts text and tables from
 PDF, Word (`.doc`/`.docx`) and Excel (`.xls`/`.xlsx`) — repairing legacy Armenian (ArmSCII-8) and
@@ -38,7 +39,7 @@ The built databases are attached to the [releases](https://github.com/opendataam
 too large for git):
 
 - `registry.duckdb.zst`, one `<code>.duckdb.zst` per series database (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 19 in all, see [series.md](docs/en/series.md)) and
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — 20 in all, see [series.md](docs/en/series.md)) and
   `territories.duckdb.zst` (one territory code in all series) — DuckDB databases compressed with
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, then `duckdb sv.duckdb`;
 - `<db>__<table>.parquet` — every table and view as Parquet, e.g. `sv__v_series.parquet` (latest

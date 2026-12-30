@@ -115,3 +115,17 @@ def test_labour_cost_is_the_sum_of_its_components(values, year):
     v = values("labour_market", "labour_cost", year, key="component", nace="total")
     parts = sum(v[c] for c in ("wages", "housing", "social", "training", "welfare", "other"))
     assert parts == pytest.approx(v["total"], abs=5)
+
+
+@pytest.mark.parametrize("year", range(2020, 2026))
+def test_employed_in_tourism(values, year):
+    country, yerevan, marzes = (values("labour_market", "tourism_employed", year, key="tourism", region=r, sex="total", area="total")
+                                for r in ("total", "yerevan", "marzes"))
+    if not country:
+        pytest.skip("labour_market.duckdb built before tourism_employed")
+    assert len(country) == 6
+    for activity, x in country.items():
+        assert yerevan[activity] + marzes[activity] == pytest.approx(x, abs=0.11), (year, activity)
+    assert sum(x for k, x in country.items() if k != "total") == pytest.approx(country["total"], abs=0.25)
+    if year == 2025:
+        assert (country["total"], yerevan["total"], marzes["total"]) == (109.3, 57.6, 51.7)

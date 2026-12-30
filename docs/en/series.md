@@ -39,7 +39,7 @@ Every publication belongs to a report series (rules: `series/series.toml`). Seri
 | `sown_area_census` | Sum totals of census of sown area under agricultural crops | annual | census | 21 | 2006–2026 | 12 | 8 |  |
 | `agri_machinery` | Availability and working order of agricultural machinery | annual | bulletin | 13 | 2006–2018 | 3 | 15 | [`agri_machinery`](../../series/agri_machinery/README.en.md) |
 | `agri_census_2014` | Main results of the 2014 agricultural census of the Republic of Armenia | irregular | census | 12 | 2016–2016 | 12 | 11 |  |
-| `agri_census_2024` | Main results of the 2024 agricultural census of the Republic of Armenia | irregular | census | 12 | 2026–2026 | 12 | 584 |  |
+| `agri_census_2024` | Main results of the 2024 agricultural census of the Republic of Armenia | irregular | census | 12 | 2026–2026 | 12 | 584 | [`agri_census_2024`](../../series/agri_census_2024/README.en.md) |
 | `dhs` | Armenia demographic and health survey | irregular | survey | 11 | 2000–2017 | 0 | 3 |  |
 | `statistics_for_schools` | Statistics for schools | annual | handbook | 10 | 2017–2026 | 0 | 58 |  |
 | `environmental_statistics` | Environmental statistics of Armenia | annual | handbook | 9 | 2013–2021 | 6 | 47 |  |
@@ -86,6 +86,7 @@ What is linked:
 | `population_census` | `territory` (codes) | census 2022 tables 1.1.1 / 1.1.2: present and permanent population by sex, communities with their cities and rural settlements, as of 10.10.2001, 12.10.2011 and 13.10.2022 (2022 boundaries); population by ethnicity of the country, Yerevan and the marzes (2001, 2022; 2011: the country) |
 | `marzes_in_figures` | `territory` (codes) | cities: permanent population as of 1 January, average market price of 1 m² of apartments, street gas network and gasified dwellings; districts of Yerevan (prices) |
 | `housing` | `territory` (codes) | marzes with their urban and rural parts and cities: housing stock, apartments of multi-apartment buildings, detached houses, gas network and gasified dwellings, apartment prices |
+| `agri_census_2024` | `territory` (codes) | agricultural census 2024, table 11: holdings with non-agricultural activities (processing, trade, agritourism) of the marzes, the 70 communities, Yerevan and its districts |
 | `cpi` | `city` | the observed cities |
 | `sv` and other generic bulletins | `item` | rows that are territories |
 
@@ -132,6 +133,7 @@ Limitations:
 
 | Source | Linked territories | Values in `territory_values` |
 |---|---|---|
+| `agri_census_2024` | 94 | 470 |
 | `agri_machinery` | 11 | 4,633 |
 | `agri_realization` | 10 | 16,838 |
 | `construction` | 51 | 6,400 |
