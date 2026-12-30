@@ -1,6 +1,6 @@
 # Պարենային անվտանգություն և աղքատություն (`fsp`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T22:11:14+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T08:06:16+00:00
 
 Մասնագրում և նշումներ՝ [`series/fsp/`](.)։ Բազա՝ `data/series/fsp.duckdb`։
 
@@ -24,7 +24,8 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 - **Ամսաթվի դրությամբ թողարկումներ։** Որոշակի ամսաթվի դրությամբ հրապարակումները (բնակչությունը
   հունվարի 1-ի դրությամբ, գյուղատնտեսական տեխնիկան հունվարի 1-ի դրությամբ) տալիս են
   `period_type = 'date'` և `period_start = period_end` = այդ ամսաթիվը ունեցող արժեքներ, եթե սյունակը
-  չի նշում իր ժամանակաշրջանը։
+  չի նշում իր ժամանակաշրջանը։ Մյուս թողարկումներում դրանց ժամանակաշրջանի հաջորդ օրվա դրությամբ աղյուսակը
+  («ապրիլի 1-ի դրությամբ» հունվար–մարտի թողարկման մեջ) ստանում է թողարկման ժամանակաշրջանը։
 - **Հին տառատեսակներ։** Ինչպես `sv`-ում, 8-բիթանի հայերեն տառատեսակներով մնացած հին PDF
   ֆայլերի անվանումները (`ÎáõÉïÇí³ïáñÝ»ñ`) համադրումից առաջ վերծանվում են ArmSCII-8-ից։
 - **Թողարկման ձևաչափը։** Արժեքները վերցվում են ռեեստրի հիմնական աղյուսակներից՝ Excel, այլապես
@@ -44,10 +45,16 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
   աղյուսակը, որի մշակաբույսը հայտնի չէ, ստանում է առանձին `table`՝ նշումով, և չի միավորվում որևէ
   մշակաբույսի հետ։ Սյունակների համարների տողերը և այն սյունակները, որոնցում PDF-ը միացրել է երկու
   տարվա թվերը, չեն վերցվում։
+- **Ըստ մարզերի աղյուսակների թեման (`fsp`)։** Անասունների գլխաքանակի, աշխատավարձի, գործազրկության,
+  աղքատության և վնասատուների աղյուսակների տողերն ու սյունակները նույնպես նույնն են, ուստի թեման նույն
+  կերպ վերցվում է վերնագրից, և միավորվում են միայն նույն թեմայի աղյուսակները։ «Աղյուսակ 3.9.-ի
+  շարունակություն»-ը ստանում է նույն թողարկման 3.9 աղյուսակի վերնագիրը, իսկ եթե այն չկա՝ նախորդ
+  աղյուսակինը։ Անասնապահության արտադրանքը բաժանվում է ըստ տեսակների (սպանդի համար իրացված անասուններ,
+  կաթ, ձու, բուրդ)։ Աղյուսակը, որի վերնագիրը կորած է, ստանում է առանձին `table`՝ նշումով։
 - **Ռուսերեն անվանումներ չկան։** Այս տեղեկագրերը ռուսերեն տարբերակ չունեն. `name_ru`-ն լրացված է
   միայն միավորների և բաժնի համար։
 
-Բացի `ind_nace2_marz`-ի տարածքների և `fsp`-ի ու `crop_harvest`-ի մշակաբույսերի վերնագրերից, կառուցիչն աշխատում է առանց շարքին հատուկ կանոնների,
+Բացի `ind_nace2_marz`-ի տարածքների, `fsp`-ի ու `crop_harvest`-ի մշակաբույսերի վերնագրերից և `fsp`-ի աղյուսակների թեմաներից, կառուցիչն աշխատում է առանց շարքին հատուկ կանոնների,
 ուստի օգտագործելուց առաջ ստուգեք արդյունքները. կառուցվածքը փոխած աղյուսակը կարող է բաժանվել
 `table`-ի մի քանի արժեքների, իսկ `v_revisions`-ը ցույց է տալիս այն ժամանակաշրջանները, որոնք մի քանի
 թողարկումներ հրապարակել են տարբեր արժեքներով (վերանայումներ կամ սխալ համադրում)։
@@ -58,23 +65,23 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 |---|---|---|---|---|---|---|---|
 | `abs_ref` | Բացարձակ փոփոխությունը այլ ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit, reference | 0 | 0 |  |
 | `abs_yoy` | Բացարձակ փոփոխությունը նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ | see dimension unit | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 36 | 328 | 1998-01 – 2026-09 |
+| `pct_dec` | Նախորդ տարվա դեկտեմբերի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 29 | 312 | 1998-01 – 2026-09 |
 | `pct_prev` | Նախորդ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 0 | 0 |  |
-| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 1,372 | 1,574 | 2000-01 – 2022-03 |
-| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 67 | 574 | 1996-01 – 2026-09 |
-| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 382 | 1,214 | 2001-01 – 2024-12 |
-| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 37,267 | 327,616 | 1994-01 – 2026-09 |
+| `pct_ref` | Այլ ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit, reference | 129 | 331 | 2000-01 – 2022-03 |
+| `pct_yoy` | Նախորդ տարվա համապատասխան ժամանակաշրջանի նկատմամբ, % | percent of reference period | quarterly | section, table, item, variable, unit | 61 | 586 | 1996-01 – 2026-09 |
+| `share` | Տեսակարար կշիռը ընդամենի մեջ, % | percent | quarterly | section, table, item, variable, unit | 756 | 1,955 | 2001-01 – 2024-12 |
+| `value` | Արժեք (մակարդակ) | see dimension unit | quarterly | section, table, item, variable, unit | 34,597 | 325,244 | 1994-01 – 2026-09 |
 
 ## Չափումներ
 
 | Կոդ | Անվանում | Արժեքներ |
 |---|---|---|
-| `item` | Աղյուսակի տող | 1,829 |
-| `reference` | Համեմատության ժամանակաշրջան | 23 |
+| `item` | Աղյուսակի տող | 1,781 |
+| `reference` | Համեմատության ժամանակաշրջան | 20 |
 | `section` | Տեղեկագրի բաժին | 1 |
-| `table` | Աղյուսակ | 320 |
+| `table` | Աղյուսակ | 322 |
 | `unit` | Չափման միավոր | 29 |
-| `variable` | Սյունակի փոփոխական | 1,580 |
+| `variable` | Սյունակի փոփոխական | 1,451 |
 
 Օգտագործված թողարկումներ: 95 (2002-03-14 – 2026-11-25)
 
@@ -82,31 +89,39 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 
 | key | value |
 |---|---|
-| clusters_pass1 | 350 |
-| clusters_stitched | 50 |
-| collisions_column_position | 7327 |
-| collisions_full_text | 7327 |
+| clusters_pass1 | 315 |
+| clusters_stitched | 29 |
+| collisions_column_position | 7316 |
+| collisions_full_text | 7316 |
 | collisions_row_position | 2 |
-| grids_split_at_headings | 66 |
+| continued_tables_with_heading | 736 |
+| grids_split_at_headings | 136 |
+| grids_split_at_products | 155 |
 | grids_under_two_headings | 25 |
-| headings_from_page_text | 127 |
-| obs_pct_dec | 687 |
-| obs_pct_ref | 2366 |
-| obs_pct_yoy | 1285 |
-| obs_share | 5530 |
-| obs_value | 657524 |
-| ru_table_none | 7809 |
-| share_from_structure | 4734 |
-| skipped_after_issue_period | 458 |
-| skipped_unknown_reference | 2536 |
-| table_clusters | 321 |
-| tables | 7811 |
-| tables_continued_header_carried | 22 |
+| headings_from_page_text | 363 |
+| obs_pct_dec | 688 |
+| obs_pct_ref | 331 |
+| obs_pct_yoy | 1336 |
+| obs_share | 6894 |
+| obs_value | 665536 |
+| ru_table_none | 7988 |
+| share_from_structure | 5828 |
+| skipped_after_issue_period | 160 |
+| skipped_unknown_reference | 2620 |
+| skipped_years | 3257 |
+| table_clusters | 323 |
+| tables | 7990 |
+| tables_captioned_as_continued | 302 |
+| tables_continued_header_carried | 19 |
+| tables_continued_without_header | 3 |
+| tables_crop_unknown | 2 |
 | tables_mixed_script | 7171 |
-| tables_of_split_grids | 71 |
+| tables_of_split_grids | 138 |
 | tables_same_crop_in_issue | 6 |
-| territory_links | 78 |
-| unit_merged_overlap | 465 |
-| unit_merged_scale | 1108 |
-| unit_not_merged | 367 |
+| territory_links | 52 |
+| topic_clusters | 38 |
+| topic_tables | 2025 |
+| unit_merged_overlap | 411 |
+| unit_merged_scale | 633 |
+| unit_not_merged | 164 |
 
