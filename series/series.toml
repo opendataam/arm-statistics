@@ -247,7 +247,7 @@ frequency = "annual"
 kind = "handbook"
 title_regex = 'labou?r market'
 series_db = true
-note = "Series database: tables by NACE Rev. 2 sections - employed persons and weekly hours of the labour force survey, labour cost, vocational training, working conditions."
+note = "Series database: tables by NACE Rev. 2 sections - employed persons and weekly hours of the labour force survey, labour cost, vocational training, working conditions; the employed in tourism."
 
 [[series]]
 code = "finance_statistics"
@@ -369,6 +369,8 @@ name_en = "Main results of the 2024 agricultural census of the Republic of Armen
 frequency = "irregular"
 kind = "census"
 title_regex = '2024.*agricultural census|agricultural census 2024'
+series_db = true
+note = "Series database: table 11 only - holdings engaged in non-agricultural activities, agritourism among them, by marz, community and district of Yerevan."
 
 [[series]]
 code = "population_census_marz"

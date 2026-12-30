@@ -53,7 +53,7 @@ territories = [
   { code = "AM-TV", type = "marz", parent = "AM", iso = "AM-TV", hy = "Տավուշ", ru = "Тавуш", en = "Tavush", alt = ["Тавушская область"] },
 
   # ---- administrative districts of Yerevan
-  { code = "AM-ER.district.ajapnyak", type = "yerevan_district", parent = "AM-ER", hy = "Աջափնյակ", ru = "Аджапняк", en = "Ajapnyak", alt = ["Achapnyak"] },
+  { code = "AM-ER.district.ajapnyak", type = "yerevan_district", parent = "AM-ER", hy = "Աջափնյակ", ru = "Аджапняк", en = "Ajapnyak", alt = ["Achapnyak", "Ачапняк"] },
   { code = "AM-ER.district.avan", type = "yerevan_district", parent = "AM-ER", hy = "Ավան", ru = "Аван", en = "Avan" },
   { code = "AM-ER.district.arabkir", type = "yerevan_district", parent = "AM-ER", hy = "Արաբկիր", ru = "Арабкир", en = "Arabkir" },
   { code = "AM-ER.district.davtashen", type = "yerevan_district", parent = "AM-ER", hy = "Դավթաշեն", ru = "Давташен", en = "Davtashen", alt = ["Դավիթաշեն"] },
@@ -108,7 +108,7 @@ territories = [
   { code = "AM-AV.community.vagharshapat", type = "community", parent = "AM-AV", hy = "Վաղարշապատ", ru = "Вагаршапат", en = "Vagharshapat" },
   { code = "AM-AV.community.metsamor", type = "community", parent = "AM-AV", hy = "Մեծամոր", ru = "Мецамор", en = "Metsamor" },
   { code = "AM-AV.community.baghramyan", type = "community", parent = "AM-AV", hy = "Բաղրամյան", ru = "Баграмян", en = "Baghramyan", alt = ["Bagramyan"] },
-  { code = "AM-AV.community.araks", type = "community", parent = "AM-AV", hy = "Արաքս", ru = "Аракс", en = "Araks" },
+  { code = "AM-AV.community.araks", type = "community", parent = "AM-AV", hy = "Արաքս", ru = "Аракс", en = "Araks", alt = ["Araqs"] },
   { code = "AM-AV.community.khoy", type = "community", parent = "AM-AV", hy = "Խոյ", ru = "Хой", en = "Khoy" },
   { code = "AM-AV.community.parakar", type = "community", parent = "AM-AV", hy = "Փարաքար", ru = "Паракар", en = "Parakar", alt = ["Paraqar"] },
   { code = "AM-AV.community.ferik", type = "community", parent = "AM-AV", hy = "Ֆերիկ", ru = "Ферик", en = "Ferik" },

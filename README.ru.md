@@ -27,8 +27,9 @@
   (`agri_realization`, `crop_harvest`, `agri_machinery`); три базы по видам экономической деятельности
   (секции ВЭД, ред. 2): структурная статистика предприятий (`sbs`, 2023–2025), малое и среднее
   предпринимательство (`sme`, 2017–2025: число, размер, оборот, создание и закрытие предприятий, налоги) и
-  рынок труда (`labour_market`, занятые по обследованию рабочей силы за 2012–2025, часы, расходы на труд) —
-  см. [series.md](docs/ru/series.md).
+  рынок труда (`labour_market`, занятые по обследованию рабочей силы за 2012–2025, часы, расходы на труд,
+  занятые в туризме); хозяйства сельскохозяйственной переписи 2024 года с несельскохозяйственной деятельностью, в том
+  числе агротуризмом, по общинам (`agri_census_2024`) — см. [series.md](docs/ru/series.md).
 
 Конвейер собирает каталог и все файлы, распаковывает архивы, извлекает текст и таблицы из PDF,
 Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаревшие армянские (ArmSCII-8) и
@@ -39,7 +40,7 @@ Word (`.doc`/`.docx`) и Excel (`.xls`/`.xlsx`), исправляя устаре
 Собранные базы приложены к [релизам](https://github.com/opendataam/arm-statistics/releases/latest) репозитория (в git они не помещаются):
 
 - `registry.duckdb.zst`, по одному `<code>.duckdb.zst` на каждую базу серии (`sv.duckdb.zst`,
-  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — всего 19, см. [series.md](docs/ru/series.md)) и
+  `cpi.duckdb.zst`, `fsp.duckdb.zst`, … — всего 20, см. [series.md](docs/ru/series.md)) и
   `territories.duckdb.zst` (единый код территории во всех сериях) — базы DuckDB, сжатые
   [zstd](https://facebook.github.io/zstd/): `zstd -d sv.duckdb.zst`, затем `duckdb sv.duckdb`;
 - `<база>__<таблица>.parquet` — каждая таблица и представление в Parquet, напр.

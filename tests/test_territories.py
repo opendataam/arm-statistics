@@ -11,6 +11,7 @@ from armstat.extract.grid import Grid, apply_comma_thousands, make_cell
 from armstat.series.build import Dimension, Indicator, Obs, SeriesBuilder, _create_series_view, _write
 from armstat.series.phrases import find_periods
 from armstat.series.territorial import (
+    AgriCensusBuilder,
     MarzesBuilder,
     PopulationCensusBuilder,
     ethnicity_group,
@@ -613,11 +614,57 @@ def test_bulletin_rows_linked_to_communities(tmp_path):
     assert links == {"r5": "AM-LO.community.pambak", "r6": "AM-AG.city.ashtarak"}
 
 
+def _table_11(*rows: list, title: str = "RA Agricultural Census 2024 SECTION XI Table 11 Number of holdings") -> tuple[dict, list[dict]]:
+    head = [["RA Agricultural Census 2024"], [None, "Without legal status", None, None, None, "With legal status"],
+            [None, "Holdings, total1", "processing industry", "trade", "agrotourism", "Holdings engaged in agrotourism"],
+            ["A", "1", "2", "3", "4", "5"]]
+    return _eth_table(title=title, sheet_name="2024", format="xlsx", file_name="11.xlsx"), _grid([*head, *rows])
+
+
+def test_agricultural_census_rows_are_parts_of_the_volume():
+    """The first row is the volume's territory; "Armavir" below the marz of Armavir is the community."""
+    b = AgriCensusBuilder()
+    t, cells = _table_11(["Armavir marz, total", "82", "6", "74", "13", "1"], ["of which by communities:"],
+                         ["Armavir", "60", "4", "56", "9", "1"], ["Araqs", "22", "2", "18", "4.0000000000000001", "-"],
+                         ["1 This indicator refers to holdings that were engaged in two or more activities"])
+    got = {(o.dims["territory"], o.dims["activity"], o.dims["status"]): o.value for o in b._table(t, cells)}
+    assert len(got) == 3 * 5
+    assert got["AM-AV", "agritourism", "individual"] == 13
+    assert got["AM-AV.community.armavir", "agritourism", "individual"] == 9
+    assert got["AM-AV.community.araks", "agritourism", "individual"] == 4  # another spelling of the source
+    assert got["AM-AV.community.araks", "agritourism", "legal"] == 0  # a dash
+    assert b.stats["sums_checked"] == 5 and "sums_that_differ" not in b.stats
+
+
+def test_agricultural_census_counts_parts_that_do_not_add_up():
+    b = AgriCensusBuilder()
+    t, cells = _table_11(["c.Yerevan, total", "5", "1", "4", "2", "-"], ["Avan", "2", "1", "1", "-", "-"], ["Kentron", "3", "-", "3", "1", "-"])
+    codes = {o.dims["territory"] for o in b._table(t, cells)}
+    assert codes == {"AM-ER", "AM-ER.district.avan", "AM-ER.district.kentron"}
+    assert b.stats["sums_that_differ"] == 1  # 2 holdings with agritourism, 1 in the districts
+
+
 # --------------------------------------------------------------------------- built databases
 
 PATHS = get_paths()
+AGRI_CENSUS_DB = PATHS.series_dbs / "agri_census_2024.duckdb"
 TERR_DB = PATHS.data / "territories.duckdb"
 CENSUS_DB = PATHS.series_dbs / "population_census.duckdb"
+
+
+@pytest.mark.skipif(not AGRI_CENSUS_DB.exists(), reason="data/series/agri_census_2024.duckdb not built")
+def test_built_agricultural_census_adds_up():
+    con = duckdb.connect(str(AGRI_CENSUS_DB), read_only=True)
+    try:
+        v = dict(con.execute("""SELECT territory, value FROM v_series
+                                WHERE activity = 'agritourism' AND status = 'individual'""").fetchall())
+        assert (v["AM"], v["AM-GR.community.martuni"], v["AM-AR.community.vedi"], v["AM-SH.community.ani"]) == (965, 102, 90, 79)
+        assert sum(1 for code in v if ".community." in code) == 70 and sum(1 for code in v if ".district." in code) == 12
+        for parent in [code for code in v if len(code) == 5]:
+            assert sum(x for code, x in v.items() if code.startswith(parent + ".")) == v[parent], parent
+        assert sum(x for code, x in v.items() if len(code) == 5) == v["AM"]
+    finally:
+        con.close()
 
 
 @pytest.mark.skipif(not CENSUS_DB.exists(), reason="data/series/population_census.duckdb not built")
