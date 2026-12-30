@@ -78,6 +78,7 @@ class Context:
     paths: Paths
     series_code: str
     registry: duckdb.DuckDBPyConnection = field(init=False)
+    _parts: duckdb.DuckDBPyConnection | None = field(init=False, default=None)
 
     def __post_init__(self) -> None:
         if not self.paths.registry.exists():
@@ -128,12 +129,15 @@ class Context:
                               ("table_id", pa.int64())]))
         con = duckdb.connect()
         con.register("_keys", keys)
-        glob = str(self.paths.staging / "cells" / "*.parquet")
-        rows = con.sql(f"""
+        files = self.staging_files("cells", keys)
+        if not files:
+            con.close()
+            return []
+        rows = con.sql("""
             SELECT k.table_id, c."row", c.col, c.row_span, c.col_span, c.text, c.number
-            FROM read_parquet('{glob}') c
+            FROM read_parquet(?) c
             JOIN _keys k USING (sha256, run_id, table_no)
-            ORDER BY k.table_id, c."row", c.col""").to_arrow_table().to_pylist()
+            ORDER BY k.table_id, c."row", c.col""", params=[files]).to_arrow_table().to_pylist()
         con.close()
         return rows
 
@@ -146,13 +150,16 @@ class Context:
                               ("table_id", pa.int64())]))
         con = duckdb.connect()
         con.register("_keys", keys)
-        glob = str(self.paths.staging / "observations" / "*.parquet")
-        rows = con.sql(f"""
+        files = self.staging_files("observations", keys)
+        if not files:
+            con.close()
+            return []
+        rows = con.sql("""
             SELECT k.table_id, o."row", o.col, o.row_label, o.row_label_alt, o.row_group,
                    o.row_label_inherited, o.col_label, o.value, o.value_text
-            FROM read_parquet('{glob}') o
+            FROM read_parquet(?) o
             JOIN _keys k USING (sha256, run_id, table_no)
-            ORDER BY k.table_id, o."row", o.col""").to_arrow_table().to_pylist()
+            ORDER BY k.table_id, o."row", o.col""", params=[files]).to_arrow_table().to_pylist()
         con.close()
         return rows
 
@@ -162,9 +169,12 @@ class Context:
                                     schema=pa.schema([("sha256", pa.string()), ("run_id", pa.string())]))
         con = duckdb.connect()
         con.register("_keys", keys)
-        glob = str(self.paths.staging / "pages" / "*.parquet")
-        rows = con.execute(f"""SELECT p.sha256, p.page_no, p.text FROM read_parquet('{glob}') p
-                               JOIN _keys k USING (sha256, run_id)""").fetchall()
+        files = self.staging_files("pages", keys)
+        if not files:
+            con.close()
+            return {}
+        rows = con.execute("""SELECT p.sha256, p.page_no, p.text FROM read_parquet(?) p
+                              JOIN _keys k USING (sha256, run_id)""", [files]).fetchall()
         con.close()
         return {(sha, no): text or "" for sha, no, text in rows}
 
@@ -177,21 +187,47 @@ class Context:
                               ("table_id", pa.int64())]))
         con = duckdb.connect()
         con.register("_keys", keys)
-        glob = str(self.paths.staging / "observations" / "*.parquet")
+        files = self.staging_files("observations", keys)
+        if not files:
+            con.close()
+            return {}
         out: dict[int, dict] = {}
-        for table_id, kind, pos, label in con.execute(f"""
+        for table_id, kind, pos, label in con.execute("""
                 WITH o AS (SELECT k.table_id, o."row", o.col, o.row_label, o.col_label, o.row_label_inherited
-                           FROM read_parquet('{glob}') o JOIN _keys k USING (sha256, run_id, table_no))
+                           FROM read_parquet(?) o JOIN _keys k USING (sha256, run_id, table_no))
                 SELECT DISTINCT table_id, 'row', "row", row_label FROM o WHERE NOT row_label_inherited
                 UNION ALL
-                SELECT DISTINCT table_id, 'col', col, col_label FROM o""").fetchall():
+                SELECT DISTINCT table_id, 'col', col, col_label FROM o""", [files]).fetchall():
             d = out.setdefault(table_id, {"rows": {}, "cols": {}})
             d["rows" if kind == "row" else "cols"][pos] = label
         con.close()
         return out
 
+    def staging_files(self, dataset: str, keys: pa.Table) -> list[str]:
+        """Files of a staging dataset that hold the documents of ``keys`` (columns sha256, run_id).
+
+        A dataset has a file per chunk of documents, about 13 thousand in all, and a builder reads the
+        staging layer for one batch of issues after another: opening every file each time takes most of
+        the reading. ``extract`` gives the files of one chunk the same name in all datasets, so the small
+        ``documents`` dataset, read once, tells where a document is."""
+        if self._parts is None:
+            con = duckdb.connect()
+            con.execute("""
+                CREATE TABLE parts AS
+                SELECT sha256, run_id, parse_filename(filename) AS part FROM read_parquet(?, filename = true)""",
+                        [str(self.paths.staging / "documents" / "*.parquet")]).fetchall()
+            self._parts = con
+        self._parts.register("_keys", keys)
+        names = self._parts.execute("""
+            SELECT DISTINCT part FROM parts JOIN _keys USING (sha256, run_id) ORDER BY part""").fetchall()
+        self._parts.unregister("_keys")
+        # no file where no document of the chunk has a row in this dataset
+        return [str(p) for (part,) in names if (p := self.paths.staging / dataset / part).exists()]
+
     def close(self) -> None:
         self.registry.close()
+        if self._parts is not None:
+            self._parts.close()
 
 
 class SeriesBuilder:
