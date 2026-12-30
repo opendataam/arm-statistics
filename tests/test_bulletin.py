@@ -603,3 +603,25 @@ def test_a_month_hyphenated_over_two_lines_is_still_a_month():
     out = periods_of(b, t, _obs([(103.2,)], ["շաքարավազ"], 3, ["2008թ. հունվար- մարտը 2007թ. հունվար- մարտի նկատմամբ"]))
     assert out[103.2][2:] == (date(2008, 1, 1), date(2008, 3, 31))
     assert join_split_words("2000թ. | հունվար- դեկտեմ- բեր") == "2000թ. | հունվար- դեկտեմբեր"
+
+
+def test_the_first_day_after_the_issue_is_the_end_of_its_period():
+    """"ապրիլի 1-ի դրությամբ" in the issue of January-March was read as April, after the issue, and
+    the whole table was left out."""
+    def dates(title, end):
+        t = {"table_id": 1, "title": title, "caption": None, "unit": None, "period_start": date(2000, 1, 1),
+             "period_end": end, "section": "16", "pub_id": 1, "sha256": "x", "sheet_name": None, "table_no": 1}
+        b = SVBuilder()
+        b.section_names = {}
+        return {(o.period_start, o.period_end) for o in b._table(
+            t, Group(uid=1, section="16", code="16.t"), _obs([(5.0, 7.0)], ["Աճուրդ"], 3, ["Ընդամենը", "Մրցույթ"]), None, None)}
+
+    title = "Ձեռնարկությունների սեփականաշնորհման ընթացքը 2000թ. ապրիլի 1-ի դրությամբ"
+    assert dates(title, date(2000, 3, 31)) == {(date(2000, 1, 1), date(2000, 3, 31))}
+    assert dates(title, date(2000, 6, 30)) == {(date(2000, 4, 1), date(2000, 4, 30))}  # within the issue: as before
+    assert dates(title, date(2000, 2, 29)) == set()  # after the issue
+    # a bold heading made of copies of its lines
+    copies = "արդյունքները 2000թ. ապրիլի 1 արդյունքները 2000թ. ապրիլի 1-ի դրությամբ ի դրությամբ"
+    assert dates(copies, date(2000, 3, 31)) == {(date(2000, 1, 1), date(2000, 3, 31))}
+    assert dates("Սեփականաշնորհում 2001թ. հունվարի 1-ի դրությամբ", date(2000, 12, 31)) == {
+        (date(2000, 1, 1), date(2000, 12, 31))}

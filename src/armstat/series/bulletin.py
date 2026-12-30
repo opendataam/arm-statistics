@@ -34,7 +34,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from functools import lru_cache
 from statistics import median
 
@@ -46,7 +46,9 @@ from .crops import (
     MARZ_RE,
     CropHarvestHeadings,
     FspHeadings,
+    Subject,
     block,
+    by_marz,
     complete_measures,
     find_section,
     heading_rows,
@@ -150,6 +152,9 @@ _ABS_CHANGE_RE = re.compile(
     r"абсолютн\w*\s+(?:\S+\s+)?(?:изменени|прирост|увеличени|уменьшени|снижени)|"
     r"(?:изменени|прирост|увеличени|уменьшени|снижени)\w*\s+(?:\S+\s+){0,2}?абсолютн|"
     r"absolute\s+(?:change|increase|decrease|growth)", re.I)
+# "ապրիլի 1-ի դրությամբ": the first day of the month just named; the lines of a heading printed several
+# times over itself repeat "ապրիլի 1" and leave "-ի դրությամբ" to the end
+_FIRST_DAY_RE = re.compile(r"[ի\s]*0?1(?!\d|\s*\d{3}|[.,]\d)")
 _RATIO_RE = re.compile(r"%|տոկոսներով|в\s*процентах|\bper\s*cent\b|\bpercent\b", re.I)
 # the period compared with: followed by "նկատմամբ" / "համեմատ", maybe after one word ("2003թ. տարեվերջի
 # նկատմամբ", "2007թ. I կիսամ- յակի նկատմամբ")
@@ -960,7 +965,7 @@ class BulletinBuilder(SeriesBuilder):
         # a snapshot issue ("as of 1 January 2026") may name its date as a month ("2026թ. հունվար")
         issue_end = (pub_end.replace(day=calendar.monthrange(pub_end.year, pub_end.month)[1])
                      if t.get("period_type") == "date" else pub_end)
-        title_ps = [p for p in find_periods(title) if p.year]
+        title_ps = [p for p in find_periods(title) if p.year and not self._as_of_next_day(title, p, issue_end)]
         table_year = title_ps[-1].year if title_ps else pub_end.year
         # names
         self.add_dim_value("section", t["section"], **self.section_names.get(t["section"], {}))
@@ -1495,6 +1500,13 @@ class BulletinBuilder(SeriesBuilder):
         return "ref"
 
     @staticmethod
+    def _as_of_next_day(title: str, p: PeriodRef, issue_end: date) -> bool:
+        """"2000թ. ապրիլի 1-ի դրությամբ" in the issue of January-March: the state at the end of the
+        issue's own period, not a value of April."""
+        return bool(p.form == "month" and _FIRST_DAY_RE.match(title, p.span[1])
+                    and date(p.year, p.m1, 1) == issue_end + timedelta(days=1))
+
+    @staticmethod
     def _default_target(ref: PeriodRef | None, title_ps: list[PeriodRef], pub_end: date, t: dict) -> PeriodRef:
         """Target period when the column does not name it."""
         if t.get("period_type") == "date" and ref is None:  # a snapshot issue: the stock as of its date
@@ -1566,16 +1578,18 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
 
     def _prepare_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         self._as_extracted = [{**t} for t in tables]
-        pages = ctx.staging_pages([t for t in tables if t["source"] == "pdf"])
+        pages = ctx.staging_pages([t for t in tables if t["source"] != "sheet"])
         sections: dict[tuple[str, int], list] = {}
         out: list[dict] = []
         for i in range(0, len(tables), 500):
             part = tables[i:i + 500]
             cells: dict[int, list[dict]] = defaultdict(list)
-            for c in ctx.staging_cells([t for t in part if t["source"] in ("pdf", "sheet")]):
+            for c in ctx.staging_cells([t for t in part if t["source"] in ("pdf", "sheet")
+                                        or by_marz(repair_armscii(t["row_labels"]))]):
                 cells[c["table_id"]].append(c)
             for t in part:
-                for b in self._split_at_headings(t, cells[t["table_id"]]) or [t]:
+                for b in (self._split_at_headings(t, cells[t["table_id"]]) or self._split_at_products(t, cells[t["table_id"]])
+                          or [t]):
                     out.append(b)
                     if "subject" in b:
                         continue
@@ -1589,6 +1603,7 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
                         self._heading_from_caption(b)
         self._unnumbered_headings(out)
         self._continued_tables(out)
+        self._captioned_continuations(out, pages)
         for t in out:
             if t.get("subject") is None and not t.get("other_heading") and self.headings.without_heading(t):
                 t["crop_unknown"] = True
@@ -1599,6 +1614,8 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
     def _split_at_headings(self, t: dict, cells: list[dict]) -> list[dict] | None:
         """The tables of a grid with headings among its rows; ``None``: no such rows, or the one
         heading above the table of a sheet, which is its title already."""
+        if t["source"] not in ("pdf", "sheet"):  # a heading stands above a table of a Word file
+            return None
         heads = heading_rows(cells, self.headings)
         subjects = [self.headings.of_section(text) for *_, text in heads]
         if not any(subjects) or (len(heads) == 1 and t["source"] == "sheet"):
@@ -1618,11 +1635,43 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
                     "unit": n.unit, "header_text": " | ".join(dict.fromkeys(header)), "row_labels": labels,
                     "n_numbers": len(n.observations)}
             if k:
-                text, subject = heads[k - 1][2], subjects[k - 1]
+                text, subject = heads[k - 1][2], self._subject_of(part, subjects[k - 1])
                 part.update(title=text, caption=text, subject=subject, other_heading=subject is None)
             out.append(part)
         self.count("grids_split_at_headings")
         self.count("tables_of_split_grids", len(out))
+        return out
+
+    def _split_at_products(self, t: dict, cells: list[dict]) -> list[dict] | None:
+        """The blocks of a table by product and marz; the periods are in the header of the grid, so its
+        observations stay as they are. The rows above the first product are the rest of the last
+        block of the table before (:meth:`_captioned_continuations`)."""
+        product = getattr(self.headings, "product", None)
+        if product is None or not by_marz(repair_armscii(t["row_labels"])):
+            return None
+        rows: dict[int, list[dict]] = defaultdict(list)
+        for c in cells:
+            if (c["text"] or "").strip():
+                rows[c["row"]].append(c)
+        heads = [(r, s, cs[0]["text"]) for r, cs in sorted(rows.items())
+                 if len(cs) == 1 and (s := product(repair_armscii(cs[0]["text"])))]
+        if not heads:
+            return None
+        starts, out = [0] + [r for r, *_ in heads], []
+        for k, (first, last) in enumerate(zip(starts, starts[1:] + [max(rows) + 1], strict=True)):
+            block_cells = [c for r in range(first, last) for c in rows.get(r, [])]
+            labels = [c["text"] for c in block_cells if MARZ_RE.search(repair_armscii(c["text"]) or "")]
+            if not k and not labels:  # the header
+                continue
+            part = {**t, "table_id": -(t["table_id"] * 100 + k), "grid_id": t["table_id"], "rows": (first, last),
+                    "row_labels": " | ".join(labels), "n_numbers": sum(c["number"] is not None for c in block_cells)}
+            if k:
+                _, subject, text = heads[k - 1]
+                part.update(title=text, caption=text, unit=text, subject=subject)
+            else:
+                part.update(rest_of_product=True, subject=None)
+            out.append(part)
+        self.count("grids_split_at_products")
         return out
 
     def _heading_from_page(self, t: dict, cells: list[dict], sections: list) -> None:
@@ -1635,21 +1684,29 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
         elif i == 0:
             t["above_headings"] = True  # maybe the end of the table of the page before
         elif i:
-            subject = self.headings.of_section(sections[i][0])
+            subject = self._subject_of(t, self.headings.of_section(sections[i][0]))
             if subject is None:
-                t["other_heading"] = True
-            else:
-                t.update(subject=subject, title=subject.title, caption=subject.title)
-                self.count("headings_from_page_text")
+                t.update(other_heading=True, section_heading=sections[i][0][:100])
+                return
+            own = self.headings.subject(repair_armscii(t["caption"]))
+            t["subject"] = subject
+            if not (subject.topic and own and own.key == subject.key):  # its own title has the unit too
+                t.update(title=subject.title, caption=subject.title)
+            self.count("headings_from_page_text")
+
+    @staticmethod
+    def _subject_of(t: dict, subject: Subject | None) -> Subject | None:
+        """The topics are those of the tables by marz; other tables tell them by their rows."""
+        return None if subject and subject.topic and not by_marz(repair_armscii(t["row_labels"])) else subject
 
     def _heading_from_caption(self, t: dict) -> None:
         if t.get("other_heading") or t.get("above_headings"):
             return
-        subject = (self.headings.subject(repair_armscii(t["caption"]))
-                   or self.headings.subject(repair_armscii(t["title"])))
+        subject = self._subject_of(t, self.headings.subject(repair_armscii(t["caption"]))
+                                   or self.headings.subject(repair_armscii(t["title"])))
         if subject is not None:
             t["subject"] = subject
-            if t["source"] != "sheet" and t["text_script"] != "mixed":  # without the footnotes before it
+            if not subject.topic and t["source"] != "sheet" and t["text_script"] != "mixed":  # without the footnotes before it
                 t.update(title=subject.title, caption=subject.title)
 
     def _unnumbered_headings(self, tables: list[dict]) -> None:
@@ -1676,13 +1733,74 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
                 if t.get("subject") or t.get("other_heading"):
                     main = t if t.get("subject") else None
                 elif (t.get("above_headings") and main is not None and t["page_no"] == main["page_no"] + 1
-                        and t["n_cols"] == main["n_cols"] and self.headings.without_heading(t)):
+                        and t["n_cols"] == main["n_cols"]
+                        and (by_marz(t["row_labels"]) if main["subject"].topic else self.headings.without_heading(t))):
                     t.update(subject=main["subject"], title=main["title"], caption=main["caption"],
                              continues=main["table_id"])
                     self.count("tables_continued_on_next_page")
 
+    def _captioned_continuations(self, tables: list[dict], pages: dict[tuple[str, int], str]) -> None:
+        """"Աղյուսակ 3.9.-ի շարունակություն" names no subject: it is that of table 3.9 of the file, whose
+        heading is in the text, or else of the table before. The rest is the same table when it has
+        other rows; equal rows belong to groups whose names are lost."""
+        headings = self.headings
+        if not hasattr(headings, "continued"):
+            return
+        numbered: dict[str, dict[str, str]] = defaultdict(dict)
+        for (sha, _no), text in sorted(pages.items()):
+            for number, heading in headings.numbered(repair_armscii(text) or "").items():
+                numbered[sha].setdefault(number, heading)
+        extracted = {t["table_id"]: t for t in self._as_extracted}
+        latest: dict[tuple[str, str], dict] = {}  # the last table of a subject in a file
+        before: dict[str, dict] = {}
+        rows: dict[int, set[str]] = {}  # of a table with all its parts
+        for t in sorted(tables, key=lambda x: (x["table_no"], x.get("block") or x.get("rows") or (0, 0))):
+            sha, main = t["sha256"], before.get(t["sha256"])
+            labels = {letters(x) for x in (repair_armscii(t["row_labels"]) or "").split(" | ")} - {""}
+            number = None if t.get("subject") else next(
+                (n for f in ("section_heading", "caption", "title", "header_text") if (n := headings.continued(repair_armscii(t.get(f))))), None)
+            heading = numbered[sha].get(number or "")
+            if t.get("subject"):
+                pass
+            elif t.get("rest_of_product"):
+                if main and main["subject"].topic:
+                    t.update(subject=main["subject"], title=main["title"], caption=main["caption"], unit=main["unit"])
+            elif number and by_marz(repair_armscii(t["row_labels"])):
+                if heading:
+                    subject = headings.topic_of(heading)
+                    t.update(subject=subject, title=heading, caption=heading)
+                elif main and main["subject"].topic:
+                    t.update(subject=main["subject"], title=main["title"], caption=main["caption"], unit=t["unit"] or main["unit"])
+            elif heading:
+                t.update(title=heading, caption=heading)
+                extracted[t["table_id"]].update(title=heading, caption=heading)
+                self.count("continued_tables_with_heading")
+            if (subject := t.get("subject")) is None:
+                if t.get("rest_of_product") or (number and by_marz(repair_armscii(t["row_labels"]))):
+                    t["crop_unknown"] = True
+                before.pop(sha, None)
+                continue
+            root = latest.get((sha, subject.key))
+            if (number or t.get("rest_of_product")) and subject.topic:
+                self.count("tables_captioned_as_continued")
+                if root and t["n_cols"] == root["n_cols"] and not labels & rows[root["root"]]:
+                    t["continues"] = root["root"]
+                else:
+                    t["rest"] = True
+            t["root"] = t.get("continues", t["table_id"])
+            rows.setdefault(t["root"], set()).update(labels)
+            before[sha] = latest[(sha, subject.key)] = t
+
     def _observations(self, ctx: Context, tables: list[dict]) -> list[dict]:
-        rows = super()._observations(ctx, [t for t in tables if "block" not in t])
+        rows = super()._observations(ctx, [t for t in tables if "block" not in t and "rows" not in t])
+        parts: dict[int, list[dict]] = defaultdict(list)
+        for t in tables:
+            if "rows" in t:
+                parts[t["grid_id"]].append(t)
+        for r in super()._observations(ctx, [{**ts[0], "table_id": grid} for grid, ts in parts.items()]) if parts else []:
+            t = next((t for t in parts[r["table_id"]] if t["rows"][0] <= r["row"] < t["rows"][1]), None)
+            if t:
+                rows.append({**r, "table_id": t["table_id"]})
         blocks = [t for t in tables if "block" in t]
         if blocks:
             grids = {t["grid_id"]: {**t, "table_id": t["grid_id"]} for t in blocks}
@@ -1711,11 +1829,12 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
     def _cluster(self, tables: list[dict]) -> dict[int, Group]:
         self._repair_labels(self._as_extracted)
         matched = super()._cluster(self._as_extracted)
-        assigned: dict[int, Group] = {}
+        assigned = self._cluster_topics([t for t in tables if (s := t.get("subject")) and s.topic
+                                         and "continues" not in t])
         groups: dict[tuple[str, int], Group] = {}  # (heading, which one in the issue)
         # the larger one first: a header read as a table of its own ("2001 | 2002 | …") comes second
         for t in sorted(tables, key=lambda x: -(x["n_numbers"] or 0)):
-            if "continues" in t:
+            if "continues" in t or t["table_id"] in assigned:
                 continue
             if t.get("crop_unknown"):
                 kind, key = "crop?", f"{t['sha256']}|{t['table_no']}|{t.get('block')}"
@@ -1733,13 +1852,34 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
                 self.count("tables_same_crop_in_issue")
             code = f"{t['section']}.{_code(kind, key, str(n), n=6)}"
             if kind == "crop?":
-                self.add_dim_value("table", code, note="the crop is not known: the heading of the table is lost")
+                self.add_dim_value("table", code, note="the subject is not known: the heading of the table is lost")
             g = assigned[t["table_id"]] = groups.setdefault((key, n), Group(-len(groups) - 1, t["section"], code=code))
             g.add(t["table_id"], t["pub_id"], t["published_date"] or date.min, None)
         for t in tables:
             if "continues" in t:
                 assigned[t["table_id"]] = assigned[t["continues"]]
         self.stats.update(tables=len(assigned), table_clusters=len({g.uid for g in assigned.values()}))
+        return assigned
+
+    def _cluster_topics(self, tables: list[dict]) -> dict[int, Group]:
+        """Tables of one topic matched by their rows and columns among themselves: an issue may have
+        several (the locusts of two years, the end of a long table, which has the same marzes in
+        other columns and is matched with such ends only)."""
+        section = {t["table_id"]: t["section"] for t in tables}
+        for t in tables:
+            t["section"] = f"{t['section']}|{t['subject'].key}{'rest' if t.get('rest') else ''}"
+            t["sig"] = make_signature(t["subject"].crop, t["row_labels"], t["header_text"], loose_key)
+        assigned = match_tables(tables, threshold=self.min_similarity, stitch_threshold=self.stitch_similarity)
+        for t in tables:
+            t["section"] = section[t["table_id"]]
+        nth: Counter = Counter()
+        groups = {id(g): g for g in assigned.values()}.values()
+        for i, g in enumerate(sorted(groups, key=lambda g: (g.section, g.first, min(m[0] for m in g.members)))):
+            own, key = g.section.split("|", 1)
+            g.uid, g.section, g.code = -100_000 - i, own, f"{own}.{_code('topic', key, str(nth[key]), n=6)}"
+            nth[key] += 1
+        self.count("topic_tables", len(assigned))
+        self.count("topic_clusters", sum(nth.values()))
         return assigned
 
 

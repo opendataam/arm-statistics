@@ -45,8 +45,31 @@ def test_fsp_headings_name_the_crop_and_the_measures():
                "բերքատվություն և համախառն բերք") == "grain|all"
     assert key("Հացահատիկի համախառն բերքը") == "grain|harvest"  # a table of one measure is another table
     assert key("Խաղողի տարածությունները") == "grapes|area"
-    assert key("Աղյուսակ 3.9. Խոշոր եղջերավոր անասունների գլխաքանակը հունվարի 1-ի դրությամբ, ըստ մարզերի") is None
+    assert key("Աղյուսակ 3.9. Պարենամթերքի արտահանումը, ըստ մարզերի") is None
     assert key("47.3 1230 9453 բերքատվությունը (ց/հա) 2003 2004") is None  # a strip of the table itself
+
+
+def test_fsp_headings_name_the_topic_of_the_other_tables_by_marz():
+    def topic(text, of=FspHeadings.subject):
+        s = of(text)
+        return s and s.topic and s.crop
+
+    cattle = "Աղյուսակ 3.9.\nTable 3.9.\nԽոշոր եղջերավոր անասունների գլխաքանակը հունվարի 1-ի դրությամբ, ըստ մարզերի*"
+    assert topic(cattle, FspHeadings.of_section) == topic("Number of cattles as of January 1, by marzes and Yerevan sity*") == "cattle"
+    assert topic("Խոշոր եղջրավոր անասունների գլխաքանակը ըստ մարզերի") == "cattle"  # as it was printed in some issues
+    assert topic("Պաշտոնապես գրանցված գործազրկության մակարդակն ըստ մարզերի") == "registered_unemployment"
+    assert topic("Գործազրկության մակարդակ, ըստ մարզերի և Երևան քաղաքի Unemployment rate by marzes") == "unemployment"
+    # a Word issue keeps the last line of a heading; that of the food names it
+    assert topic("types of settlement and vulnerable groups (monthly average)* դրամ drams") == "consumer_spending"
+    assert topic("Per capita expenditures of the household on food, by marzes, types of settlement and vulnerable groups "
+                 "(monthly average)* drams") == "food_spending"
+    # a caption may begin with the notes of the table before; a section begins with its heading
+    assert topic("* Կովերի գլխաքանակը ճշգրտվել է։ Խոզերի գլխաքանակը հունվարի 1-ի դրությամբ") == "pigs"
+    assert topic("Աղյուսակ 2.1 Մակրոտնտեսական ցուցանիշներ … Աղքատության մակարդակը նվազել է", FspHeadings.of_section) is None
+    # the year of the data stays in the title, the years of the columns do not
+    title = FspHeadings.of_section("Աղյուսակ 3.11. Մորեխների առկայությունը, ըստ մարզերի, 2008թ. 1234 567").title
+    assert title.endswith("2008թ. 1234 567") or title.endswith("2008թ.")
+    assert FspHeadings.of_section("Աղյուսակ 4.2. Միջին անվանական աշխատավարձն ըստ մարզերի 2001 2002").title.endswith("մարզերի")
 
 
 def test_crop_harvest_headings():
@@ -234,8 +257,8 @@ def test_blocks_of_a_sheet_and_the_rows_on_the_next_page():
 
 
 def test_the_other_tables_keep_their_groups():
-    """Livestock in the grid of a crop is a table of its own; a table without a crop is matched as in
-    every bulletin, whatever the crops are."""
+    """Livestock in the grid of a crop is a table of its own; a table without a crop or a topic is
+    matched as in every bulletin, whatever the crops are."""
     cattle = "Խոշոր եղջերավոր անասունների գլխաքանակը հունվարի 1-ի դրությամբ*"
     grapes = "Խաղողի տարածությունները, միջին բերքատվությունը և համախառն բերքը*"
     grid = {0: {0: f"Աղյուսակ 3.8. {grapes}"}, **HEADER, **_marz_rows(3, AREAS), 7: {0: f"35 Աղյուսակ 3.9. {cattle}"},
@@ -251,8 +274,102 @@ def test_the_other_tables_keep_their_groups():
     tables = builder._prepare_tables(ctx, tables)
     groups = builder._cluster(tables)
     grape_table, cattle_table = tables[:2]
-    assert grape_table["subject"].key == "grapes|all" and cattle_table["subject"] is None
+    assert grape_table["subject"].key == "grapes|all" and cattle_table["subject"].crop == "cattle"
     assert groups[2].code == groups[3].code == alone[2].code
     assert len({groups[t["table_id"]].code for t in tables}) == 3
     years = {o["col_label"] for o in builder._observations(ctx, tables) if o["table_id"] == cattle_table["table_id"]}
     assert years == {"2000", "2001", "2002", "2003"}  # its own years, not those of the grapes
+
+
+def test_tables_of_other_topics_are_told_apart():
+    """The number of cows and of pigs: the same marzes and years; the captions of a turned page were lost."""
+    cows, pigs = "Կովերի գլխաքանակը հունվարի 1-ի դրությամբ, ըստ մարզերի", "Խոզերի գլխաքանակը հունվարի 1-ի դրությամբ, ըստ մարզերի"
+    years = {1: {1: 2003, 2: 2004}}
+    n_cows, n_pigs = [(283000, 290100), (33100, 34500), (42900, 43700), (41800, 42200)], [(111000, 85400), (14300, 9800), (5400, 4400), (8200, 7300)]
+    a, b = _cells({**years, **_marz_rows(2, n_cows)}, 1), _cells({**years, **_marz_rows(2, n_pigs)}, 2)
+    a3, b4 = [{**c, "table_id": 3} for c in a], [{**c, "table_id": 4} for c in b]
+    pages = {("f1", 1): f"Աղյուսակ 3.10\n{cows}\n2003 2004 {_words(n_cows)}", ("f1", 2): f"Աղյուսակ 3.11\n{pigs}\n2003 2004 {_words(n_pigs)}"}
+    kw = {"header_text": "2003 | 2004", "n_numbers": 8}
+    tables = [_table(1, sha256="f1", caption="283000 33100", pub_id=1, **kw),
+              _table(2, sha256="f1", caption="111000 14300", pub_id=1, table_no=2, page_no=2, **kw),
+              _table(3, source="docx", caption="Number of cows as of January 1, by marzes*", **kw),
+              _table(4, source="docx", caption="Number of pigs as of January 1, by marzes*", **kw)]
+    ctx = _Context(a + b + a3 + b4, pages)
+    builder = FspBuilder()
+    tables = builder._prepare_tables(ctx, tables)
+    code = {t: g.code for t, g in builder._cluster(tables).items()}
+    assert code[1] == code[3] != code[2] == code[4]
+    assert [t["title"] for t in tables[:2]] == [cows, pigs]
+    assert {t["section"] for t in tables} == {"-"}
+
+
+def test_the_rest_of_a_table_has_the_topic_of_the_table_before():
+    """"Աղյուսակ 3.9.-ի շարունակություն" and "Աղյուսակ 5.11.-ի շարունակություն" have equal titles, rows and columns."""
+    tables = []
+    for pub in (1, 2):
+        for no, caption in enumerate(("Poverty incidence by marzes*", "Աղյուսակ 5.11.-ի շարունակություն",
+                                      "Monthly average nominal wages by marzes", "Աղյուսակ 4.2.-ի շարունակություն"), 1):
+            tables.append(_table(pub * 10 + no, source="docx", sha256=f"f{pub}", pub_id=pub, table_no=no, caption=caption,
+                                 header_text="2003 | 2004", published_date=date(2010, pub, 1)))
+    builder = FspBuilder()
+    tables = builder._prepare_tables(_Context([]), tables)
+    assert [t["subject"].crop for t in tables[:4]] == ["poverty", "poverty", "wages", "wages"]
+    code = {t: g.code for t, g in builder._cluster(tables).items()}
+    assert [code[10 + n] for n in range(1, 5)] == [code[20 + n] for n in range(1, 5)]
+    assert not {code[11], code[12]} & {code[13], code[14]}
+
+
+def test_a_topic_needs_the_marzes():
+    t = _table(1, source="docx", caption="Աղքատության մակարդակն ըստ բնակավայրի տեսակի", row_labels="Քաղաք | Գյուղ")
+    assert "subject" not in FspBuilder()._prepare_tables(_Context([]), [t])[0]
+
+
+def test_products_of_the_livestock_are_tables_of_their_own():
+    """The blocks have equal rows; the block of the milk goes on at the top of the next page."""
+    sold, milk, eggs = "Իրացվել է անասուն և թռչուն սպանդի համար (կենդանի քաշով, հազ. տոննա1)", "Կաթ (հազ.տոննա)", "Ձու (մլն.հատ)"
+    marz = {name: i for i, name in enumerate(["ՀՀ ընդամենը", "Արարատ", "Գեղարքունիք", "Լոռի", "Կոտայք", "Շիրակ"], 1)}
+
+    def rows(first, names, base):
+        return {first + i: {0: n, 1: base + marz[n], 2: base + marz[n] + 0.5} for i, n in enumerate(names)}
+
+    names, years = list(marz), {1: 2004, 2: 2005}
+    page1 = {0: {0: sold}, 1: years, **rows(2, names, 100), 8: {0: milk}, **rows(9, names[:3], 200)}
+    page2 = {0: years, **rows(1, names[3:], 200), 4: {0: eggs}, **rows(5, names, 300)}
+    ctx = _Context(_cells(page1, 1) + _cells(page2, 2))
+    kw = {"source": "docx", "sha256": "f", "pub_id": 1, "n_cols": 3, "header_text": "2004 | 2005"}
+    tables = [_table(1, caption="Livestock production by marzes", row_labels=" | ".join(names), **kw),
+              _table(2, caption="Աղյուսակ 3.21.-ի շարունակություն", row_labels=" | ".join(names), table_no=2, **kw)]
+    builder = FspBuilder()
+    tables = builder._prepare_tables(ctx, tables)
+    assert [t["subject"].crop for t in tables] == ["livestock_sold", "milk", "milk", "eggs"]
+    groups = builder._cluster(tables)
+    codes = [groups[t["table_id"]].code for t in tables]
+    assert codes[1] == codes[2] and len(set(codes)) == 3
+    code = {t["table_id"]: groups[t["table_id"]].code for t in tables}
+    got = {(code[o["table_id"]], o["row_label"]): o["value"] for o in builder._observations(ctx, tables) if o["col"] == 1}
+    assert len(got) == 18  # nothing is lost
+    assert [got[codes[i], "Լոռի"] for i in (0, 1, 3)] == [104, 204, 304]
+    assert (tables[0]["unit"], tables[3]["unit"]) == (sold, eggs)
+
+
+def test_a_continued_table_has_the_heading_of_its_number():
+    """The table before is not always the one that goes on; the heading of the number is in the text."""
+    text = ("(Աղյուսակ 3.9): Այսպես Աղյուսակ 3.9. Մորեխների առկայությունը, ըստ մարզերի, 2008թ. 5 7 "
+            "Աղյուսակ 3.10. Պարենի սպառումն ըստ մարզերի* 11 Աղյուսակ 3.9.-ի շարունակություն 8")
+    assert FspHeadings.numbered(text) == {"3.9": "Մորեխների առկայությունը, ըստ մարզերի, 2008թ. 5 7",
+                                          "3.10": "Պարենի սպառումն ըստ մարզերի"}
+    assert FspHeadings.continued("42 Աղյուսակ 3.10.-ի շարունակություն Table 3.10. continuation") == "3.10"
+    assert FspHeadings.continued("Աղյուսակ 3.10. Պարենի սպառումն") is None
+    kw = {"source": "docx", "sha256": "f", "pub_id": 1, "header_text": "2003 | 2004"}
+    tables = [_table(1, caption="Unemployment rate by marzes", **kw), _table(2, caption="Prices", row_labels="Հաց | Կաթ", table_no=2, **kw),
+              _table(3, caption="Աղյուսակ 3.9.-ի շարունակություն", table_no=3, **kw),
+              _table(4, caption="Աղյուսակ 3.10.-ի շարունակություն", table_no=4, **kw),
+              _table(5, caption="Աղյուսակ 7.7.-ի շարունակություն", table_no=5, **kw)]
+    builder = FspBuilder()
+    tables = builder._prepare_tables(_Context([], {("f", 1): text}), tables)
+    assert [t["subject"].crop if t.get("subject") else None for t in tables] == [
+        "unemployment", None, "locusts", "պարենիսպառումնըստմարզերի", "պարենիսպառումնըստմարզերի"]
+    assert tables[2]["title"].startswith("Մորեխների") and "2008թ." in tables[2]["title"]
+    code = {t: g.code for t, g in builder._cluster(tables).items()}
+    # there is no heading 7.7: the topic of the table before, but equal rows of one issue are two tables
+    assert len(set(code.values())) == 5
