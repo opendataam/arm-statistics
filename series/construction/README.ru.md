@@ -1,6 +1,6 @@
 # Строительство в Республике Армения (`construction`)
 
-_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T09:59:38+00:00
+_Сгенерировано командой `armstat docs` из `sql/dictionary.json`, файлов схем и баз данных. Не редактируйте вручную._ Сборка: 2026-12-30T11:45:26+00:00
 
 Спецификация и примечания: [`series/construction/`](.). База: `data/series/construction.duckdb`.
 
@@ -73,9 +73,9 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | `pct_dec` | В % к декабрю предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_prev` | В % к предыдущему периоду | percent of reference period | monthly | section, table, item, variable, unit | 0 | 0 |  |
 | `pct_ref` | В % к другому периоду | percent of reference period | monthly | section, table, item, variable, unit, reference | 49 | 49 | 1999-01 – 2018-09 |
-| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,929 | 2006-01 – 2025-12 |
+| `pct_yoy` | В % к соответствующему периоду предыдущего года | percent of reference period | monthly | section, table, item, variable, unit | 457 | 1,948 | 2006-01 – 2025-12 |
 | `share` | Удельный вес в итоге, % | percent | monthly | section, table, item, variable, unit | 643 | 1,138 | 1990-01 – 2010-12 |
-| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 18,422 | 76,089 | 1990-01 – 2025-12 |
+| `value` | Значение (уровень) | see dimension unit | monthly | section, table, item, variable, unit | 18,394 | 76,126 | 1990-01 – 2025-12 |
 
 ## Измерения
 
@@ -100,17 +100,16 @@ _Сгенерировано командой `armstat docs` из `sql/dictionary
 | collisions_full_text | 609 |
 | collisions_row_position | 1 |
 | obs_pct_ref | 49 |
-| obs_pct_yoy | 1959 |
+| obs_pct_yoy | 1978 |
 | obs_share | 1138 |
-| obs_value | 79171 |
+| obs_value | 79190 |
 | ru_table_none | 1180 |
 | share_from_structure | 1125 |
-| skipped_after_issue_period | 38 |
 | skipped_years | 665 |
 | table_clusters | 355 |
 | tables | 1180 |
 | tables_mixed_script | 428 |
 | territory_links | 172 |
-| unit_merged_scale | 237 |
-| unit_not_merged | 521 |
+| unit_merged_scale | 265 |
+| unit_not_merged | 493 |
 

@@ -1,6 +1,6 @@
 # Սպառողական գների ինդեքսը Հայաստանի Հանրապետությունում (`cpi`)
 
-_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-29T20:10:38+00:00
+_Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ից, սխեմաների ֆայլերից և տվյալների բազաներից։ Ձեռքով մի խմբագրեք։_ Կառուցում: 2026-12-30T11:48:54+00:00
 
 Մասնագրում և նշումներ՝ [`series/cpi/`](.)։ Բազա՝ `data/series/cpi.duckdb`։
 
@@ -89,16 +89,16 @@ _Ստեղծված է `armstat docs` հրամանով՝ `sql/dictionary.json`-ի�
 | conflicting_values | 14503 |
 | measure_from_column | 6903 |
 | obs_base | 343599 |
-| obs_dec | 819757 |
-| obs_mom | 947605 |
-| obs_q_qoq | 974 |
-| obs_q_yoy | 974 |
-| obs_yoy | 722109 |
-| obs_ytd | 675734 |
+| obs_dec | 820109 |
+| obs_mom | 947761 |
+| obs_q_qoq | 991 |
+| obs_q_yoy | 991 |
+| obs_yoy | 722604 |
+| obs_ytd | 676086 |
 | skipped_base_column | 40958 |
 | skipped_no_line_measure | 3220 |
 | skipped_no_period | 32743 |
-| skipped_out_of_range | 1642 |
+| skipped_out_of_range | 287 |
 | skipped_quarter_label | 2278 |
 | skipped_unknown_block_measure | 25748 |
 | skipped_unknown_measure | 603 |
