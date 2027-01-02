@@ -105,6 +105,11 @@ def test_tourism_values_are_the_latest_published(con, value, first, last):
     # issue 2558, section 141: the title and the header have the years of the issue before
     ("d3371ba4", "Sheet21", 5, 4, 87.2, "pct_yoy", "2023-01-01", "2023-01-31"),
     ("d3371ba4", "Sheet21", 6, 6, 84.8, "pct_yoy", "2023-02-01", "2023-02-28"),
+    # issue 2485, section 141: the figures stand one column to the left of their headers
+    ("fcf726dd", "Sheet13", 6, 5, 590, "value", "2021-01-01", "2021-01-31"),
+    ("fcf726dd", "Sheet13", 6, 6, 606, "value", "2022-01-01", "2022-01-31"),
+    ("fcf726dd", "Sheet13", 6, 7, 100, "share", "2022-01-01", "2022-01-31"),
+    ("fcf726dd", "Sheet13", 9, 8, 74.2, "share", "2022-04-01", "2022-04-30"),
 ])
 def test_figures_have_the_year_that_stands_beside_them(con, sha, sheet, row, col, value, indicator, first, last):
     found = con.execute("""SELECT o.value, t.indicator_code, o.period_start::VARCHAR, o.period_end::VARCHAR
@@ -112,3 +117,13 @@ def test_figures_have_the_year_that_stands_beside_them(con, sha, sheet, row, col
                            WHERE o.source_sha256 LIKE ? || '%' AND o.source_table = ? AND o.source_row = ? AND o.source_col = ?""",
                         [sha, sheet, row, col]).fetchall()
     assert found == [(value, indicator, first, last)]
+
+
+def test_vacancies_by_month_are_numbers_of_vacancies(con):
+    """Section 141: the latest vacancies that do not recur are numbers of their year, not the 100 % beside them."""
+    latest = dict(con.execute("""
+        SELECT o.period_start::VARCHAR, o.value FROM observations o
+        WHERE o.is_latest AND o.period_start IN ('2021-01-01', '2021-04-01', '2022-01-01', '2022-02-01', '2022-04-01') AND o.ts_id IN (
+            SELECT ts_id FROM observations WHERE source_sha256 LIKE 'fcf726dd%' AND source_table = 'Sheet13' AND source_row = 6 AND source_col = 6)
+        """).fetchall())
+    assert latest == {"2021-01-01": 590, "2021-04-01": 295, "2022-01-01": 606, "2022-02-01": 787, "2022-04-01": 784}

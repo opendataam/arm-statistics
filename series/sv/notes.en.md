@@ -163,6 +163,9 @@ September 2016 are those of the end of 2016: 452,546.9 of 873,503.8 million dram
 2558 the ratios of January and February 2023 stand under "2022 / 2021": 573 persons are 87.2 % of the 657
 of January 2022.
 
+On the sheet of issue 2485 on demand for labour the figures stand one column to the left of their headers and the
+last share is there twice. The `[[columns]]` entries put the figures under their headers, the repeated ones are not read.
+
 **Checks.** For flow indicators with both monthly and year-to-date values, the sum of the months
 equals the year-to-date value (±0.5%) in ≈85% of ≈20,200 checks; the differences are revisions
 (year-to-date values of later issues include revised earlier months).

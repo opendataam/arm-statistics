@@ -222,6 +222,10 @@ def columns_in_order(grid: Grid, header_rows: list[int], figures: dict[int, list
 def labels_in_order(grid: Grid, header_rows: list[int], figures: dict[int, list[int]]) -> dict[tuple[int, int], tuple[int, str | None]]:
     """{(row, column of the cell): (first column of its header, label)} of the figures of
     :func:`columns_in_order`."""
-    moved = columns_in_order(grid, header_rows, figures)
+    return labels_under(grid, header_rows, columns_in_order(grid, header_rows, figures))
+
+
+def labels_under(grid: Grid, header_rows: list[int], moved: dict[tuple[int, int], int]) -> dict[tuple[int, int], tuple[int, str | None]]:
+    """The same for figures whose columns are known: {(row, column of the cell): first column of its header}."""
     filled = grid.filled() if moved else []
     return {cell: (col, _label(filled, header_rows, col)) for cell, col in moved.items()}
