@@ -103,9 +103,37 @@ their order, and so do the rows with empty cells that are laid out the same way
 (`src/armstat/series/headers.py`). Every other row keeps the heading right above each figure.
 `observations.source_col` is always the place of the cell in the table.
 
-A sheet is read this way only when some of its figures take several columns, and only up to the next
-header: many sheets have several tables one under another. The figures of the lower tables keep the
-heading right above them in the first header, which may not be their own.
+A sheet is read this way only when some of its figures take several columns, and each of its tables
+apart.
+
+**Several tables on one sheet.** About 3,700 sheets have several tables one under another
+(`src/armstat/series/stacked.py`). The figures of a lower table take the names, units and periods of
+its own header. When it prints only a new line of years or units, the names come from the header above
+it; a line over its rows ("II quarter", "in % to the previous month") goes to all its columns. A month
+without a year takes the year printed over the column. A lower table titled for a whole past year ("…,
+2021" in the issue for March 2022) holds the figures of that year; under the first header of a sheet
+such a title does not date the figures, which have the period of the issue. When a header names a
+period after the issue ("2019" in the issue for 2018), the figure has the period of the issue. The
+sheet stays one `table`, and `observations.source_row` and `source_col` give the place of the cell on
+it. Some lower tables print no name of their own: their figures differ from those of the table above
+only by the row.
+
+**Two titles in one table.** In some sheets an old title was left beside the right one ("Volume of
+services … 2018 / Volume of services … 2024"). When the two differ only in their periods, the one
+with the year of the issue gives the period.
+
+**Months in rows, years over the columns.** In a table with "January, February …" in its rows and
+"2012 | 2013" over its columns, the year of a figure comes from its column, not from the title. A column that
+compares two years ("2019 / 2018") has the year that is compared, 2019. When such a pair is the only
+one in the table and the title names the next year, the pair was left from an old issue and the title
+gives the year. A row or a column such as "in % to GDP" is a `value` with the unit per cent, in a table
+in drams and in a table of shares of the total alike.
+
+When the months start again below and the columns name only one year, the next months are those of the
+next year. In the lower tables a stock "as of 1 April" or "at the end of September" is a `value` of
+that date or month, and a column under "+ / -" is a difference (`abs_yoy`, `abs_prev`), not a ratio. On
+a sheet with several tables "2016=100" over a column is the base of the index: it gives `reference`,
+not the year of the figure.
 
 **Revised values.** The bulletin marks a figure revised since the previous issue with a lozenge
 (`793 602◊`); it is read as a number, and `observations.value_text` keeps the mark. A year among

@@ -123,7 +123,8 @@ class Context:
     def staging_cells(self, tables: list[dict], if_merged: Sequence[dict] = ()) -> list[dict]:
         """Raw cells (text, parsed number, spans) of the given tables, for tables whose headers or
         numbers the normalised observations miss. ``if_merged``: tables read only when one of their
-        numbers takes several columns. ``is_piece``: a piece of a number, its mark removed."""
+        numbers takes several columns or a row between those with figures has text over the columns, which
+        may be the header of another table. ``is_piece``: a piece of a number, its mark removed."""
         keys = pa.Table.from_pylist(
             [{"sha256": t["sha256"], "run_id": t["run_id"], "table_no": t["table_no"], "table_id": t["table_id"], "whole": whole}
              for ts, whole in ((tables, True), (if_merged, False)) for t in ts],
@@ -136,13 +137,22 @@ class Context:
             con.close()
             return []
         rows = con.sql(f"""
-            SELECT k.table_id, c."row", c.col, c.row_span, c.col_span, c.number,
-                   coalesce(c.number IS NOT NULL AND ends_with(c.text, '{CUT_MARK}'), false) AS is_piece,
-                   CASE WHEN is_piece THEN rtrim(c.text, '{CUT_MARK}') ELSE c.text END AS text
-            FROM read_parquet(?) c
-            JOIN _keys k USING (sha256, run_id, table_no)
-            QUALIFY k.whole OR bool_or(c.col_span > 1 AND c.number IS NOT NULL) OVER (PARTITION BY k.table_id)
-            ORDER BY k.table_id, c."row", c.col""", params=[files]).to_arrow_table().to_pylist()
+            WITH cells AS (
+                SELECT k.table_id, c."row", c.col, c.row_span, c.col_span, c.number, k.whole,
+                       coalesce(c.number IS NOT NULL AND ends_with(c.text, '{CUT_MARK}'), false) AS is_piece,
+                       CASE WHEN is_piece THEN rtrim(c.text, '{CUT_MARK}') ELSE c.text END AS text,
+                       -- not only years
+                       bool_or(c.number NOT BETWEEN 1900 AND 2100 OR c.number <> floor(c.number)) OVER (PARTITION BY k.table_id, c."row") AS figures
+                FROM read_parquet(?) c
+                JOIN _keys k USING (sha256, run_id, table_no)),
+            placed AS (SELECT *, min("row") FILTER (figures) OVER (PARTITION BY table_id) AS first_row,
+                              max("row") FILTER (figures) OVER (PARTITION BY table_id) AS last_row FROM cells)
+            SELECT table_id, "row", col, row_span, col_span, number, is_piece, text
+            FROM placed
+            QUALIFY whole OR bool_or(col_span > 1 AND number IS NOT NULL) OVER (PARTITION BY table_id)
+                OR bool_or(figures IS NOT TRUE AND "row" BETWEEN first_row AND last_row AND col + col_span > 1 AND trim(text) <> '')
+                   OVER (PARTITION BY table_id)
+            ORDER BY table_id, "row", col""", params=[files]).to_arrow_table().to_pylist()
         con.close()
         return rows
 

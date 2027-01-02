@@ -64,10 +64,12 @@ def test_most_levels_have_a_unit(con):
 
 
 def test_structure_tables_are_shares(con):
+    """Their columns "in % to GDP" are no shares of the total: the unit of these is per cent."""
     share = con.execute("""
         SELECT avg((t.indicator_code = 'share')::INT) FROM observations o JOIN timeseries t USING (ts_id)
         JOIN dimension_values d ON d.dimension_code = 'table' AND d.value_code = t.dims['table']
-        WHERE o.is_latest AND t.indicator_code IN ('share', 'value') AND d.name_hy ILIKE '%կառուցվածք%'""").fetchone()[0]
+        WHERE o.is_latest AND t.indicator_code IN ('share', 'value') AND d.name_hy ILIKE '%կառուցվածք%'
+              AND t.dims['unit'] <> 'pct'""").fetchone()[0]
     assert share >= 0.5
 
 

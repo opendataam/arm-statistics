@@ -32,9 +32,10 @@ import hashlib
 import logging
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator
-from dataclasses import replace
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from difflib import SequenceMatcher
 from functools import lru_cache
 from statistics import median
 
@@ -64,13 +65,14 @@ from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
 from .registry import file_section, load_series, sheet_key, table_corrections
+from .stacked import NEXT, LowerTable, relabel
 from .subjects import SUBJECTS, cut_beginnings, is_cut, subject_of
 
 log = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- measures
 
-_SHARE_RE = re.compile(r"ընդամենի\s*նկատմամբ|ընդամենը\s+[\w\u0531-\u0587]+\s+[\w\u0531-\u0587]*\s*նկատմամբ|"
+_SHARE_RE = re.compile(r"(?:ընդամենի|ընդհանուրի)\s*նկատմամբ|ընդամենը\s+[\w\u0531-\u0587]+\s+[\w\u0531-\u0587]*\s*նկատմամբ|"
                        r"տեսակարար\s*կշի|կառուցվածք|в\s*%\s*к\s*итогу|удельн\w*\s*вес|структур|share|"
                        r"% of total", re.I)
 _DEC_RE = re.compile(r"նախորդ\s*տարվա\s*դեկտեմբեր|декабр\w*\s*предыдущ|december of the previous year", re.I)
@@ -78,13 +80,37 @@ _REF_RE = re.compile(r"նկատմամբ|համեմատ|\bв\s*%\s*к\b|\bк\s|п
 _YOY_RE = re.compile(r"նախորդ\s*տարվա\s*(?:համապատասխան|նույն|նկատմամբ|համեմատ)|"
                      r"соответствующ\w*\s*период\w*\s*предыдущ|предыдущ\w*\s*год|"
                      r"same period of the previous year|previous year", re.I)
-_REF_AFTER_RE = re.compile(r"^[\s|.,-]*(?:-?ի\s*)?(?:նկատմամբ|համեմատ)", re.I)
-_ROMAN_PART_RE = re.compile(r"^\s*(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\s*[◊*]*\s*$")
+_REF_AFTER_RE = re.compile(r"^[\s|.,-]*(?:-?ի\s*)?(?:նկատ[-\s\u00ad]*մամբ|համեմատ)", re.I)
+# "նկատմամբ" after a word that is no period: a ratio to GDP, to the average of the republic, or no ratio
+# at all, "HIV positive" ("ՄԻԱՎ-ի նկատմամբ դրական"), "persons in respect of whom", "crimes against minors"
+_TO_RE = re.compile(r"([\u0531-\u0587]+)\s+նկատմամբ", re.I)
+_PERIOD_WORD_RE = re.compile(rf"տար|ամս|ժամանակ|եռ|կիս|օր|շրջան|բազ|թվական|ով$|{'|'.join(MONTHS_HY)}", re.I)
+_TO_GDP_RE = re.compile(r"ՀՆԱ\s*-?\s*ի[\s|]+նկատ")
+# a row of shares in a table in drams: "%-ով ՀՆԱ-ի նկատմամբ", "%-ով հարկային եկամուտների նկատմամբ"
+_ROW_PER_CENT_RE = re.compile(r"\W*%.*նկատ[-\s\u00ad]*մամբ", re.S)
+# "31.03.2021" is read as the year; the day and the month before it
+_DAY_RE = re.compile(r"(?<![\d.])(\d\d)\.(0[1-9]|1[0-2])\.\s*$")
+_BASE_RE = re.compile(r"\s*(?:թ\.?|թվական\w*)?\s*=\s*100")
+_DAY_OF_YEAR_RE = re.compile(r"(?<![\d.])\d\d\.(?:0[1-9]|1[0-2])\.\s*(?=(?:19|20)\d\d)")
+# "%, 2017թ. նույն ամսվա նկատմամբ"
+_SAME_MONTH_RE = re.compile(r"նույն\s+\w+(?=\s+նկատմամբ)")
+# "in 2015-2016, as of 1 January" over columns of years
+_NEW_YEARS_RE = re.compile(r"թթ\.?\s*հունվարի\s*1\s*(?:-\s*ի\s*)?դրությամբ", re.I)
+_YEAR_PAIR_RE = re.compile(r"(?:19|20)\d\d[^\d/|]{0,8}/\s*(?:19|20)\d\d")  # "2019թ. / 2018թ."
+_CHANGE_SIGN_RE = re.compile(r"%|\+\s*/?\s*[-–−]")
+_DIFFERENCE_RE = re.compile(r"(?:^|\|)\s*\+\s*/?\s*[-–−]\s*(?:$|\|)|\(\s*\+\s*/?\s*[-–−]\s*\)|կետ,\s*\+\s*/?\s*[-–−]")
+_CUT_TO_RE = re.compile(r"[\s|.,]*նկատ[-\s\u00ad]+մամբ")
+_SAME_PERIOD_RE = re.compile(r"[\s.|թ]*(?:նույն|համա-?\s*պա-?\s*տաս-?\s*խան)")  # after a year
+_AS_OF_RE = re.compile(r"(?:\b1\s*-?\s*)?(?:\bի\s+|\bվերջի\s+)?դրությամբ")
+_AS_OF_FIRST_RE = re.compile(r"\s*1\s*-?\s*ի\s+դրությամբ")
+_BEFORE_RE = re.compile(r"մինչև[\s|]*$", re.I)
+_QUARTER_FIRST_RE = re.compile(r"\b((?:IV|I{1,3})\s+(?:եռամսյակ|կիսամյակ))\s+((?:19|20)\d\d\s*թ\.?)")  # "IV եռամսյակ 2022թ."
+_ROMAN_PART_RE = re.compile(r"^\s*(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\s*[◊*\uf000-\uf0ff]*\s*$")
 _ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11,
           "XII": 12}
 _PREV_RE = re.compile(r"նախորդ\s*(?:ամս|ժամանակաշրջան|եռամսյակ|կիսամյակ)|предыдущ\w*\s*(?:месяц|период|квартал)|"
                       r"previous (?:month|period|quarter)", re.I)
-_MEASURE_WORDS_RE = re.compile(r"%-?ով|նկատմամբ|համեմատ(?:ությամբ)?|\bв\s*%\s*к\b|\bк\b|%|"
+_MEASURE_WORDS_RE = re.compile(r"%-?ով|(?<!որոնց )(?<!ՄԻԱՎ-ի )(?<!անչափահասների )նկատմամբ|համեմատ(?:ությամբ)?|\bв\s*%\s*к\b|\bк\b|%|"
                                r"նախորդ\s*տարվա\s*համապատասխան\s*\w*|նախորդ\s*\w+|ընդամենի|"
                                r"соответствующ\w*\s*\w*|предыдущ\w*\s*\w*", re.I)
 
@@ -155,6 +181,8 @@ _ABS_CHANGE_RE = re.compile(
     r"абсолютн\w*\s+(?:\S+\s+)?(?:изменени|прирост|увеличени|уменьшени|снижени)|"
     r"(?:изменени|прирост|увеличени|уменьшени|снижени)\w*\s+(?:\S+\s+){0,2}?абсолютн|"
     r"absolute\s+(?:change|increase|decrease|growth)", re.I)
+_DIFFERENCES = {"prev": "abs_prev", "yoy": "abs_yoy", "dec": "abs_dec", "ref_explicit": "abs_ref"}
+_PLUS_MINUS_RE = re.compile(r"(?:^|\|)\s*\(?\+\s*/?\s*[-–−]\)?\s*(?:$|\|)")  # "2019թ. / 2018թ. | + / -"
 # "ապրիլի 1-ի դրությամբ": the first day of the month just named; the lines of a heading printed several
 # times over itself repeat "ապրիլի 1" and leave "-ի դրությամբ" to the end
 _FIRST_DAY_RE = re.compile(r"[ի\s]*0?1(?!\d|\s*\d{3}|[.,]\d)")
@@ -346,7 +374,15 @@ def repair_armscii(text: str | None) -> str | None:
 
 
 _SPLIT_WORD_RE = re.compile(r"([Ա-և]+)-\s+(?=[ա-և])")
+# not before a day or "the end of": "2012թ. դեկտեմ-բերի վերջը" would be read as the month compared with
+_SPLIT_MONTH_RE = re.compile(r"([Ա-և]+)-(?=([ա-և]+)(?![ա-և]|\s+(?:վերջ|\d)))")
 _MONTH_WORD_RE = re.compile(rf"^(?:{'|'.join(MONTHS_HY)})(?!յան|ուն)[Ա-և]*$", re.I)  # "օգոստոսը"
+
+
+def join_split_months(label: str) -> str:
+    """Join a month cut by a hyphen only: "2013թ. սեպ-տեմբեր", "հունվար-սեպտեմ-բերը"."""
+    return _SPLIT_MONTH_RE.sub(lambda m: m[1] if _MONTH_WORD_RE.match(m[1] + m[2]) and not _MONTH_WORD_RE.match(m[1]) else m[0],
+                               label)
 
 
 def join_split_words(label: str) -> str:
@@ -549,6 +585,21 @@ def year_cells(obs: list[dict]) -> set[tuple[int, int]]:
 
 
 # --------------------------------------------------------------------------- builder
+
+@dataclass(frozen=True)
+class Heading:
+    """What the title of a table and the line of its unit say of all its columns."""
+
+    title: str = field(compare=False)
+    periods: tuple[PeriodRef, ...] = field(compare=False)
+    dates: tuple[tuple, ...]  # the same periods, wherever they stand in the title
+    unit_line: str
+    unit: str | None  # of the line
+    title_unit: str | None
+    struct: bool
+    share: bool
+    percent: bool
+
 
 class BulletinBuilder(SeriesBuilder):
     """Generic builder; subclasses set ``code`` (and may override the class settings below)."""
@@ -897,6 +948,11 @@ class BulletinBuilder(SeriesBuilder):
                     col, label = labels[cell]
                     stats["labels_by_order"] += label != o["col_label"]
                     o.update(col=col, col_label=label, source_col=o["col"])
+            if t["source"] == "sheet":
+                changed = relabel(grid, header, obs_of[tid], lambda part, t=t: self._heading(t, part),
+                                  last_year=t["period_end"].year + 1 if t.get("period_end") else None)
+                stats["labels_of_lower_tables"] += changed
+                stats["sheets_with_lower_tables"] += bool(changed)
         if count:
             for what, n in stats.items():
                 self.count(what, n)
@@ -1081,6 +1137,186 @@ class BulletinBuilder(SeriesBuilder):
                     dv.name_ru = dv.name_ru or base.name_ru
 
     # ------------------------------------------------------------------ one table
+    def _column_periods(self, col_labels: dict[int, str], table_year: int, issue_end: date | None = None,
+                        stacked: bool = False) -> dict[int, tuple]:
+        """{column: (label, periods)} of the columns of one header, from left to right. ``issue_end``: of
+        a lower table of a sheet. There "31.03.2021" stands for the months up to that day, as
+        "31.12.2020" does for the year, and a month after the issue without a year is that of the year before.
+        ``stacked``: a sheet with lower tables, where a line names the quarter of the years above it."""
+        col_info: dict[int, tuple] = {}
+        last_year = None
+        # standalone Roman numerals under a year: quarters (I-IV only) or months (up to XII)
+        romans = {c: _roman_of(lbl) for c, lbl in col_labels.items()}
+        roman_max = max((r for r in romans.values() if r), default=0)
+        # adjacent columns under one heading that names a year for each of them ("Փաստացի
+        # հունվար-ապրիլ 2006թ. 2005թ." over two columns whose own years were not split off):
+        # the years go to the columns in their order
+        own_year: dict[int, tuple[int, int]] = {}
+        shared: dict[str, list[int]] = defaultdict(list)
+        for col in col_labels:
+            shared[col_labels[col]].append(col)
+        for label, cols in shared.items():
+            years = [p.span for p in find_periods(label) if p.form == "year" and p.year]
+            if 2 <= len(cols) == len(years) and (cols[-1] - cols[0]) % NEXT == len(cols) - 1:
+                own_year.update(zip(cols, years, strict=True))
+        listed_year = self._years_listed_in_top_cell(col_labels)
+        for col in col_labels:
+            label = col_labels[col]
+            ps = find_periods(label)
+            if stacked:
+                ps = [p for p in ps if p not in self._base_years(label)]
+            if issue_end:
+                ps = self._up_to_days(label, ps)
+            if stacked:
+                ps = self._quarter_of_years(label, ps)
+            if col in own_year:
+                ps = [p for p in ps if p.form != "year" or p.span == own_year[col]]
+            elif col in listed_year:
+                y = listed_year[col]
+                ps = [p.with_year(y) for p in ps if p.form != "year"] or [PeriodRef(y, 1, 12, (0, 0), "year")]
+            rn = romans[col]
+            if rn and ps and all(p.form == "year" for p in ps):
+                # "2019 / 2018 | III": the third quarter of both; else that of the year right above it
+                both = stacked and len(ps) == 2 and label[ps[0].span[1]:ps[1].span[0]].strip(" .թг") == "/"
+                m1, m2, form = (3 * rn - 2, 3 * rn, "quarter") if roman_max <= 4 else (rn, rn, "month")
+                ps = [PeriodRef(p.year, m1, m2, p.span, form) for p in (ps if both else ps[-1:])]
+            filled = []
+            for i, p in enumerate(ps):
+                if p.year:
+                    last_year = p.year
+                    filled.append(p)
+                    continue
+                # months over the years of their columns ("հունվար-հունիս | 2021թ.") take the
+                # year below them, not the one of the column on the left; a year compared with
+                # ("… 2021թ. նկատմամբ") is not theirs
+                below = next((q.year for q in ps[i + 1:] if q.year and not self._is_reference(label, q)), None)
+                p = p.with_year(below or last_year or table_year)
+                if issue_end:
+                    p = self._first_day(label, p)
+                    if not below and self._after(p, issue_end):
+                        p = p.with_year(p.year - 1)
+                filled.append(p)
+            col_info[col] = (label, self._compared_years(label, ps, filled, table_year, stacked))
+        return col_info
+
+    @staticmethod
+    def _first_day(label: str, p: PeriodRef) -> PeriodRef:
+        """"As of 1 April" is a day."""
+        return PeriodRef(p.year, p.m1, p.m1, p.span, "date") if p.form == "month" and _AS_OF_FIRST_RE.match(label[p.span[1]:]) else p
+
+    @staticmethod
+    def _after(p: PeriodRef, issue_end: date) -> bool:
+        """The issue for April has the stock of 1 May, but not the figures of May."""
+        return p.dates()[0] > issue_end + timedelta(days=1) if p.form == "date" else p.dates()[1] > issue_end
+
+    @classmethod
+    def _compared_years(cls, label: str, ps: list[PeriodRef], filled: list[PeriodRef], table_year: int,
+                        stacked: bool) -> list[PeriodRef]:
+        """The years of the periods a column compares, where the header does not say them right above the figures.
+        ``stacked``: of a sheet with lower tables. The months of a table alone on its page before the month they
+        are compared with ("June | to December 2008" read as June 2007) stay as they were."""
+        n = next((i for i in range(len(ps) - 1, 0, -1) if ps[i - 1].form == "year" and ps[i].year
+                  and label[ps[i - 1].span[1]:ps[i].span[0]].strip(" .|թг") == "/"), 0)
+        if n and _CHANGE_SIGN_RE.search(label):
+            a, b, before, after = filled[n - 1], filled[n], filled[:n - 1], filled[n + 1:]
+            if b.form == "year" and not after and all(p.form == "year" for p in before):
+                if a.year < b.year:  # "%, 2017 / 2018"
+                    a, b = b, a
+                # "2022 | %, 2023 / 2022" beside "2023 | %, 2023 / 2022": a line over the columns of both years,
+                # so 2022 to 2021; in "Vacancies, 2022-2023 | %, 2023 / 2022" the years of the title
+                own = before[0] if len(before) == 1 and before[0].year == b.year else None
+                return [own, b.with_year(2 * b.year - a.year)] if own else [a, b]
+            if b.form != "year" and not before and len(after) == 1 and not ps[-1].year:
+                # "%, 2022 / 2021 | I quarter` | to IV quarter": the years are read alone
+                filled, ps = [b.with_year(a.year), after[0].with_year(a.year)], ps[n:]
+        out = list(filled)
+        for i, p in enumerate(ps):
+            if p.year:
+                continue
+            if cls._is_reference(label, p):  # "I quarter` | to IV quarter", "| to I quarter": of the year before
+                if stacked and i and p.form == out[i - 1].form == "quarter" and out[i].year == out[i - 1].year and p.m2 >= out[i - 1].m2:
+                    out[i] = p.with_year(out[i].year - 1)
+                continue
+            for q in ps:  # "June | to May 2008", "to the same month of 2010 | August": after the period compared with
+                same = q.form == "year" and _SAME_PERIOD_RE.match(label[q.span[1]:])
+                after = label[q.span[1]:q.span[1] + 25]
+                if q.year and (same or (q.form != "year" and (stacked or _CUT_TO_RE.match(after)) and cls._is_reference(label, q))):
+                    m2 = p.m2 if same else q.m2
+                    if (out[i].year, p.m2) <= (q.year, m2) and (year := q.year + (p.m2 <= m2)) <= table_year:
+                        out[i] = p.with_year(year)
+        return out
+
+    @staticmethod
+    def _base_years(label: str) -> list[PeriodRef]:
+        return [p for p in find_periods(label) if p.form == "year" and _BASE_RE.match(label[p.span[1]:])]
+
+    @classmethod
+    def _quarter_of_years(cls, label: str, ps: list[PeriodRef]) -> list[PeriodRef]:
+        """"2026, drams | II quarter", "%, 2026 / 2025 | II quarter": the quarter of the years, not the years."""
+        if len(ps) < 2 or cls._is_reference(label, ps[-1]) or any(p.form != "year" for p in ps[:-1]):
+            return ps
+        *years, part = ps
+        if part.year:  # "2025 | II quarter" is read as one period already
+            ratio = len(years) == 1 and part.form != "year" and "%" in label and label[years[0].span[1]:part.span[0]].strip(" .թг") == "/"
+            return [PeriodRef(years[0].year, part.m1, part.m2, years[0].span, part.form), part] if ratio else ps
+        if len(years) > 1 and "/" not in label[years[0].span[1]:years[1].span[0]]:
+            return ps
+        return [PeriodRef(p.year, part.m1, part.m2, p.span, part.form) for p in years]
+
+    @staticmethod
+    def _up_to_days(label: str, ps: list[PeriodRef]) -> list[PeriodRef]:
+        """"31.03.2021": January-March 2021; "01.10.2017-31.10.2017": October. Read by the year alone otherwise."""
+        out: list[PeriodRef] = []
+        first = None  # the month of a first day
+        for p in ps:
+            day = _DAY_RE.search(label[:p.span[0]]) if p.form == "year" else None
+            if day and int(day[1]) >= 25:
+                m1, m2 = 1, int(day[2])
+                if first and out[-1].year == p.year and first <= m2:
+                    m1 = first
+                    out.pop()
+                p = PeriodRef(p.year, m1, m2, p.span, "month" if m1 == m2 else "quarter" if m2 - m1 == 2 and m2 % 3 == 0
+                              else "year" if m2 - m1 == 11 else "range")
+            first = int(day[2]) if day and day[1] == "01" else None
+            out.append(p)
+        return out
+
+    @staticmethod
+    def _issue_end(t: dict) -> date | None:
+        """A snapshot issue ("as of 1 January 2026") may name its date as a month ("2026թ. հունվար")."""
+        end = t["period_end"]
+        return end.replace(day=calendar.monthrange(end.year, end.month)[1]) if end and t.get("period_type") == "date" else end
+
+    def _heading(self, t: dict, part: LowerTable | None = None) -> Heading:
+        """What the title and the unit line ("մլն դրամ", "ընդամենի նկատմամբ, %") say of the columns. ``part``:
+        a lower table of a sheet; what its own title and unit line do not say holds for the whole sheet."""
+        issue_end = self._issue_end(t)
+        title, unit_line = t["title"] or t["caption"] or "", " ".join((t["unit"] or "").split())
+        periods = self._title_periods(title, issue_end) if issue_end else []
+        if part is not None:
+            own = repair_armscii(part.title)
+            if own and t.get("text_script") == "mixed":
+                own = split_bilingual(own)[0]
+            if own:
+                title = own
+                # not of a line in brackets: "basket, IV quarter 2015 (by the method …, households of 2009)"
+                dated = _QUARTER_FIRST_RE.sub(r"\2 \1", title)
+                named = [ps for x in (re.sub(r"\([^()]*(?:\)|$)", " ", dated), dated)
+                         if issue_end and (ps := self._title_periods(x, issue_end))]
+                named = named[0] if named else []
+                if len(named) == 1 and named[0].form == "year" and named[0].dates()[1] > issue_end:
+                    # "2019" in the issue for October: its period, or a month that was not read
+                    periods = [p for p in periods if p.year == named[0].year]
+                else:
+                    periods = named or periods
+            if part.unit:
+                unit_line = part.unit
+            elif own and title_unit(own):
+                unit_line = ""
+        return Heading(title, tuple(periods), tuple((p.year, p.m1, p.m2, p.form) for p in periods), unit_line,
+                       find_unit(unit_line)[0] if unit_line else None, title_unit(title), bool(_STRUCT_RE.search(title)),
+                       bool(_SHARE_RE.search(title)), bool(_PCT_UNIT_RE.search(unit_line)) or bool(_PCT_TITLE_RE.search(title)))
+
     def _table(self, t: dict, cluster: Group, obs: list[dict], ru: dict | None, rt: dict | None) -> Iterator[Obs]:
         if not obs:
             return
@@ -1089,11 +1325,15 @@ class BulletinBuilder(SeriesBuilder):
         if pub_end is None:
             self.count("skipped_no_publication_period", len(obs))
             return
-        # a snapshot issue ("as of 1 January 2026") may name its date as a month ("2026թ. հունվար")
-        issue_end = (pub_end.replace(day=calendar.monthrange(pub_end.year, pub_end.month)[1])
-                     if t.get("period_type") == "date" else pub_end)
-        title_ps = self._title_periods(title, issue_end)
-        table_year = title_ps[-1].year if title_ps else pub_end.year
+        issue_end = self._issue_end(t)
+        # the tables of a sheet under its first one have columns, and maybe a title and a unit, of their own
+        below = {o["col"] // NEXT: o["below"] for o in obs if o["col"] >= NEXT}
+        headings = {0: self._heading(t), **{n: self._heading(t, part) for n, part in below.items()}}
+        table_years = {n: h.periods[-1].year if h.periods else pub_end.year for n, h in headings.items()}
+        # "…, 2021թ." over a lower table of the issue for March 2022: figures of 2021
+        past_years = {n: PeriodRef(y, 1, 12, (0, 0), "year") for n, y in table_years.items()
+                      if n and y < pub_end.year and headings[n].periods[-1].form == "year" and t.get("period_type") != "date"}
+        table_year = table_years[0]
         # names
         self.add_dim_value("section", t["section"], **self.section_names.get(t["section"], {}))
         name_hy, name_en = t.get("heading") or title, t.get("title_en")
@@ -1105,69 +1345,32 @@ class BulletinBuilder(SeriesBuilder):
                            parent_code=t["section"])
         if rt:
             self._vote("table", cluster.code, " ".join((rt["title"] or rt["caption"] or "").split())[:300] or None)
-        # units and shares: the unit line above the table ("մլն դրամ", "ընդամենի նկատմամբ, %"), the
-        # title ("…, հազ. դոլար") and, in "structure" tables, columns with 100 in the total row
-        t_unit = " ".join((t["unit"] or "").split())
-        tbl_unit = find_unit(t_unit)[0] if t_unit else None
-        ttl_unit = title_unit(title)
-        struct = bool(_STRUCT_RE.search(title))
-        pct_hint = bool(_PCT_UNIT_RE.search(t_unit)) or bool(_PCT_TITLE_RE.search(title))
+        # in "structure" tables, columns with 100 in the total row are shares
         col_total100 = {o["col"] for o in obs if o["value"] is not None and abs(o["value"] - 100) < 0.051
                         and _TOTAL_RE.match(o["row_label"] or "")}
-        # columns: periods with years carried from left to right
-        col_info: dict[int, tuple] = {}
-        last_year = None
-        col_labels = {col: join_split_words(next((o["col_label"] for o in obs if o["col"] == col and o["col_label"]), "")
-                                            or "")
+        # columns: periods with years carried from left to right, within one table of a sheet
+        col_labels = {col: join_split_months(join_split_words(
+                          next((o["col_label"] for o in obs if o["col"] == col and o["col_label"]), "") or ""))
                       for col in sorted({o["col"] for o in obs})}
-        # standalone Roman numerals under a year: quarters (I-IV only) or months (up to XII)
-        romans = {c: _roman_of(lbl) for c, lbl in col_labels.items()}
-        roman_max = max((r for r in romans.values() if r), default=0)
-        # adjacent columns under one heading that names a year for each of them ("Փաստացի
-        # հունվար-ապրիլ 2006թ. 2005թ." over two columns whose own years were not split off):
-        # the years go to the columns in their order
-        own_year: dict[int, tuple[int, int]] = {}
-        shared: dict[str, list[int]] = defaultdict(list)
-        for col in sorted(col_labels):
-            shared[col_labels[col]].append(col)
-        for label, cols in shared.items():
-            years = [p.span for p in find_periods(label) if p.form == "year" and p.year]
-            if 2 <= len(cols) == len(years) and cols[-1] - cols[0] == len(cols) - 1:
-                own_year.update(zip(cols, years, strict=True))
-        listed_year = self._years_listed_in_top_cell(col_labels)
-        for col in sorted(col_labels):
-            label = col_labels[col]
-            ps = find_periods(label)
-            if col in own_year:
-                ps = [p for p in ps if p.form != "year" or p.span == own_year[col]]
-            elif col in listed_year:
-                y = listed_year[col]
-                ps = [p.with_year(y) for p in ps if p.form != "year"] or [PeriodRef(y, 1, 12, (0, 0), "year")]
-            rn = romans[col]
-            if rn and ps and all(p.form == "year" for p in ps):
-                y = ps[-1].year
-                if roman_max <= 4:
-                    ps = [PeriodRef(y, 3 * rn - 2, 3 * rn, ps[-1].span, "quarter")]
-                else:
-                    ps = [PeriodRef(y, rn, rn, ps[-1].span, "month")]
-            filled = []
-            for i, p in enumerate(ps):
-                if p.year:
-                    last_year = p.year
-                    filled.append(p)
-                    continue
-                # months over the years of their columns ("հունվար-հունիս | 2021թ.") take the
-                # year below them, not the one of the column on the left; a year compared with
-                # ("… 2021թ. նկատմամբ") is not theirs
-                below = next((q.year for q in ps[i + 1:] if q.year and not self._is_reference(label, q)), None)
-                filled.append(p.with_year(below or last_year or table_year))
-            col_info[col] = (label, filled)
-        self._years_alone(t, col_info)
+        col_info: dict[int, tuple] = {}
+        for n in sorted(headings):
+            own = {o["row"] for o in obs if o["col"] // NEXT == n}
+            cols = ({c for c in col_labels if c < NEXT} if not n else {o["col"] for o in obs if o["row"] in own})
+            info = self._column_periods({c: col_labels[c] for c in sorted(cols, key=lambda c: c % NEXT)}, table_years[n],
+                                        issue_end if n else None, stacked=len(headings) > 1)
+            if n and (_NEW_YEAR_RE.search(headings[n].title) or _NEW_YEARS_RE.search(headings[n].title)) and all(
+                    p.form == "year" for _, ps in info.values() for p in ps):
+                info = {c: (x, [PeriodRef(p.year, 1, 1, p.span, "date") for p in ps]) for c, (x, ps) in info.items()}
+            self._years_alone(t, info)
+            if len(headings) > 1:  # "2014=100 | III quarter": the quarter against 2014
+                info = {c: (x, ps + self._base_years(x) if ps else ps) for c, (x, ps) in info.items()}
+            col_info |= {c: x for c, x in info.items() if c // NEXT == n}
         # rows: a row is a "period row" (months in rows), a "measure row" ("in % to the previous
         # month" in the stub of a table with periods in columns) or an item row
         row_info: dict[int, dict] = {}
         current = table_year
-        last_group, in_heading = None, False
+        named = False  # the rows name their year, not the title of the table
+        last_group, in_heading, table = None, False, None
         dup: dict[str, int] = defaultdict(int)
         place = 0
         for r in sorted({o["row"] for o in obs}):
@@ -1176,6 +1379,11 @@ class BulletinBuilder(SeriesBuilder):
                 dup.clear()
             label = next((o["row_label"] for o in obs if o["row"] == r), "") or ""
             inh = next((o["row_label_inherited"] for o in obs if o["row"] == r), False)
+            part = next((o.get("below") for o in obs if o["row"] == r), None)
+            if part is not table and part is not None and part.header:  # the years of the rows begin anew
+                table_year = current = table_years[max(o["col"] // NEXT for o in obs if o["row"] == r)]
+                named = False
+            table = part
             # a year heading over a block of rows ("2000 թվական" over its months and quarters)
             group = next((o["row_group"] for o in obs if o["row"] == r and o["row_group"]), None)
             if group != last_group:
@@ -1183,19 +1391,29 @@ class BulletinBuilder(SeriesBuilder):
                 heading = (gps[0].year if len(gps) == 1 and gps[0].form == "year" and "%" not in group
                            and len(loose_key(strip_periods(group), stopwords=True)) <= 3 else None)
                 if heading:  # not a measure group such as "%, 2022թ. / 2021թ."
-                    current = heading
+                    current, named = heading, True
                 elif in_heading:  # the block of the year heading ends
-                    current = table_year
+                    current, named = table_year, False
                 in_heading, last_group = heading is not None, group
             ps = find_periods(join_split_words(label))
             filled = []
             for p in ps:
                 if p.year:
-                    current = p.year
-                filled.append(p if p.year else p.with_year(current))
+                    current, named = p.year, True
+                q = p if p.year else p.with_year(current)
+                if part is not None:
+                    q = self._first_day(label, q)
+                    if not p.year and self._after(q, issue_end):  # "December" in a lower table of the issue for January
+                        q = q.with_year(q.year - 1)
+                filled.append(q)
             measure, target, ref = self._measure(label, filled, "") if not inh else ("level", None, None)
+            if part is not None:
+                measure, target, ref = self._lower_measure(label, filled, "", (measure, target, ref))
             rest = _clean(_MEASURE_WORDS_RE.sub(" ", re.sub(r"-\s+", "", strip_periods(label))))
-            info = {"measure": measure, "target": target, "ref": ref, "periods": filled}
+            if part is not None and measure == "level" and target is not None:  # "as of 1 April" in the rows
+                rest = _AS_OF_RE.sub("", rest)
+            info = {"measure": measure, "target": target, "ref": ref, "periods": filled, "named": named,
+                    "year": current if in_heading else None}
             if filled and len(loose_key(rest, stopwords=True)) <= 3 and not inh:
                 info["kind"] = "period"
                 # tables with several blocks of months ("Export" months..., "Import" months...)
@@ -1223,18 +1441,41 @@ class BulletinBuilder(SeriesBuilder):
                                    name_en=" ".join(en_name.split()) if en_name else None)
                 self._vote("item", info["item"], " ".join(ru_name.split()) if ru_name else None)
             row_info[r] = info
+        # the months of 2014 and, below them, those of 2015 under the header "2014" of a page
+        blocks: dict[tuple, int] = defaultdict(int)
+        rows_of = {o["row"]: (o["row"] // ROWS_APART, id(o.get("below"))) for o in obs}
+        for r, info in row_info.items():
+            if info["kind"] == "period" and not info["named"]:
+                p = info["target"] or info["periods"][0]
+                key = (rows_of[r], info["item"], info["measure"], p.m1, p.m2)
+                blocks[key] += 1
+                info["block"] = blocks[key]
+        n_blocks = {k: max(n for (x, *_), n in blocks.items() if x == k) for k in {k for k, *_ in blocks}}
         # per column: measure, the measure named by the unit line, unit and variable
         col_cache: dict[int, dict] = {}
+        old_pairs = {n for n, h in headings.items() if self._old_pair(
+            " | ".join([h.title, "" if n else t.get("header_text") or "", *(x for col, (x, _) in col_info.items() if col // NEXT == n)]))}
         for col, (label, cps) in col_info.items():
+            h = headings[col // NEXT]
             c_unit, rest = find_unit(label)
+            if col >= NEXT:  # the day and the month belong to the period, "31.03.2021", the month to the measure
+                rest = _SAME_MONTH_RE.sub("", _DAY_OF_YEAR_RE.sub("", rest))
             # a word hyphenated over two header rows: "Ընդա- | մենը"
             rest = _HEADER_HYPHEN_RE.sub("", rest)
             variable = _clean(_MEASURE_WORDS_RE.sub(" ", re.sub(r"-\s+", "", strip_periods(rest))))
+            measure = self._measure(label, cps, h.title)
+            if col >= NEXT:
+                measure = self._lower_measure(label, cps, h.unit_line, measure)
             col_cache[col] = {
-                "measure": self._measure(label, cps, title), "unit": c_unit, "variable": variable,
+                "measure": measure, "unit": c_unit, "variable": variable,
                 "vkey": loose_key(variable, stopwords=True), "vkey_full": loose_key(variable),
-                "measure_unit_line": (self._unit_line_measure(label, cps, title, t_unit)
-                                      if t_unit and tbl_unit is None and c_unit is None else None)}
+                "year": self._year_over(label) or (
+                    self._year_compared(label, cps, measure, table_years[col // NEXT]) if col // NEXT not in old_pairs else None),
+                "measure_unit_line": (self._unit_line_measure(label, cps, h.title, h.unit_line)
+                                      if h.unit_line and h.unit is None and c_unit is None else None)}
+        named_years: dict[int, int] = {}  # the last year over the columns of a table
+        for col, cc in col_cache.items():
+            named_years[col // NEXT] = max(named_years.get(col // NEXT, 0), cc["year"] or 0)
         # an absolute change without the periods it compares: those of two level columns beside it,
         # when the values of the rows confirm the difference
         level = [(col, ps[0]) for col, (_label, ps) in col_info.items()
@@ -1245,13 +1486,15 @@ class BulletinBuilder(SeriesBuilder):
             m, tgt, _ref = cc["measure"]
             cc["yoy_pair"] = None
             if m == "abs" or (m == "abs_yoy" and tgt is None):
-                cc["yoy_pair"] = self._yoy_pair(level, tgt, values, col)
-        years = year_cells(obs)
+                beside = {c for r, c in values if (r, col) in values}  # not of another table of the sheet
+                cc["yoy_pair"] = self._yoy_pair([x for x in level if x[0] in beside], tgt, values, col)
+        years = year_cells([{**o, "col": o["col"] % NEXT} for o in obs] if len(headings) > 1 else obs)
         self.count("skipped_years", len(years))
         recs: list[dict] = []
         for o in obs:
-            if o["value"] is None or (o["row"], o["col"]) in years:
+            if o["value"] is None or (o["row"], o["col"] % NEXT) in years:
                 continue
+            h = headings[o["col"] // NEXT]
             label, cps = col_info[o["col"]]
             cc = col_cache[o["col"]]
             ri = row_info[o["row"]]
@@ -1261,28 +1504,40 @@ class BulletinBuilder(SeriesBuilder):
                 if ri["measure"] != "level":
                     measure, ref = ri["measure"], ri["ref"]
                 row_target = ri["target"] or ri["periods"][0]
-                if (measure == "abs_ref" and target is not None and ref is not None and target.year and ref.year
-                        and row_target.year and (target.m1, target.m2) == (ref.m1, ref.m2)):
-                    # "2004թ. տվյալների բացարձակ փոփոխությունը 2003թ. տվյալների նկատմամբ" over the months
-                    # of 2004 in rows: each month against the same month of 2003
+                if cc["year"] and not ri["named"]:  # months under "2014", or under "2014 | 2015"
+                    n = o["col"] // NEXT
+                    last = table_years[n] if table_years[n] >= pub_end.year - self.max_lookback_years else pub_end.year
+                    next_years = ri["block"] > 1 and named_years[n] + n_blocks[rows_of[o["row"]]] - 1 == last
+                    row_target = row_target.with_year(named_years[n] + ri["block"] - 1 if next_years else cc["year"])
+                if (measure in ("abs_ref", "ref_explicit") and target is not None and ref is not None and target.year and ref.year
+                        and row_target.year and (target.m1, target.m2) == (ref.m1, ref.m2) and not _BASE_RE.match(label[ref.span[1]:])):
+                    # "2004թ. տվյալների բացարձակ փոփոխությունը 2003թ. տվյալների նկատմամբ", "%, 2004թ. / 2003թ."
+                    # over the months of 2004 in rows: each month against the same month of 2003
                     ref = PeriodRef(row_target.year - (target.year - ref.year), row_target.m1, row_target.m2,
                                     ref.span, row_target.form)
                 target = row_target
             elif ri["kind"] == "measure":
                 measure, ref = ri["measure"], ri["ref"] or ref
+                if target is None and ref is None:
+                    target = past_years.get(o["col"] // NEXT)
                 if target is None:
-                    target = self._default_target(ref, title_ps, pub_end, t)
+                    target = self._default_target(ref, h.periods, pub_end, t)
             else:
                 if measure == "level" and ri["measure"] != "level":
                     measure, ref = ri["measure"], ri["ref"]
                 elif cc["yoy_pair"] is not None:
                     measure, target, ref = cc["yoy_pair"]
                     self.count("abs_periods_from_columns" if measure == "abs_ref" else "abs_header_but_ratio_values")
+                if target is None and o["col"] >= NEXT and ri["year"] and ri["year"] < pub_end.year:
+                    target = PeriodRef(ri["year"], 1, 12, (0, 0), "year")  # the year over a block of rows
+                if target is None and ref is None:
+                    target = past_years.get(o["col"] // NEXT)
                 if target is None:
-                    target = self._default_target(ref, title_ps, pub_end, t)
+                    target = self._default_target(ref, h.periods, pub_end, t)
             col_unit = cc["unit"]
             unit_pct = False
-            if measure == "level" and cc["measure_unit_line"] is not None:
+            to_gdp = bool(_TO_GDP_RE.search(label))  # in a table "in % to the total" too
+            if measure == "level" and cc["measure_unit_line"] is not None and not to_gdp:
                 m2, t2, r2 = cc["measure_unit_line"]
                 if m2 == "ref_explicit" and r2 is None:
                     unit_pct = True  # "in % to" without the reference period: keep as a percentage
@@ -1290,16 +1545,22 @@ class BulletinBuilder(SeriesBuilder):
                     measure, ref = m2, r2
                     if ri["kind"] != "period" and t2 is not None:
                         target = t2
-                elif _PCT_UNIT_RE.search(t_unit):
+                elif _PCT_UNIT_RE.search(h.unit_line):
                     unit_pct = True
-            if (measure == "level" and struct and col_unit is None and tbl_unit is None and ttl_unit is None
-                    and (pct_hint or o["col"] in col_total100) and not _GROWTH_RE.search(label)):
+            if (measure == "level" and h.struct and col_unit is None and h.unit is None and h.title_unit is None
+                    and (h.percent or o["col"] in col_total100) and not _GROWTH_RE.search(label) and not to_gdp):
                 measure = "share"
                 self.count("share_from_structure")
             item_code = ri["item"]
             if target is None or target.year is None:
                 self.count("skipped_no_period")
                 continue
+            if o["col"] >= NEXT and target.form == "year" and (
+                    target.year > pub_end.year or target.year < pub_end.year - self.max_lookback_years
+                    or (measure != "level" and target.dates()[1] > issue_end)):
+                # "2019" over a lower table of the issue for 2018, "dates of the documents 1982-2012"
+                target = self._default_target(None, (), pub_end, t)
+                self.count("lower_tables_with_period_of_issue")
             if measure == "ref_explicit":
                 measure = self._relation(target, ref)
             elif measure.startswith("abs"):
@@ -1319,17 +1580,19 @@ class BulletinBuilder(SeriesBuilder):
             # levels and absolute changes have the unit of the level (percentage points of a rate in %)
             lvl = measure in ("level", "abs_yoy", "abs_ref")
             unit = col_unit
-            if unit is None and measure == "level" and "%" in label:
+            if unit is None and measure == "level" and ("%" in label or to_gdp):
                 unit = "pct"  # "growth rate, %" in a table "thousand dollars"
+            if measure == "level" and _ROW_PER_CENT_RE.match(o["row_label"] or ""):
+                unit = "pct"
             if unit is None:
-                unit = tbl_unit
+                unit = h.unit
             if unit is None and lvl:
                 unit, _ = find_unit(o["row_label"])  # "export, mln. dollars" in the stub
             if unit is None and lvl:
                 unit, _ = find_unit(o["row_group"])  # a group row "Export, thousand dollars"
             if unit is None and lvl:
-                unit = ttl_unit
-            if unit is None and lvl and ("%" in label or unit_pct or pct_hint):
+                unit = h.title_unit
+            if unit is None and lvl and ("%" in label or unit_pct or h.percent):
                 unit = "pct"
             if not lvl:
                 unit = None  # percentages: the unit is implied by the indicator
@@ -1369,18 +1632,18 @@ class BulletinBuilder(SeriesBuilder):
             if not clashes:
                 break
             for g in clashes:
-                cols = sorted({r["o"]["col"] for r in g})
+                cols = sorted({r["o"]["col"] % NEXT for r in g})
                 rows = sorted({r["o"]["row"] for r in g})
                 if step == "full" and len(cols) > 1:
-                    bad = set(cols)
+                    bad = {r["o"]["col"] for r in g}
                     for r in recs:
                         if r["o"]["col"] in bad and r["vkey_full"] != r["vkey"]:
                             r["vkey"] = r["vkey_full"]
                     self.count("collisions_full_text")
                 elif step == "column" and len(cols) > 1:
                     for r in g:
-                        r["vkey"] = f"{r['vkey']}#{cols.index(r['o']['col']) + 1}"
-                        r["variable"] = f"{r['variable']} #{cols.index(r['o']['col']) + 1}".strip()
+                        r["vkey"] = f"{r['vkey']}#{cols.index(r['o']['col'] % NEXT) + 1}"
+                        r["variable"] = f"{r['variable']} #{cols.index(r['o']['col'] % NEXT) + 1}".strip()
                     self.count("collisions_column_position")
                 elif step == "row" and len(rows) > 1:
                     for r in g:
@@ -1477,6 +1740,52 @@ class BulletinBuilder(SeriesBuilder):
             if ps[0].year <= end.year and _clean(strip_periods(label)) in current:
                 col_info[col] = (label, [PeriodRef(p.year, start.month, end.month, p.span, form) for p in ps])
 
+    @classmethod
+    def _year_over(cls, label: str) -> int | None:
+        """The year a column names for the months in its rows: "Total | 2014", "in % to December of the previous
+        year | 2014", not "2014 = 100" or "in % to 2014". A year at the end of a text may be left from an old
+        issue ("%, of the total demand, 2022" over the months of 2025)."""
+        ps = find_periods(label)
+        own = [p for p in ps if not (cls._is_reference(label, p) and not p.year) and not _BASE_RE.match(label[p.span[1]:])]
+        if len(own) != 1 or own[0].form != "year" or cls._is_reference(label, own[0]) or label[:own[0].span[0]].rstrip()[-1:] not in ("", "|"):
+            return None
+        after = label[own[0].span[1]:].replace("|", " ").strip()
+        return None if after.startswith(("համապատասխան", "նույն")) else own[0].year
+
+    @staticmethod
+    def _year_compared(label: str, cps: list[PeriodRef], measure: tuple[str, PeriodRef | None, PeriodRef | None],
+                       table_year: int) -> int | None:
+        """The same of a column that names two years and no months: 2019 of "%, 2019 / 2018", 2004 of "2004 |
+        in % to the corresponding period of 2003". And 2018 of "%, to the same month of 2017" under a title left
+        from 2008."""
+        kind, target, _ = measure
+        if kind == "yoy" and target is None and len(cps) == 1 and cps[0].year >= table_year:
+            return cps[0].year + 1
+        years = len(cps) > 1 and _roman_of(label) is None and all(p.form == "year" for p in find_periods(label))
+        return target.year if years and target is not None and kind not in ("level", "share") else None
+
+    @staticmethod
+    def _old_pair(header: str) -> bool:
+        """"%, 2019 / 2018", the only pair of years in the header of "…, 2020": left from the issues of the year
+        before, for the table has the figures of 2020 and their ratios to 2019."""
+        pairs = {int(y) for pair in _YEAR_PAIR_RE.findall(header) for y in _YEAR_RE.findall(pair)}
+        named = {int(y) for y in _YEAR_RE.findall(_YEAR_PAIR_RE.sub("", header))}
+        return len(named) == 1 and pairs == {max(named) - 1, max(named) - 2}
+
+    @staticmethod
+    def _lower_measure(label: str, cps: list[PeriodRef], unit_line: str, measure: tuple[str, PeriodRef | None, PeriodRef | None],
+                       ) -> tuple[str, PeriodRef | None, PeriodRef | None]:
+        """The measure of a column or row of a lower table, but under "+ / -" stand differences, and "persons, as of
+        the end of January", "13-14 September" are levels, though the month is in the genitive as one compared with."""
+        kind, target, ref = measure
+        if (kind == "ref_explicit" and target is None and len(cps) == 1 and ref is cps[0] and "%" not in unit_line
+                and "%" not in label and not _REF_RE.search(label) and not _REF_AFTER_RE.search(label[ref.span[1]:])):
+            # "will be 6 years old before 1 September" names no period
+            return "level", None if _BEFORE_RE.search(label[:ref.span[0]]) else ref, None
+        if kind in _DIFFERENCES and (_DIFFERENCE_RE.search(label) or _DIFFERENCE_RE.search(unit_line)):
+            return _DIFFERENCES[kind], target, ref
+        return measure
+
     # ------------------------------------------------------------------ measures
     @staticmethod
     def _is_reference(label: str, p: PeriodRef) -> bool:
@@ -1487,7 +1796,8 @@ class BulletinBuilder(SeriesBuilder):
             last = re.findall(r"[\u0531-\u0587]+", mention)
             if last and last[-1].endswith("ի"):  # Armenian genitive: "սեպտեմբերի", "կիսամյակի"
                 return True
-            return bool(_REF_AFTER_RE.match(label[b:b + 25]))
+            # "… in % to | 2014" of a header in the order of its rows
+            return bool(_REF_AFTER_RE.match(label[b:b + 25])) or (label[b:].strip() == "-ի" and bool(re.search(r"նկատմամբ[\s|]*$", label[:a])))
         before = label[max(0, a - 12):a].lower()
         return bool(re.search(r"(?:^|\s)(?:к|to|over|compared with)\s*$", before))
 
@@ -1502,10 +1812,12 @@ class BulletinBuilder(SeriesBuilder):
         target = targets[0] if targets else None
         if _ABS_CHANGE_RE.search(flat) and not _RATIO_RE.search(flat) and not _GROWTH_RE.search(flat):
             return self._abs_measure(label, flat, cps, targets, refs)
-        # "2025թ. համապատասխան ժամանակաշրջանի նկատմամբ": the same period of 2025
+        if len(targets) >= 2 and _PLUS_MINUS_RE.search(label):
+            return "abs_ref", targets[0], targets[1]
+        # "2025թ. համապատասխան ժամանակաշրջանի նկատմամբ", "2017թ. նույն ամսվա նկատմամբ": the same period of 2025
         for p in list(targets):
-            after = label[p.span[1]:p.span[1] + 20].replace("|", " ").strip()
-            if p.form == "year" and after.startswith("համապատասխան"):
+            after = re.sub(r"\s?-\s*", "", label[p.span[1]:p.span[1] + 30].replace("|", " ")).strip()
+            if p.form == "year" and after.startswith(("համապատասխան", "նույն")):
                 targets.remove(p)
                 target = targets[0] if targets else None
                 if target is not None and p.year == target.year - 1:
@@ -1524,10 +1836,13 @@ class BulletinBuilder(SeriesBuilder):
             return "yoy", target, None
         if _PREV_RE.search(flat):
             return "prev", target, None
-        if len(targets) >= 2 and ("%" in flat or _REF_RE.search(flat)):  # "% 2026 / 2025"
+        # "% 2026 / 2025", "2014=100 | 2016"
+        if len(targets) >= 2 and ("%" in flat or _REF_RE.search(flat) or _BASE_RE.match(label[targets[1].span[1]:])):
             return "ref_explicit", targets[0], targets[1]
         if _REF_RE.search(flat):
-            return "ref_explicit", target, None
+            words = _TO_RE.findall(flat)
+            if len(words) != len(_REF_RE.findall(flat)) or any(_PERIOD_WORD_RE.search(w) for w in words):
+                return "ref_explicit", target, None
         return "level", target, None
 
     @staticmethod
@@ -1645,7 +1960,14 @@ class BulletinBuilder(SeriesBuilder):
         paragraph above "2003թ. հունվարի 1-ի դրությամբ". Then the table has the period of the issue.
 
         A period after the issue does not replace the one compared with, or the table would be left
-        out: the catalog may have a wrong year for the issue (1141 of construction)."""
+        out: the catalog may have a wrong year for the issue (1141 of construction).
+
+        A sheet may keep the title of an old issue beside its own ("…, 2024թ. / …, 2018թ."): the one of
+        the year of the issue is the title."""
+        titles = cls._same_titles(title)
+        current = [t for t in titles if any(p.year == issue_end.year for p in find_periods(t))]
+        if current and len(current) < len(titles):
+            title = current[-1]
         ps = [p for p in find_periods(title) if p.year]
         if ps and cls._as_of_next_day(title, ps[-1], issue_end):
             return []
@@ -1661,6 +1983,15 @@ class BulletinBuilder(SeriesBuilder):
         return [p for p in ps if not cls._as_of_next_day(title, p, issue_end)]
 
     @staticmethod
+    def _same_titles(title: str) -> list[str]:
+        """The titles in one row of a sheet that differ in their periods, and maybe in a word, only."""
+        titles = title.split(" / ")
+        keys = [re.sub(r"\d", "", loose_key(strip_periods(t))) for t in titles]
+        if len(titles) < 2 or not all(keys) or any(SequenceMatcher(None, keys[0], k).ratio() < 0.9 for k in keys[1:]):
+            return []
+        return titles
+
+    @staticmethod
     def _as_of_next_day(title: str, p: PeriodRef, issue_end: date) -> bool:
         """"2000թ. ապրիլի 1-ի դրությամբ" in the issue of January-March: the state at the end of the
         issue's own period, not a value of April."""
@@ -1668,7 +1999,7 @@ class BulletinBuilder(SeriesBuilder):
                     and date(p.year, p.m1, 1) == issue_end + timedelta(days=1))
 
     @staticmethod
-    def _default_target(ref: PeriodRef | None, title_ps: list[PeriodRef], pub_end: date, t: dict) -> PeriodRef:
+    def _default_target(ref: PeriodRef | None, title_ps: Sequence[PeriodRef], pub_end: date, t: dict) -> PeriodRef:
         """Target period when the column does not name it."""
         if t.get("period_type") == "date" and ref is None:  # a snapshot issue: the stock as of its date
             return PeriodRef(pub_end.year, pub_end.month, pub_end.month, (0, 0), "date")
@@ -1961,6 +2292,9 @@ class CropBulletinBuilder(SimpleBulletinBuilder):
         for r in super()._observations(ctx, [{**ts[0], "table_id": grid} for grid, ts in parts.items()]) if parts else []:
             t = next((t for t in parts[r["table_id"]] if t["rows"][0] <= r["row"] < t["rows"][1]), None)
             if t:
+                product = " ".join((t["title"] or "").split())
+                if r["col"] >= NEXT and r["col_label"] and product:  # over the columns stands the title of the block
+                    r["col_label"] = " | ".join(p for p in r["col_label"].split(" | ") if not p.startswith(product)) or None
                 rows.append({**r, "table_id": t["table_id"]})
         blocks = [t for t in tables if "block" in t]
         if blocks:
