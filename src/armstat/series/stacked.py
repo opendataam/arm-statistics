@@ -38,6 +38,7 @@ _CONTINUED_RE = re.compile(r"\W*(?:\w+\s+)?շարունակություն\w?\W*(
 _MARK_RE = re.compile(r"(?<=թ\.)\s?\d$|[¹²³⁴-⁹*◊]+$")  # "2024թ.3"
 _PART_RE = re.compile(r"\s*[ա-ֆ]\)")  # "ա) total", "բ) women": the parts of a table
 _CHANGE_RE = re.compile(r"[\s+/±%()-]+")  # "%", "+ / -"
+_YEAR_CELL_RE = re.compile(r"\s*((?:19|20)\d\d)\s*(?:թ\.?|թվական)\s*[◊*]?\s*")  # "2014թ.", not the figure 2014
 # units the series have no code for
 _OTHER_UNIT_RE = re.compile(r"\W*(?:տարի|[սկ]մ|մգ/լ|քառ\.?\s*մ|(?:հազ\.?|1 000)\s*(?:օրինակ|աշխատատեղ))\W*")
 _WHEN_RE = re.compile(r"\W*ամսվա (?:վերջի դրությամբ|ընթացքում)\W*")  # "at the end of the month"
@@ -150,10 +151,12 @@ def relabel(grid: Grid, top: Normalised, obs: list[dict], heading: Callable[[Low
     A column has one label in a table, so the columns under a lower header are numbered anew:
     ``NEXT`` * n + the column, with the place of the cell in ``source_col``. Those with the label they
     had stay, as long as the ``heading`` of the lower table (what its title and unit say) is that of
-    the sheet. ``below``: the lower table of a figure."""
+    the sheet. ``below``: the lower table of a figure; ``row_year``: the year in a cell of its own beside the
+    name of the row ("of them, in Yerevan | 2014 | 4116")."""
     changed = 0
     numbers: dict[tuple, int] = {}
     parts = lower_tables(grid, top, last_year)
+    years = _years_of_rows(grid) if parts else {}
     for part in parts:
         figures = [o for o in obs if part.first <= o["row"] < part.end]
         own = heading(part)
@@ -164,12 +167,27 @@ def relabel(grid: Grid, top: Normalised, obs: list[dict], heading: Callable[[Low
         n = numbers.setdefault((tuple(sorted(labels.items(), key=lambda x: x[0])), own), len(numbers) + 1)
         for o in figures:
             o["below"] = part
+            if (year := years.get(o["row"])) and year[0] < o["col"]:
+                o["row_year"] = year[1]
             label = labels[o["col"]]
             changed += label != o["col_label"]
             if same and label == o["col_label"]:
                 continue
             o.update(source_col=o.get("source_col", o["col"]), col=n * NEXT + o["col"], col_label=label)
     return changed
+
+
+def _years_of_rows(grid: Grid) -> dict[int, tuple[int, int]]:
+    """{row: (column, year)} of the years that stand in a cell of their own before the first figure of a row."""
+    out: dict[int, tuple[int, int]] = {}
+    first = {}
+    for c in grid.cells:
+        if c.number is not None:
+            first[c.row] = min(c.col, first.get(c.row, c.col))
+    for c in grid.cells:
+        if c.number is None and c.col < first.get(c.row, 0) and (year := _YEAR_CELL_RE.fullmatch(c.text)):
+            out[c.row] = c.col, int(year[1])
+    return out
 
 
 def _rows_of_years(obs: list[dict], last_year: int) -> list[int]:

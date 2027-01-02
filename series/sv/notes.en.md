@@ -140,12 +140,22 @@ that date or month, and a column under "+ / -" is a difference (`abs_yoy`, `abs_
 a sheet with several tables "2016=100" over a column is the base of the index: it gives `reference`,
 not the year of the figure.
 
+In the lower tables a year may also stand in a cell of its own beside the name of a row ("of them, in
+Yerevan | 2014"): the figures of the row have that year. Columns of shares under one name without a
+period ("2014 | Share, % | 2015 | Share, %") have the period of the amounts to their left.
+
 **Revised values.** The bulletin marks a figure revised since the previous issue with a lozenge
 (`793 602◊`); it is read as a number, and `observations.value_text` keeps the mark. A year among
 the figures is left out only when it is one: a column of years, a heading repeated between the rows
 (also with a footnote, "20052") or the names of the lines of a chart after the figures of a row.
 Tables Armstat put into an issue by mistake are replaced by the right ones of the same issue, listed
 with the reason in [`series/corrections.toml`](../corrections.toml).
+
+The same file corrects the periods of two tables where the publisher left the header of an old issue and
+the figures prove another period. In issue 1939 the shares of receivables printed as of the end of
+September 2016 are those of the end of 2016: 452,546.9 of 873,503.8 million drams is 51.8 %. In issue
+2558 the ratios of January and February 2023 stand under "2022 / 2021": 573 persons are 87.2 % of the 657
+of January 2022.
 
 **Checks.** For flow indicators with both monthly and year-to-date values, the sum of the months
 equals the year-to-date value (±0.5%) in ≈85% of ≈20,200 checks; the differences are revisions

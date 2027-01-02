@@ -50,6 +50,12 @@ def table_corrections(series_code: str) -> list[dict]:
     return [c for c in _corrections().get("table", ()) if c["series"] == series_code]
 
 
+def text_corrections(series_code: str) -> dict[tuple[str, int], list[list[str]]]:
+    """Periods left from an old issue in a table: {(sha256, table_no): [[printed, right], …]}
+    (series/corrections.toml)."""
+    return {(c["file"], c["table"]): c["texts"] for c in _corrections().get("text", ()) if c["series"] == series_code}
+
+
 def issue_periods() -> dict[int, dict]:
     """Issues whose English title names a wrong period: {pub_id: {title_en, period, ...}}
     (series/corrections.toml)."""
