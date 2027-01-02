@@ -39,7 +39,7 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 from statistics import median
 
-from ..extract.grid import normalise
+from ..extract.grid import names_points, normalise
 from ..extract.numbers import is_year_like
 from ..extract.textfix import decode_armscii
 from .align import Candidates, TableCells, align_table
@@ -684,6 +684,8 @@ class BulletinBuilder(SeriesBuilder):
             g = assigned[t["table_id"]]
             first.setdefault(g.uid, _clean(t["title"] or t["caption"] or t["header_text"] or "")
                              + "|" + "|".join(sorted(t["sig"].rows))[:200])
+            # one issue that names the numbers is enough: the header of another may be lost
+            g.points = g.points or any(names_points(x) for x in (t["header_text"] or "").split(" | "))
         seen: set[str] = set()
         for g in {g.uid: g for g in assigned.values()}.values():
             code = f"{g.section}.{_code(g.section, first[g.uid], n=6)}"
@@ -1430,7 +1432,8 @@ class BulletinBuilder(SeriesBuilder):
                 info["item"] = "-"
             else:
                 info["kind"] = "item"
-                key = loose_key(label, drop_code=True) + (" [2]" if inh else "")
+                # "117 from the surface" and "131 from the surface" are two points, the number is no code
+                key = loose_key(label, drop_code=not cluster.points) + (" [2]" if inh else "")
                 dup[key] += 1
                 if dup[key] > 1:
                     key += f" #{dup[key]}"

@@ -87,6 +87,11 @@ employees, wages of part-time and contract workers, number of employees, ratio o
 and men. Tables that measure different things are never put together. The extraction keeps three
 paragraphs of a Word heading; the beginning of a longer one is taken from the text of the file.
 
+In the tables of water quality the rows are observation points, and the number of a point is a part of the
+key of its row: `117 մակերևույթից` and `131 մակերևույթից` ("from the surface") are two points of a lake. A table
+is known by the header «Դիտակետի համարը» in any of its issues. In all other tables a code before the name
+("10 Food") is left out of the key, because some issues print it and others do not.
+
 **Column headings.** A PDF or Word table continued on the next page repeats only the row of
 column numbers ("Ա | 1 | 2 | 3"); its columns take the headings of the last table before it in
 the same file that ends with those numbers, or that stands over the same columns without them.
