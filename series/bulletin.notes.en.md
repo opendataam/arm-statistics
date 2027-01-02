@@ -54,6 +54,9 @@ units and shares, and how the same table is matched across issues. Differences f
   lower table take the names, units and periods of its own header, a line over its rows ("II
   quarter", "in % to the previous year") or, when it prints only a new line of years, the names of the
   header above it. The sheet stays one `table`.
+- **Numbers before a name.** A code before the name of a row ("10 Food") is left out of its key, because some
+  issues print it and others do not. A number that is a part of the name stays: the size of an enterprise
+  (`250 և ավելի մարդ`), an age (`9 տարեկան`), a share of a full-time post, a duration, an area.
 - **Dates of `fsp`.** Livestock numbers are stocks as of 1 January, so in every issue they have
   `period_type = 'date'` and `period_start = period_end` = 1 January of the year over the column. "I
   եռ.", "I եռ./qrtr" and a word cut by the lines of a header ("I | եռամս- | յակ") are quarters. A

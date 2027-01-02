@@ -92,6 +92,12 @@ key of its row: `117 մակերևույթից` and `131 մակերևույթից
 is known by the header «Դիտակետի համարը» in any of its issues. In all other tables a code before the name
 ("10 Food") is left out of the key, because some issues print it and others do not.
 
+A number that is a part of the name stays in the key in every table: the size of an enterprise
+(`31 և ավելի մարդ`, "31 and more persons"), an age (`9 տարեկան`), a share of a full-time post
+(`0.75 դրույքով`), a duration, a number of rooms or children, a depth or an area, and the year in "as of
+1 January 2008". So the old size classes (6–15, 16–30, 31 and more, figures up to 2015) and the new ones
+(10–49, 50–249, 250 and more, figures from 2015) are different series.
+
 **Column headings.** A PDF or Word table continued on the next page repeats only the row of
 column numbers ("Ա | 1 | 2 | 3"); its columns take the headings of the last table before it in
 the same file that ends with those numbers, or that stands over the same columns without them.

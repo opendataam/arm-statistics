@@ -268,6 +268,27 @@ def loose_key(text: str | None, drop_code: bool = False, stopwords: bool = False
     return "".join(out)
 
 
+# a number that says how much, not a code: "31 և ավելի մարդ", "6-15 մարդ", "9 տարեկան", "0.75 դրույքով", "2 սենյակ",
+# "25-100 մ"; and the year of a day, "2008 թ. հունվարի 1-ի դրությամբ". A code has a point after it or several in it.
+# Not mm and kW: "63-355 մմ" is the only size of that product, its name is right without the number in the key
+_QUANTITY_RE = re.compile(
+    r"(?P<number>\d+(?:[.,]\d+)?(?:\s*[-–—]\s*\d+(?:[.,]\d+)?)?\+?(?=\s*(?:(?:և|եւ|եվ)[\s-]*(?:ավել|բարձր|ցածր|պակաս)|մարդ\b|"
+    r"տարեկան|տարի\b|տարին\b|տարուց|տարիքը|ամիս|ամսից|ամսական|օրական|դրույքով|երեխա|սենյակ|հազ\b|հեկտար|մ\b))|"
+    r"(?:19|20)\d\d(?=\s*թ.*դրությամբ))", re.I)
+_IN_WORD_HYPHEN_RE = re.compile(r"(?<=[ա-և])[-\xad]\s*(?=[ա-և])")  # "տարե-կան", "ավե- լի"
+
+
+def row_key(label: str | None, points: bool = False) -> str:
+    """Matching key of a row: without the code before its name, but with a number that tells the rows apart, the
+    size in "31 and more persons" or the number of an observation point (``points``)."""
+    name = _IN_WORD_HYPHEN_RE.sub("", (label or "").strip())
+    if not (m := _QUANTITY_RE.match(name)):
+        return loose_key(label, drop_code=not points)
+    # "1-6" is not "16", "0.5" is not "05", but "10 – 49" is "10-49" and "0,5" is "0.5"
+    number = re.sub(r"[–—]", "-", re.sub(r"\s", "", m["number"])).replace(",", ".")
+    return number + loose_key(name[m.end():])
+
+
 _HY_LETTER_RE = re.compile(r"[Ա-Ֆա-և]")
 _LATIN_LETTER_RE = re.compile(r"[A-Za-z]")
 _CYRILLIC_LETTER_RE = re.compile(r"[А-Яа-яЁё]")
@@ -1436,7 +1457,7 @@ class BulletinBuilder(SeriesBuilder):
                 info["kind"] = "period"
                 # tables with several blocks of months ("Export" months..., "Import" months...)
                 group = next((o["row_group"] for o in obs if o["row"] == r and o["row_group"]), None)
-                gkey = loose_key(group, drop_code=True) if group and not find_periods(group) else ""
+                gkey = row_key(group, cluster.points) if group and not find_periods(group) else ""
                 info["item"] = _code(gkey) if gkey else "-"
                 if gkey:
                     group_en = next((o.get("row_group_en") for o in obs if o["row"] == r and o.get("row_group_en")),
@@ -1448,8 +1469,7 @@ class BulletinBuilder(SeriesBuilder):
                 info["item"] = "-"
             else:
                 info["kind"] = "item"
-                # "117 from the surface" and "131 from the surface" are two points, the number is no code
-                key = loose_key(label, drop_code=not cluster.points) + (" [2]" if inh else "")
+                key = row_key(label, cluster.points) + (" [2]" if inh else "")
                 dup[key] += 1
                 if dup[key] > 1:
                     key += f" #{dup[key]}"
