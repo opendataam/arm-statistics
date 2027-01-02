@@ -64,7 +64,7 @@ from .labels import MONTHS_HY, normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
-from .registry import file_section, load_series, sheet_key, table_corrections
+from .registry import file_section, load_series, sheet_key, table_corrections, text_corrections
 from .stacked import NEXT, LowerTable, relabel
 from .subjects import SUBJECTS, cut_beginnings, is_cut, subject_of
 
@@ -800,6 +800,9 @@ class BulletinBuilder(SeriesBuilder):
                             if self.sections_from_files else "-")
         hy = [t for t in hy if t["section"] not in self.skip_sections and (t["n_numbers"] or 0) > 0]
         hy = self._prepare_tables(ctx, self._one_script_per_issue(hy))
+        for file, table_no in text_corrections(self.code).keys() - {(t["sha256"], t["table_no"]) for t in hy}:
+            log.warning("%s: correction of a text in table %d of %s does not apply", self.code, table_no, file[:8])
+            self.count("corrections_not_applied")
         self._repair_labels(hy)
         self._complete_headings(ctx, hy)
         if self.territory_headings:
@@ -927,6 +930,11 @@ class BulletinBuilder(SeriesBuilder):
         for c in ctx.staging_cells(whole, [t for t in tables if t["source"] == "sheet" and t["table_id"] not in years]):
             cells[c["table_id"]].append(c)
         stats: Counter = Counter()
+        texts = text_corrections(self.code)
+        for t in tables:
+            if pairs := texts.get((t["sha256"], t["table_no"])):
+                self._correct_texts(t, obs_of.get(t["table_id"], []), cells.get(t["table_id"], []), pairs)
+                stats["corrections_applied"] += 1
         for t in tables:
             tid = t["table_id"]
             if tid not in cells or tid not in obs_of:
@@ -959,6 +967,14 @@ class BulletinBuilder(SeriesBuilder):
             for what, n in stats.items():
                 self.count(what, n)
         return [o for t in tables for o in obs_of.get(t["table_id"], [])]
+
+    @staticmethod
+    def _correct_texts(t: dict, rows: list[dict], cells: list[dict], pairs: list[list[str]]) -> None:
+        """Periods left from an old issue over the columns of a table, named in series/corrections.toml."""
+        for printed, right in pairs:
+            for x, key in ((t, "title"), (t, "header_text"), *((r, "col_label") for r in rows), *((c, "text") for c in cells)):
+                if x.get(key):
+                    x[key] = x[key].replace(printed, right)
 
     def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         """Tables without those Armstat published by mistake: each gives its place to the right
@@ -1415,7 +1431,7 @@ class BulletinBuilder(SeriesBuilder):
             if part is not None and measure == "level" and target is not None:  # "as of 1 April" in the rows
                 rest = _AS_OF_RE.sub("", rest)
             info = {"measure": measure, "target": target, "ref": ref, "periods": filled, "named": named,
-                    "year": current if in_heading else None}
+                    "year": current if in_heading else next((o.get("row_year") for o in obs if o["row"] == r), None)}
             if filled and len(loose_key(rest, stopwords=True)) <= 3 and not inh:
                 info["kind"] = "period"
                 # tables with several blocks of months ("Export" months..., "Import" months...)
@@ -1476,6 +1492,7 @@ class BulletinBuilder(SeriesBuilder):
                     self._year_compared(label, cps, measure, table_years[col // NEXT]) if col // NEXT not in old_pairs else None),
                 "measure_unit_line": (self._unit_line_measure(label, cps, h.title, h.unit_line)
                                       if h.unit_line and h.unit is None and c_unit is None else None)}
+        share_periods = self._periods_of_shares(col_info, col_cache)
         named_years: dict[int, int] = {}  # the last year over the columns of a table
         for col, cc in col_cache.items():
             named_years[col // NEXT] = max(named_years.get(col // NEXT, 0), cc["year"] or 0)
@@ -1531,8 +1548,10 @@ class BulletinBuilder(SeriesBuilder):
                 elif cc["yoy_pair"] is not None:
                     measure, target, ref = cc["yoy_pair"]
                     self.count("abs_periods_from_columns" if measure == "abs_ref" else "abs_header_but_ratio_values")
+                if target is None and ref is None:
+                    target = share_periods.get(o["col"])
                 if target is None and o["col"] >= NEXT and ri["year"] and ri["year"] < pub_end.year:
-                    target = PeriodRef(ri["year"], 1, 12, (0, 0), "year")  # the year over a block of rows
+                    target = PeriodRef(ri["year"], 1, 12, (0, 0), "year")  # the year over a block of rows or beside the name
                 if target is None and ref is None:
                     target = past_years.get(o["col"] // NEXT)
                 if target is None:
@@ -1742,6 +1761,21 @@ class BulletinBuilder(SeriesBuilder):
         for col, (label, ps) in bare.items():
             if ps[0].year <= end.year and _clean(strip_periods(label)) in current:
                 col_info[col] = (label, [PeriodRef(p.year, start.month, end.month, p.span, form) for p in ps])
+
+    @staticmethod
+    def _periods_of_shares(col_info: dict[int, tuple], col_cache: dict[int, dict]) -> dict[int, PeriodRef]:
+        """{column: period} of the shares without a period in a lower table: "2014 | Share, % | 2015 | Share, %" has
+        each share under the same name beside the amounts it is of."""
+        columns: dict[tuple[int, str], list[int]] = defaultdict(list)
+        for col, (label, ps) in col_info.items():
+            if col >= NEXT and not ps and col_cache[col]["measure"][0] == "share":
+                columns[col // NEXT, label].append(col)
+        out: dict[int, PeriodRef] = {}
+        for cols in columns.values():
+            periods = [ps[0] for c in cols if len(ps := col_info.get(c - 1, ("", []))[1]) == 1 and col_cache[c - 1]["measure"][0] == "level"]
+            if len(periods) == len(cols) == len({p.dates() for p in periods}) > 1:
+                out.update(zip(cols, periods, strict=True))
+        return out
 
     @classmethod
     def _year_over(cls, label: str) -> int | None:

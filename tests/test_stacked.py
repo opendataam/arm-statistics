@@ -12,6 +12,8 @@ from armstat.series.build import Context
 from armstat.series.bulletin import BulletinBuilder, SVBuilder, join_split_months
 from armstat.series.headers import to_grid
 from armstat.series.matching import Group
+from armstat.series.phrases import find_periods
+from armstat.series.registry import _corrections
 from armstat.series.stacked import NEXT, is_period, is_unit, lower_tables
 
 AUG_2025 = {"period_type": "ytd", "period_start": date(2025, 1, 1), "period_end": date(2025, 8, 31)}
@@ -877,6 +879,117 @@ def test_a_month_with_a_hyphen_in_it():
     assert join_split_months("2012թ. դեկտեմ-բերի վերջը") == "2012թ. դեկտեմ-բերի վերջը"
     assert join_split_months("2009թ. դեկտեմ-բերի 30-ի դրությամբ") == "2009թ. դեկտեմ-բերի 30-ի դրությամբ"
     assert join_split_months("հունվար-մարտ") == "հունվար-մարտ" and join_split_months("ԱՊՀ-ի երկրներ") == "ԱՊՀ-ի երկրներ"
+
+
+# ------------------------------------------------------------------ periods named beside the figure
+
+AID = {  # issue 1711, section 412: humanitarian aid by groups of goods and, below, by countries
+    2: [(1, 6, 1, "Մարդասիրական օգնության ծավալն ըստ ապրանքային բաժինների")],
+    4: [(2, 2, 1, "2014թ. հունվար-սեպտեմբեր◊"), (4, 2, 1, "2015թ .հունվար-սեպտեմբեր"), (6, 1, 1, "Աճի տեմպը, %")],
+    5: [(2, 1, 1, "քանակը, տոննա"), (3, 1, 1, "արժեքը, հազ. դոլար"), (4, 1, 1, "քանակը, տոննա"), (5, 1, 1, "արժեքը, հազ. դոլար")],
+    9: [None, "Ը Ն Դ Ա Մ Ե Ն Ը", 3830.1, 40645.4, 2891.4, 30809.7, 75.7], 11: [None, "կենդանի կենդանիներ", 0.3, 9.4, 0.1, 1.41, 14.9],
+    35: [(1, 6, 1, "Ստացված մարդասիրական օգնության ծավալներն ըստ երկրների")], 36: [(2, 5, 1, "հազ. դոլար")],
+    37: [(2, 1, 1, "2014թ. հունվար-սեպտեմբեր◊"), (3, 1, 1, "Տեսակարար կշիռը,%"), (4, 1, 1, "2015թ. հունվար-սեպտեմբեր"),
+         (5, 1, 1, "Տեսակարար կշիռը,%"), (6, 1, 1, "Աճի տեմպը,%")],
+    38: [None, "Ընդամենը", 40645.5, 100.01, 30809.8, 100.02, 75.8], 40: [None, "ԱՊՀ երկրներ", 740.6, 1.8, 194.4, 0.6, 26.2], 44: [None, "ԵՄ երկրներ", 19018.2, 46.8, 6509.7, 21.1, 34.2]}
+SEP_2015 = {"period_start": date(2015, 1, 1), "period_end": date(2015, 9, 30)}
+
+
+def test_a_share_without_a_period_is_that_of_the_amounts_beside_it():
+    out = _built(AID, title="Մարդասիրական օգնության ծավալն ըստ ապրանքային բաժինների", **SEP_2015)
+    assert {v: (x[0], x[2], x[3]) for v, x in out.items() if v in (100.01, 1.8, 46.8)} == dict.fromkeys(
+        (100.01, 1.8, 46.8), ("share", date(2014, 1, 1), date(2014, 9, 30)))  # 19,018.2 of 40,645.5
+    assert {v: (x[0], x[2], x[3]) for v, x in out.items() if v in (100.02, 0.6, 21.1)} == dict.fromkeys(
+        (100.02, 0.6, 21.1), ("share", date(2015, 1, 1), date(2015, 9, 30)))
+    assert out[34.2][2] == date(2015, 1, 1)  # the growth rate stands beside no amounts
+
+
+@pytest.mark.parametrize("names, years", [
+    (["2014թ.", "Տեսակարար կշիռը,%", "Քաշը, տոննա"], {740.6: 2014, 1.8: 2015}),  # one share: the period of the table
+    (["2014թ.", "Տեսակարար կշիռը,%", "Աճի տեմպը,%", "Տեսակարար կշիռը,%"], {740.6: 2014, 1.8: 2015, 0.6: 2015}),
+    (["2015թ.", "Տեսակարար կշիռը,%", "2015թ.", "Տեսակարար կշիռը,%"], {740.6: 2015, 1.8: 2015, 0.6: 2015}),
+    (["2014թ. նախորդ տարվա նկատմամբ, %", "Տեսակարար կշիռը,%", "2015թ. նախորդ տարվա նկատմամբ, %", "Տեսակարար կշիռը,%"], {1.8: 2015, 0.6: 2015}),
+    (["2014թ.", "Շրջանառությունը, տոննա", "2015թ.", "Շրջանառությունը, տոննա"], {740.6: 2014, 1.8: 2015, 0.6: 2015})])  # shares only
+def test_shares_that_do_not_go_with_amounts_of_their_own(names, years):
+    rows = {r: x for r, x in AID.items() if r < 37} | {
+        37: [None, None, *names], 38: [None, "Ընդամենը", 40645.5, 100, 30809.8, 100][:2 + len(names)], 40: [None, "ԱՊՀ երկրներ", 740.6, 1.8, 194.4, 0.6][:2 + len(names)]}
+    out = _built(rows, title="Մարդասիրական օգնության ծավալն ըստ ապրանքային բաժինների", **YEAR_2015)
+    assert {v: out[v][2].year for v in years} == years
+
+
+CRIMES = {  # issue 1742, section 550: crimes and, below, those who committed them in two years, in the country and in Yerevan
+    1: [(0, 5, 1, "Գրանցված հանցագործությունների քանակն ըստ որակման խմբավորումների")], 2: [(0, 5, 1, "միավոր")],
+    3: [(1, 2, 1, "2014թ."), (3, 2, 1, "2015թ.")], 4: [None, "ընդամենը", "որից`ք.Երևանում", "ընդամենը", "որից`ք.Երևանում"],
+    5: ["Հասարակական վայրում", 61, 27, 24, 6], 6: ["Հարբած վիճակում", 182, 4, 193, 7],
+    12: [(0, 5, 1, "Հանցագործություն կատարած անձանց թվաքանակն ըստ տարիքային խմբերի")], 13: [(0, 5, 1, "մարդ")],
+    14: [(2, 2, 1, "Հայտնաբերված հանցագործների թվաքանակը"), (4, 1, 1, "այդ թվում` ըստ տարիքային խմբերի")],
+    15: [None, None, "ընդամենը", "նրանցից` կանայք", "14 - 15"],
+    16: ["Ընդամենը", "2014թ.", 10945, 1227, 66], 17: [None, "2015թ.", 10972, 1337, 75],
+    18: ["նրանցից` ք.Երևանում", "2014թ.", 4116, 559, 20], 19: [None, "2015թ.", 4105, 616, 35]}
+
+
+def test_the_year_beside_the_name_of_a_row():
+    out = _built(CRIMES, title=CRIMES[1][0][3], **YEAR_2015)
+    years = {v: x[2].year for v, x in out.items()}
+    assert {v: years[v] for v in (10945, 1227, 66, 4116, 559, 20)} == dict.fromkeys((10945, 1227, 66, 4116, 559, 20), 2014)
+    assert {v: years[v] for v in (10972, 1337, 75, 4105, 616, 35)} == dict.fromkeys((10972, 1337, 75, 4105, 616, 35), 2015)
+    assert (years[27], years[6]) == (2014, 2015)  # of the first table: the years over its columns
+
+
+def test_the_year_beside_the_name_of_a_row_in_the_issue_for_january():
+    """Issue 2552: 2021 and 2022 in the issue for January 2023, whose first table has no column of years."""
+    rows = {r: [x if x not in ("2014թ.", "2015թ.") else {"2014թ.": "2021թ.", "2015թ.": "2022թ."}[x] for x in row] if r > 15 else row for r, row in CRIMES.items()}
+    out = _built(rows | {3: [(1, 2, 1, "2022թ. հունվար"), (3, 2, 1, "2023թ. հունվար")]}, title=CRIMES[1][0][3],
+                 period_type="month", period_start=date(2023, 1, 1), period_end=date(2023, 1, 31))
+    assert {v: (x[2], x[3]) for v, x in out.items() if v in (10945, 4116, 20)} == dict.fromkeys((10945, 4116, 20), (date(2021, 1, 1), date(2021, 12, 31)))
+    assert {v: (x[2], x[3]) for v, x in out.items() if v in (10972, 4105, 35)} == dict.fromkeys((10972, 4105, 35), (date(2022, 1, 1), date(2022, 12, 31)))
+
+
+def test_a_year_written_as_a_figure_beside_a_name_is_no_period():
+    """Section 5230: the year a film was made in."""
+    rows = {r: row if r < 16 else [row[0] or "«Ամրոց»", {"2014թ.": 2014, "2015թ.": 2015}[row[1]], *row[2:]] for r, row in CRIMES.items()}
+    out = _built(rows, title=CRIMES[1][0][3], **YEAR_2015)
+    assert {out[v][2].year for v in (10945, 4116, 20)} == {2015}
+
+
+# ------------------------------------------------------------------ periods of an old issue that the figures disprove
+
+def _corrected(pub_id):
+    [(file, table)] = [(c["file"], c["table"]) for c in _corrections()["text"] if c["pub_id"] == pub_id]
+    return {"sha256": file, "table_no": table}
+
+
+def test_the_shares_at_the_end_of_the_year_under_the_header_of_september():
+    """Issue 1939, section 127: 51.8 is 452,546.9 of 873,503.8, the debts at the end of 2016."""
+    header = {3: [(1, 2, 1, "Մնացորդը"), (3, 2, 1, "Մնացորդը")], 4: [(1, 2, 1, "2016թ. սկզբին◊"), (3, 2, 1, "2016թ. վերջին")],
+              5: [None, "ընդամենը", "որից` ժամկետանց", "ընդամենը", "որից` ժամկետանց"]}
+    rows = {1: [(0, 5, 1, "Կազմակերպությունների դեբիտորական պարտքերը")], 2: [(0, 5, 1, "մլն դրամ")], **header,
+            6: ["Դեբիտորական պարտքեր ընդամենը", 841866.1, 16906.7, 873503.8, 19238.7], 7: ["պարտքեր վաճառքների գծով", 452675.1, 14343.3, 452546.9, 11803.2],
+            10: [(0, 5, 1, "Կազմակերպությունների դեբիտորական պարտքերի կառուցվածքը")], 12: [(0, 5, 1, "ընդամենի նկատմամբ %")],
+            **{r + 10: x for r, x in header.items()}, 14: [(1, 2, 1, "2016թ. սկզբին◊"), (3, 2, 1, "2016թ. սեպտեմբերի վերջին")],
+            17: ["Դեբիտորական պարտքեր ընդամենը", 100, 100, 100, 100], 19: ["պարտքեր վաճառքների գծով", 53.8, 84.8, 51.8, 61.4]}
+    issue = {"title": "Կազմակերպությունների հաշվարկների վիճակը 2016 թվականի վերջին", "unit": "մլն դրամ",
+             "period_start": date(2017, 1, 1), "period_end": date(2017, 6, 30)}
+    out = _built(rows, **_corrected(1939), **issue)
+    assert out[51.8] == ("share", "-", *out[452546.9][2:]) and out[61.4] == ("share", "-", *out[11803.2][2:])
+    assert out[452546.9][2:4] == (date(2016, 1, 1), date(2016, 12, 31))
+    assert _built(rows, **issue)[51.8][:3] != out[51.8][:3]  # of this file only
+
+
+def test_the_ratios_under_the_years_of_the_issue_before():
+    """Issue 2558, section 141: 573 persons are 87.2 % of the 657 of January 2022."""
+    rows = {1: [(0, 7, 1, "Աշխատանքի տեղավորվածներն ըստ սեռի, 2022թ. Ամիսներ")], 2: [(0, 7, 1, "ամսվա վերջի դրությամբ")],
+            3: [(1, 3, 1, "Ընդամենը, մարդ"), (4, 3, 1, "%, 2022թ. / 2021թ.")], 4: [None, "ընդամենը", "կին", "տղամարդ", "ընդամենը", "կին", "տղամարդ"],
+            5: ["Հունվար", 573, 355, 218, 87.2, 80.7, 100.5], 6: ["Փետրվար", 736, 497, 239, 83.9, 83.5, 84.8]}
+    out = _built(rows, **_corrected(2558), period_start=date(2023, 1, 1), period_end=date(2023, 2, 28))
+    assert out[87.2][0] == out[80.7][0] == "pct_yoy" and out[87.2][2:4] == out[573][2:4] == (date(2023, 1, 1), date(2023, 1, 31))
+    assert out[84.8][0] == "pct_yoy" and out[84.8][2:4] == out[239][2:4] == (date(2023, 2, 1), date(2023, 2, 28))
+
+
+def test_a_correction_of_a_text_names_what_is_printed_and_why():
+    for c in _corrections()["text"]:
+        assert len(c["file"]) == 64 and c["table"] > 0 and c["note"].strip()
+        assert all(printed != right and find_periods(printed) and find_periods(right) for printed, right in c["texts"])
 
 
 # ------------------------------------------------------------------ the title of an old issue beside the right one

@@ -86,3 +86,29 @@ def test_tourism_values_are_the_latest_published(con, value, first, last):
                        WHERE value = ? AND period_start = ?::DATE AND period_end = ?::DATE AND is_latest""",
                     [value, first, last]).fetchone()[0]
     assert n >= 1
+
+
+@pytest.mark.parametrize("sha, sheet, row, col, value, indicator, first, last", [
+    # issue 1711, section 412: the share beside the turnover of 2014, and that beside the turnover of 2015
+    ("722c8630", "Sheet1", 40, 4, 1.8, "share", "2014-01-01", "2014-09-30"),
+    ("722c8630", "Sheet1", 40, 6, 0.6, "share", "2015-01-01", "2015-09-30"),
+    # issue 1939, section 127: the header of September over the shares at the end of 2016
+    ("53e6a0e6", "Sheet1", 89, 3, 51.8, "share", "2016-01-01", "2016-12-31"),
+    ("53e6a0e6", "Sheet1", 89, 4, 61.4, "share", "2016-01-01", "2016-12-31"),
+    # "of them in Yerevan | 2014": the year beside the name of the row; issues 1742, 2007, 2464, 2552
+    ("e3707da1", "Sheet5", 18, 2, 4116, "value", "2014-01-01", "2014-12-31"),
+    ("e3707da1", "Sheet5", 19, 2, 4105, "value", "2015-01-01", "2015-12-31"),
+    ("694a46ca", "Sheet6", 18, 2, 4299, "value", "2016-01-01", "2016-12-31"),
+    ("694a46ca", "Sheet6", 19, 2, 4903, "value", "2017-01-01", "2017-12-31"),
+    ("24b4e1d4", "5.6.1.", 250, 2, 6808, "value", "2021-01-01", "2021-12-31"),
+    ("c5ed524a", "Sheet1", 247, 2, 5560, "value", "2022-01-01", "2022-12-31"),
+    # issue 2558, section 141: the title and the header have the years of the issue before
+    ("d3371ba4", "Sheet21", 5, 4, 87.2, "pct_yoy", "2023-01-01", "2023-01-31"),
+    ("d3371ba4", "Sheet21", 6, 6, 84.8, "pct_yoy", "2023-02-01", "2023-02-28"),
+])
+def test_figures_have_the_year_that_stands_beside_them(con, sha, sheet, row, col, value, indicator, first, last):
+    found = con.execute("""SELECT o.value, t.indicator_code, o.period_start::VARCHAR, o.period_end::VARCHAR
+                           FROM observations o JOIN timeseries t USING (ts_id)
+                           WHERE o.source_sha256 LIKE ? || '%' AND o.source_table = ? AND o.source_row = ? AND o.source_col = ?""",
+                        [sha, sheet, row, col]).fetchall()
+    assert found == [(value, indicator, first, last)]

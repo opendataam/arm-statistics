@@ -6,6 +6,9 @@
 # [[table]]: tables published by mistake in one of the files of an issue, while another file of the
 # same issue has the right one. A table is named by the SHA-256 of its file and its number in the file
 # (data_tables.sha256, table_no). An entry whose file was published anew does not apply and is logged.
+#
+# [[text]]: periods left from an old issue in the title or over the columns of a table, where the figures
+# prove another one. `texts` is a list of pairs: as printed, as it has to be. The table is named as above.
 
 [[issue]]
 pub_id = 1141
@@ -27,3 +30,27 @@ note = """
 Tourists on tours of tour operators by place of visit, January-December 2023. The Armenian workbook
 has the table of January-September 2022 again; the Armenian Word and PDF files have the figures of
 2023 without a period in the title. The period is that of the Russian files, whose figures are the same."""
+
+[[text]]
+series = "sv"
+pub_id = 1939  # January-June 2017, section 127
+file = "53e6a0e6045d1227cd4e2c73d4025c2d1f736c98c466f12b0535ce459252a960"
+table = 1
+texts = [["2016թ. սեպտեմբերի վերջին", "2016թ. վերջին"]]
+note = """
+Structure of the receivables of organisations at the end of 2016. The title and all other headers of the sheet
+say "at the end of 2016"; the line over columns 3 and 4 of the last table of shares was left from the issue of
+January-November 2016 (1864). The shares are those of the amounts on the same sheet: 452546.9 of 873503.8 is
+51.8 %, 11803.2 of 19238.7 is 61.4 %. At the end of September they were 48.6 % and 86.1 % (1864)."""
+
+[[text]]
+series = "sv"
+pub_id = 2558  # January-February 2023, section 141
+file = "d3371ba475bfea8a56ba7188b3e9287b9dbeda0430c74341fc66adff3c056fef"
+table = 21
+texts = [["2022թ. Ամիսներ", "2023թ. Ամիսներ"], ["2022թ. / 2021թ.", "2023թ. / 2022թ."]]
+note = """
+Persons placed in jobs in January and February 2023, in % to the same months of 2022. Both the title and the
+header over the ratios have the years of the issues before. In January 2022 there were 657 persons and in
+February 877 (six issues of 2022), and 573 of 657 is 87.2 %, 736 of 877 is 83.9 %. The issue of
+January-February 2024 (2646) prints the same figures under "2023 / 2022"."""
