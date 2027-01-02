@@ -1006,11 +1006,12 @@ class BulletinBuilder(SeriesBuilder):
 
     @staticmethod
     def _correct_texts(t: dict, rows: list[dict], cells: list[dict], pairs: list[list[str]]) -> None:
-        """Periods left from an old issue over the columns of a table, named in series/corrections.toml."""
+        """Periods left from an old issue over the columns of a table, named in series/corrections.toml.
+        "2009" over the columns is not the "2009" of "to the same month of 2009"."""
         for printed, right in pairs:
             for x, key in ((t, "title"), (t, "header_text"), *((r, "col_label") for r in rows), *((c, "text") for c in cells)):
                 if x.get(key):
-                    x[key] = x[key].replace(printed, right)
+                    x[key] = re.sub(re.escape(printed) + r"(?!\s+\w)", right, x[key])
 
     def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         """Tables without those Armstat published by mistake: each gives its place to the right

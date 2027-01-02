@@ -105,6 +105,9 @@ def test_tourism_values_are_the_latest_published(con, value, first, last):
     # issue 2558, section 141: the title and the header have the years of the issue before
     ("d3371ba4", "Sheet21", 5, 4, 87.2, "pct_yoy", "2023-01-01", "2023-01-31"),
     ("d3371ba4", "Sheet21", 6, 6, 84.8, "pct_yoy", "2023-02-01", "2023-02-28"),
+    # issue 1131, section 142: the line "2009" over the wages of January and February 2010
+    ("6c99ca8e", "5", 2, 1, 185, "value", "2010-01-01", "2010-01-31"),
+    ("6c99ca8e", "5", 3, 4, 8157, "value", "2010-02-01", "2010-02-28"),
     # issue 2485, section 141: the figures stand one column to the left of their headers
     ("fcf726dd", "Sheet13", 6, 5, 590, "value", "2021-01-01", "2021-01-31"),
     ("fcf726dd", "Sheet13", 6, 6, 606, "value", "2022-01-01", "2022-01-31"),

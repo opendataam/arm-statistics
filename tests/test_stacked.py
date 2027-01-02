@@ -994,6 +994,21 @@ def test_the_ratios_under_the_years_of_the_issue_before():
     assert out[84.8][0] == "pct_yoy" and out[84.8][2:4] == out[239][2:4] == (date(2023, 2, 1), date(2023, 2, 28))
 
 
+def test_the_wages_of_2010_under_the_year_before():
+    """Issue 1131, section 142: 185 euros are 79.7 % of the 232 of January 2009. "To the same month of 2009" stays."""
+    rows = {0: [None, "Եվրո", "Նախորդ ամսվա նկատմամբ, %", "2009թ. նույն ամսվա նկատմամբ, %"], 1: [(0, 4, 1, "2009թ.")],
+            2: ["Հունվար", 185, 78.5, 79.7], 3: ["Փետրվար2", 198, 106.8, 78.9]}
+    issue = {"period_type": "ytd", "period_start": date(2010, 1, 1), "period_end": date(2010, 2, 28)}
+    table = {**_corrected(1131), **issue}
+    out = _built(rows, **table)
+    assert {v: x[2] for v, x in out.items()} == dict.fromkeys((185, 78.5, 79.7), date(2010, 1, 1)) | dict.fromkeys((198, 106.8, 78.9), date(2010, 2, 1))
+    assert _labels(rows, **table)[79.7] == "2009թ. նույն ամսվա նկատմամբ, % | 2010թ."
+    b = SVBuilder()
+    b.section_names, t = {}, _table(**table)
+    refs = {o.value: (o.indicator, o.dims.get("reference")) for o in b._table(t, Group(uid=1, section="-", code="-.t"), b._observations(_Context(_cells(rows)), [t]), None, None)}
+    assert refs[79.7] == refs[78.9] == ("pct_yoy", None)
+
+
 DEMAND = {  # issue 2485, section 141: the figures of the last columns stand one to the left, the last share is there twice
     0: [(0, 11, 1, "Աշխատուժի պահանջարկն ըստ ամիսների, 2022թ.")],
     3: [(1, 2, 2, "Ընդամենը, մարդ"), (3, 5, 1, "այդ թվում՝ թափուր աշխատատեղերն ըստ բնույթի"), (8, 3, 1, "%, ընդամենը աշխատուժի պահանջարկի նկատմամբ, 2022թ.")],

@@ -157,11 +157,12 @@ the figures is left out only when it is one: a column of years, a heading repeat
 Tables Armstat put into an issue by mistake are replaced by the right ones of the same issue, listed
 with the reason in [`series/corrections.toml`](../corrections.toml).
 
-The same file corrects the periods of two tables where the publisher left the header of an old issue and
+The same file corrects the periods of three tables where the publisher left the header of an old issue and
 the figures prove another period. In issue 1939 the shares of receivables printed as of the end of
 September 2016 are those of the end of 2016: 452,546.9 of 873,503.8 million drams is 51.8 %. In issue
 2558 the ratios of January and February 2023 stand under "2022 / 2021": 573 persons are 87.2 % of the 657
-of January 2022.
+of January 2022. In issue 1131 the wages of January and February 2010 in euros and roubles stand under 2009:
+185 euros are 79.7 % of the 232 of January 2009.
 
 On the sheet of issue 2485 on demand for labour the figures stand one column to the left of their headers and the
 last share is there twice. The `[[columns]]` entries put the figures under their headers, the repeated ones are not read.

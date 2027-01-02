@@ -59,6 +59,17 @@ header over the ratios have the years of the issues before. In January 2022 ther
 February 877 (six issues of 2022), and 573 of 657 is 87.2 %, 736 of 877 is 83.9 %. The issue of
 January-February 2024 (2646) prints the same figures under "2023 / 2022"."""
 
+[[text]]
+series = "sv"
+pub_id = 1131  # January-February 2010, section 142
+file = "6c99ca8ea737255b96c8d1c822f4c23c772f2e23d5bba53e5e2496353ba2130e"
+table = 5
+texts = [["2009թ.", "2010թ."]]
+note = """
+Average monthly wages in euros and roubles, January and February 2010. The line over the months was left from the
+issues of 2009. The table gives January in % to January 2009, 79.7 and 79.0: 185 of 232 euros and 7858 of 9949 roubles,
+the wages of January 2009 in eight issues. The issues after this one print 185 under January 2010."""
+
 [[columns]]
 series = "sv"
 pub_id = 2485  # January-April 2022, section 141
