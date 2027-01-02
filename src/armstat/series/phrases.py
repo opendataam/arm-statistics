@@ -30,7 +30,15 @@ _M_RU = "|".join(MONTHS_RU)
 _M_EN = "|".join(MONTHS_EN)
 # a month word with its endings, but not a name that starts like a month: Մարտունի (մարտ),
 # Նոյեմբերյան (նոյեմբեր), Մայիսյան (մայիս), Мартуни (март)
-_NOT_MONTH_HY = r"(?!յան|ուն)"
+# "մարտ" is also "battle" and the beginning of many names: Մարտիրոսյան, գ. Մարտիրոս, Սենթ Մարտեն, մարտական,
+# մարտկոց (a battery), Եռամարտ (triathlon), "գու-մարտա-կում". It is the month as a word of its own with a case
+# ending, maybe printed twice ("մարտըը"). A capital letter glued to it is not its: "մարտՈ", "մարտԱ2" (marks of notes)
+_WORD_END_HY = r"(?:(?![Ա-Ֆա-և])|(?-i:(?<=[ա-և])(?=[Ա-Ֆ])))"
+_MARCH_HY = (r"(?:(?<![Ա-Ֆա-և]մարտ)|(?<=\dթմարտ))"
+             rf"(?=(?:ին|ից|[իընր])?[իը]?{_WORD_END_HY}|ի?(?:նկատմամբ|համեմատ))")
+_NOT_MONTH_HY = rf"(?!յան|ուն)(?:(?<!մարտ)|{_MARCH_HY})"
+# "46. Մարտին" in a list of names is Martin; "մարտին" without the number of a row is "in March"
+_MARTIN_RE = re.compile(r"\s*\d{1,3}\.?\s+Մարտին\s*", re.I)
 _NOT_MONTH_RU = r"(?!уни)"
 _HY_MONTH = rf"((?:{_M_HY}){_NOT_MONTH_HY}[Ա-և]*)"
 _RU_MONTH = rf"((?:{_M_RU}){_NOT_MONTH_RU}[а-я]*)"
@@ -113,7 +121,7 @@ def text_lang(text: str) -> str:
 
 def find_periods(text: str | None) -> list[PeriodRef]:
     """All period phrases of a header text, in order of appearance."""
-    if not text:
+    if not text or _MARTIN_RE.fullmatch(text):
         return []
     lang = text_lang(text)
     t = text.replace(" ", " ")
@@ -207,6 +215,8 @@ def strip_periods(text: str | None) -> str:
     """The text without its period phrases (used to name the measured variable)."""
     if not text:
         return ""
+    if _MARTIN_RE.fullmatch(text):
+        return text
     lang = text_lang(text)
     rx = {"hy": _HY, "ru": _RU, "en": _EN}[lang]
     return rx.sub(" ", text)

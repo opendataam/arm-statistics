@@ -134,6 +134,9 @@ Specific features that the extraction handles:
   (`1. Մանե`), not values (since `pdf=18`, `excel=9`, `word=8`). A column holds such numbers when they go up
   by one, a label follows each of them, and they are written with a point, have a header that says so,
   repeat the numbers of the table on the left or begin at 1 before the first label;
+- **numbers of observation points** (the column «Դիտակետի համարը» or «Номер наблюдательного пункта» in the
+  tables of water quality) are a part of the label too: `Մեծամոր 41 Վաղարշապատից 11 կմ հարավ` (since `pdf=19`,
+  `excel=10`, `word=9`). The header decides: the number of points («դիտակետերի քանակը») stays a value;
 - **tables side by side** (`1. | Մանե | 914 | 1. | Նարեկ | 1200`): the numbers of the rows right of the first
   figures begin the second table, and its figures take the labels next to them, not those at the left edge;
 - **bilingual tables**: Armenian stub on the left and English/Russian stub on the right;

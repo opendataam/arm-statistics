@@ -42,7 +42,7 @@ from .grid import Grid, apply_comma_thousands, cell_record, close_spaced_numbers
 log = logging.getLogger(__name__)
 
 # Extractor version per format family: bump one to re-process only those files.
-EXTRACTOR_VERSIONS = {"pdf": "18", "excel": "9", "word": "8"}
+EXTRACTOR_VERSIONS = {"pdf": "19", "excel": "10", "word": "9"}
 EXTRACTOR_VERSION = ",".join(f"{k}={v}" for k, v in sorted(EXTRACTOR_VERSIONS.items()))
 
 

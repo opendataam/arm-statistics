@@ -150,8 +150,8 @@ def test_a_numbered_list_with_lines_is_no_header_strip():
 @pytest.mark.parametrize("rows, col", [
     # the class of the water before the name of the substances
     ([["Տեղադիրքը", "Դասը", "Նյութը"], ["Սևան, 55 մ", 3, "Բոր"], ["Սևան, 70 մ", 4, "Ամոնիում"], ["Սևան, 80 մ", 5, "Նիտրիտ"]], 1),
-    # the number of the place of observation
-    ([["Գետը", "Պղինձ", "Դիտակետի համարը", "Դիտակետը"], ["Փամբակ", 4.98, 1, "Հարթագյուղից վերև"],
+    # numbers of something the header does not call the number of a row or a point (test_observation_points.py)
+    ([["Գետը", "Պղինձ", "Հորի համարը", "Հորը"], ["Փամբակ", 4.98, 1, "Հարթագյուղից վերև"],
       ["Փամբակ", 6.12, 2, "Սպիտակից ներքև"], ["Փամբակ", 6.5, 3, "Վանաձորից վերև"]], 2),
     # figures between the Armenian and the English label
     ([["Մարզ", "Դեպքեր", "Marz"], ["Շիրակ", 1, "Shirak"], ["Լոռի", 2, "Lori"], ["Տավուշ", 3, "Tavush"]], 1),
