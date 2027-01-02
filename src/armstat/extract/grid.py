@@ -194,6 +194,11 @@ _POINT_RE = re.compile(r"[1-9]\d{0,3}")
 _NOT_LETTERS_RE = re.compile(r"[\W\d_]+")
 
 
+def names_points(header: str | None) -> bool:
+    """Whether a text of the header stands over the numbers of observation points ("Դիտակետի համարը քարտեզի վրա")."""
+    return _POINT_HEADER_RE.match(_NOT_LETTERS_RE.sub("", header or "")) is not None
+
+
 def _point_columns(dense: list[list[Cell | None]], filled: list[list[str]]) -> dict[int, set[int]]:
     """{column: its rows} of the columns that hold the numbers of observation points by the header above them.
 

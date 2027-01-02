@@ -56,6 +56,7 @@ class Group:
     pubs: set[int] = field(default_factory=set)
     code: str = ""
     subject: str | None = None
+    points: bool = False  # the rows are observation points, and begin with their numbers
 
     def add(self, table_id: int, pub: int, d: date, sig: Signature) -> None:
         self.members.append((table_id, pub, d, sig))
