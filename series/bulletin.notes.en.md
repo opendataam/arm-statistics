@@ -48,8 +48,12 @@ units and shares, and how the same table is matched across issues. Differences f
   crosses the border of two headings. The cells of such a row go with the columns in their order, and
   so do the rows with empty cells that are laid out the same way. Every other row keeps the heading
   right above each figure. `observations.source_col` is always the place of the cell in the table.
-  A sheet is read this way only when some of its figures take several columns, and only up to the next
-  header.
+  A sheet is read this way only when some of its figures take several columns, and each of its tables
+  apart.
+- **Several tables on one sheet.** Tables often stand one under another on a sheet. The figures of a
+  lower table take the names, units and periods of its own header, a line over its rows ("II
+  quarter", "in % to the previous year") or, when it prints only a new line of years, the names of the
+  header above it. The sheet stays one `table`.
 - **Dates of `fsp`.** Livestock numbers are stocks as of 1 January, so in every issue they have
   `period_type = 'date'` and `period_start = period_end` = 1 January of the year over the column. "I
   եռ.", "I եռ./qrtr" and a word cut by the lines of a header ("I | եռամս- | յակ") are quarters. A

@@ -94,6 +94,9 @@ def test_period_phrases():
     assert [(p.year, p.kind) for p in find_periods("2025 թվական")] == [(2025, "year")]
     ps = find_periods("январь-сентябрь 2026г. в % к январю-сентябрю 2025г.")
     assert [(p.year, p.m1, p.m2) for p in ps] == [(2026, 1, 9), (2025, 1, 9)]
+    # a sign of minus in the place of the dash (sv 1792, 2072)
+    for text, year, last in (("2016թ. հունվար−հունիս", 2016, 6), ("2018թ. հունվար₋օգոստոս", 2018, 8)):
+        assert [(p.year, p.m1, p.m2, p.kind) for p in find_periods(text)] == [(year, 1, last, "ytd")]
 
 
 def test_bulletin_measures():

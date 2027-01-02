@@ -44,9 +44,10 @@ _HY_MONTH = rf"((?:{_M_HY}){_NOT_MONTH_HY}[Ա-և]*)"
 _RU_MONTH = rf"((?:{_M_RU}){_NOT_MONTH_RU}[а-я]*)"
 _EN_MONTH = rf"({_M_EN})"
 _ROMAN = r"(IV|I{1,3}|[1-4])"
+_DASH = "[-–−₋]"  # and the signs of minus: "հունվար−հունիս", "հունվար₋մարտ"
 
 _HY = re.compile(
-    rf"(?:{_HY_YEAR}[\s,|]*)?{_HY_MONTH}\s*[-–]\s*\|?\s*{_HY_MONTH}"        # 1,2,3: year? m1 - m2
+    rf"(?:{_HY_YEAR}[\s,|]*)?{_HY_MONTH}\s*{_DASH}\s*\|?\s*{_HY_MONTH}"     # 1,2,3: year? m1 - m2
     rf"|(?:{_HY_YEAR}[\s,|]*)?{_HY_MONTH}"                                 # 4,5: year? month
     rf"|(?:{_HY_YEAR}[\s,|]*)?{_ROMAN}\s*(?:-?(?:ին|րդ))?\s*ե[ռո]ամսյակ\w*"  # 6,7: year? quarter ("եոամսյակ": a typo)
     rf"|(?:{_HY_YEAR}[\s,|]*)?{_ROMAN}\s*(?:-?(?:ին|րդ))?\s*կիսամյակ\w*"   # 8,9: year? half
@@ -54,7 +55,7 @@ _HY = re.compile(
     re.I,
 )
 _RU = re.compile(
-    rf"{_RU_MONTH}\s*[-–]\s*{_RU_MONTH}(?:[\s,|]*{_RU_YEAR})?"
+    rf"{_RU_MONTH}\s*{_DASH}\s*{_RU_MONTH}(?:[\s,|]*{_RU_YEAR})?"
     rf"|{_RU_MONTH}(?:[\s,|]*{_RU_YEAR})?"
     rf"|{_ROMAN}\s*квартал\w*(?:[\s,|]*{_RU_YEAR})?"
     rf"|{_ROMAN}\s*полугоди\w*(?:[\s,|]*{_RU_YEAR})?"
@@ -62,7 +63,7 @@ _RU = re.compile(
     re.I,
 )
 _EN = re.compile(
-    rf"{_EN_MONTH}\s*[-–]\s*{_EN_MONTH}(?:[\s,|]*{_EN_YEAR})?"
+    rf"{_EN_MONTH}\s*{_DASH}\s*{_EN_MONTH}(?:[\s,|]*{_EN_YEAR})?"
     rf"|{_EN_MONTH}(?:[\s,|]*{_EN_YEAR})?"
     rf"|{_ROMAN}\s*quarter(?:[\s,|]*(?:of\s*)?{_EN_YEAR})?"
     rf"|{_ROMAN}\s*half(?:[\s,|]*(?:of\s*)?{_EN_YEAR})?"
