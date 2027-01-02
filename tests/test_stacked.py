@@ -34,12 +34,20 @@ def _table(**kw):
             "source": "sheet", "pub_id": 1, "section": "-", "header_text": None, **AUG_2025, **kw}
 
 
+def _text_between(cells):
+    """Is there a row with text over the columns between the rows with figures?"""
+    rows = {c["row"] for c in cells if c["number"] is not None and not (1900 <= c["number"] <= 2100 and c["number"] % 1 == 0)}
+    return bool(rows) and any(min(rows) < c["row"] < max(rows) and c["row"] not in rows and c["col"] + c["col_span"] > 1 for c in cells)
+
+
 class _Context:
     def __init__(self, cells):
         self.cells = cells
 
     def staging_cells(self, tables, if_merged=()):
-        return [dict(c) for c in self.cells]
+        # as the real one: a sheet of plain cells is not read again, unless it is asked for
+        read = tables or any(c["number"] is not None and c["col_span"] > 1 for c in self.cells) or _text_between(self.cells)
+        return [dict(c) for c in self.cells] if read else []
 
     def staging_observations(self, tables):
         return [{"table_id": 1, **o} for o in normalise(to_grid("sheet", self.cells)).observations]
@@ -984,6 +992,54 @@ def test_the_ratios_under_the_years_of_the_issue_before():
     out = _built(rows, **_corrected(2558), period_start=date(2023, 1, 1), period_end=date(2023, 2, 28))
     assert out[87.2][0] == out[80.7][0] == "pct_yoy" and out[87.2][2:4] == out[573][2:4] == (date(2023, 1, 1), date(2023, 1, 31))
     assert out[84.8][0] == "pct_yoy" and out[84.8][2:4] == out[239][2:4] == (date(2023, 2, 1), date(2023, 2, 28))
+
+
+def test_the_wages_of_2010_under_the_year_before():
+    """Issue 1131, section 142: 185 euros are 79.7 % of the 232 of January 2009. "To the same month of 2009" stays."""
+    rows = {0: [None, "Եվրո", "Նախորդ ամսվա նկատմամբ, %", "2009թ. նույն ամսվա նկատմամբ, %"], 1: [(0, 4, 1, "2009թ.")],
+            2: ["Հունվար", 185, 78.5, 79.7], 3: ["Փետրվար2", 198, 106.8, 78.9]}
+    issue = {"period_type": "ytd", "period_start": date(2010, 1, 1), "period_end": date(2010, 2, 28)}
+    table = {**_corrected(1131), **issue}
+    out = _built(rows, **table)
+    assert {v: x[2] for v, x in out.items()} == dict.fromkeys((185, 78.5, 79.7), date(2010, 1, 1)) | dict.fromkeys((198, 106.8, 78.9), date(2010, 2, 1))
+    assert _labels(rows, **table)[79.7] == "2009թ. նույն ամսվա նկատմամբ, % | 2010թ."
+    b = SVBuilder()
+    b.section_names, t = {}, _table(**table)
+    refs = {o.value: (o.indicator, o.dims.get("reference")) for o in b._table(t, Group(uid=1, section="-", code="-.t"), b._observations(_Context(_cells(rows)), [t]), None, None)}
+    assert refs[79.7] == refs[78.9] == ("pct_yoy", None)
+
+
+DEMAND = {  # issue 2485, section 141: the figures of the last columns stand one to the left, the last share is there twice
+    0: [(0, 11, 1, "Աշխատուժի պահանջարկն ըստ ամիսների, 2022թ.")],
+    3: [(1, 2, 2, "Ընդամենը, մարդ"), (3, 5, 1, "այդ թվում՝ թափուր աշխատատեղերն ըստ բնույթի"), (8, 3, 1, "%, ընդամենը աշխատուժի պահանջարկի նկատմամբ, 2022թ.")],
+    4: [(3, 3, 1, "կրկնվող1"), (6, 2, 1, "չկրկնվող"), (8, 1, 2, "Ընդամենը"), (9, 1, 2, "կրկնվող աշխատա-տեղեր"), (10, 1, 2, "չկրկնվող աշխատա-տեղեր")],
+    5: [(1, 1, 1, "2021թ."), (2, 1, 1, "2022թ."), (3, 1, 1, "2021թ."), (4, 1, 1, "2022թ."), (5, 2, 1, "2021թ."), (7, 1, 1, "2022թ.")],
+    6: ["Հունվար", 1726, 2720, 1136, 2114, 590, 606, 100, 77.7, 22.3, 22.3],
+    9: ["Ապրիլ", 2110, 3034, 1815, 2250, 295, 784, 100, 74.2, 25.8, 25.8]}
+JAN_APR_2022 = {"period_type": "ytd", "period_start": date(2022, 1, 1), "period_end": date(2022, 4, 30)}
+
+
+def test_the_figures_one_column_to_the_left_of_their_headers():
+    [c] = [c for c in _corrections()["columns"] if c["pub_id"] == 2485]
+    table = {"sha256": c["file"], "table_no": c["table"], **JAN_APR_2022}
+    out, rows = _built(DEMAND, **table), SVBuilder()._observations(_Context(_cells(DEMAND)), [_table(**table)])
+    assert {v: x[2] for v, x in out.items() if x[0] == "value"} == {
+        **dict.fromkeys((1726, 1136, 590), date(2021, 1, 1)), **dict.fromkeys((2720, 2114, 606), date(2022, 1, 1)),
+        **dict.fromkeys((2110, 1815, 295), date(2021, 4, 1)), **dict.fromkeys((3034, 2250, 784), date(2022, 4, 1))}
+    assert {v: x[0] for v, x in out.items() if v <= 100} == dict.fromkeys((100, 77.7, 22.3, 74.2, 25.8), "share")
+    last = {o["value"]: o["col_label"].split(" | ")[-1] for o in rows}
+    assert (last[100], last[77.7], last[22.3]) == ("Ընդամենը", "կրկնվող աշխատա-տեղեր", "չկրկնվող աշխատա-տեղեր")
+    assert {o["value"]: o["source_col"] for o in rows if o["row"] == 6 and "source_col" in o} == {606: 6, 100: 7, 77.7: 8}  # the place of the cell
+    assert len(rows) == 18  # the second 22.3 and 25.8 are not read
+    assert _built(DEMAND, **JAN_APR_2022)[606][2] == date(2021, 1, 1)  # of this file only
+
+
+def test_a_correction_of_columns_names_every_column_once():
+    for c in _corrections()["columns"]:
+        figures, headers = zip(*c["under"], strict=True)
+        assert len(c["file"]) == 64 and c["table"] > 0 and c["note"].strip()
+        assert len({*figures}) == len(figures) and len({*headers}) == len(headers) and all(a != b for a, b in c["under"])
+        assert not {*figures} & {*c["repeated"]}
 
 
 def test_a_correction_of_a_text_names_what_is_printed_and_why():

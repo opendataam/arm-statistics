@@ -59,12 +59,19 @@ from .crops import (
     page_sections,
     under_two_headings,
 )
-from .headers import labels_in_order, noted_years, quarters_in_full, to_grid, with_years
+from .headers import labels_in_order, labels_under, noted_years, quarters_in_full, to_grid, with_years
 from .labels import MONTHS_HY, normalise_label
 from .matching import Group, make_signature
 from .matching import cluster as match_tables
 from .phrases import PeriodRef, find_periods, strip_periods
-from .registry import file_section, load_series, sheet_key, table_corrections, text_corrections
+from .registry import (
+    column_corrections,
+    file_section,
+    load_series,
+    sheet_key,
+    table_corrections,
+    text_corrections,
+)
 from .stacked import NEXT, LowerTable, relabel
 from .subjects import SUBJECTS, cut_beginnings, is_cut, subject_of
 
@@ -821,8 +828,9 @@ class BulletinBuilder(SeriesBuilder):
                             if self.sections_from_files else "-")
         hy = [t for t in hy if t["section"] not in self.skip_sections and (t["n_numbers"] or 0) > 0]
         hy = self._prepare_tables(ctx, self._one_script_per_issue(hy))
-        for file, table_no in text_corrections(self.code).keys() - {(t["sha256"], t["table_no"]) for t in hy}:
-            log.warning("%s: correction of a text in table %d of %s does not apply", self.code, table_no, file[:8])
+        corrected = text_corrections(self.code).keys() | column_corrections(self.code).keys()
+        for file, table_no in corrected - {(t["sha256"], t["table_no"]) for t in hy}:
+            log.warning("%s: correction of table %d of %s does not apply", self.code, table_no, file[:8])
             self.count("corrections_not_applied")
         self._repair_labels(hy)
         self._complete_headings(ctx, hy)
@@ -947,11 +955,12 @@ class BulletinBuilder(SeriesBuilder):
         for r in rows:
             obs_of[r["table_id"]].append(r)
         cells: dict[int, list[dict]] = defaultdict(list)
-        whole = [t for t in tables if t["table_id"] in years or t["source"] == "docx"]
-        for c in ctx.staging_cells(whole, [t for t in tables if t["source"] == "sheet" and t["table_id"] not in years]):
+        texts, columns = text_corrections(self.code), column_corrections(self.code)
+        whole = [t for t in tables if t["table_id"] in years or t["source"] == "docx" or (t["sha256"], t["table_no"]) in columns]
+        read = {t["table_id"] for t in whole}
+        for c in ctx.staging_cells(whole, [t for t in tables if t["source"] == "sheet" and t["table_id"] not in read]):
             cells[c["table_id"]].append(c)
         stats: Counter = Counter()
-        texts = text_corrections(self.code)
         for t in tables:
             if pairs := texts.get((t["sha256"], t["table_no"])):
                 self._correct_texts(t, obs_of.get(t["table_id"], []), cells.get(t["table_id"], []), pairs)
@@ -969,10 +978,16 @@ class BulletinBuilder(SeriesBuilder):
                 header = normalise(grid)
             if t["source"] == "pdf":
                 continue
-            figures: dict[int, list[int]] = defaultdict(list)
-            for o in obs_of[tid]:
-                figures[o["row"]].append(o["col"])
-            labels = labels_in_order(grid, header.header_rows, figures)
+            if right := columns.get((t["sha256"], t["table_no"])):
+                obs_of[tid] = [o for o in obs_of[tid] if o["col"] not in right["repeated"]]
+                under = dict(right["under"])
+                labels = labels_under(grid, header.header_rows, {(o["row"], o["col"]): under[o["col"]] for o in obs_of[tid] if o["col"] in under})
+                stats["corrections_applied"] += 1
+            else:
+                figures: dict[int, list[int]] = defaultdict(list)
+                for o in obs_of[tid]:
+                    figures[o["row"]].append(o["col"])
+                labels = labels_in_order(grid, header.header_rows, figures)
             stats["tables_with_shifted_cells"] += bool(labels)
             for o in obs_of[tid]:
                 if (cell := (o["row"], o["col"])) in labels:
@@ -991,11 +1006,12 @@ class BulletinBuilder(SeriesBuilder):
 
     @staticmethod
     def _correct_texts(t: dict, rows: list[dict], cells: list[dict], pairs: list[list[str]]) -> None:
-        """Periods left from an old issue over the columns of a table, named in series/corrections.toml."""
+        """Periods left from an old issue over the columns of a table, named in series/corrections.toml.
+        "2009" over the columns is not the "2009" of "to the same month of 2009"."""
         for printed, right in pairs:
             for x, key in ((t, "title"), (t, "header_text"), *((r, "col_label") for r in rows), *((c, "text") for c in cells)):
                 if x.get(key):
-                    x[key] = x[key].replace(printed, right)
+                    x[key] = re.sub(re.escape(printed) + r"(?!\s+\w)", right, x[key])
 
     def _correct_tables(self, ctx: Context, tables: list[dict]) -> list[dict]:
         """Tables without those Armstat published by mistake: each gives its place to the right

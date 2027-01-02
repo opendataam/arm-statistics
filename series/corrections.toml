@@ -9,6 +9,10 @@
 #
 # [[text]]: periods left from an old issue in the title or over the columns of a table, where the figures
 # prove another one. `texts` is a list of pairs: as printed, as it has to be. The table is named as above.
+#
+# [[columns]]: tables whose figures do not stand under their headers. `under` is a list of pairs: the column of the
+# figures, the column of their header; `repeated` are columns whose figures the next column has again, they are left
+# out. Columns are counted from 0. The table is named as above.
 
 [[issue]]
 pub_id = 1141
@@ -54,3 +58,27 @@ Persons placed in jobs in January and February 2023, in % to the same months of 
 header over the ratios have the years of the issues before. In January 2022 there were 657 persons and in
 February 877 (six issues of 2022), and 573 of 657 is 87.2 %, 736 of 877 is 83.9 %. The issue of
 January-February 2024 (2646) prints the same figures under "2023 / 2022"."""
+
+[[text]]
+series = "sv"
+pub_id = 1131  # January-February 2010, section 142
+file = "6c99ca8ea737255b96c8d1c822f4c23c772f2e23d5bba53e5e2496353ba2130e"
+table = 5
+texts = [["2009թ.", "2010թ."]]
+note = """
+Average monthly wages in euros and roubles, January and February 2010. The line over the months was left from the
+issues of 2009. The table gives January in % to January 2009, 79.7 and 79.0: 185 of 232 euros and 7858 of 9949 roubles,
+the wages of January 2009 in eight issues. The issues after this one print 185 under January 2010."""
+
+[[columns]]
+series = "sv"
+pub_id = 2485  # January-April 2022, section 141
+file = "fcf726dd53c909816e631bcf9a426c32880c68365b0b82257571138cd9405181"
+table = 13
+under = [[6, 7], [7, 8], [8, 9]]
+repeated = [9]
+note = """
+Demand for labour by month. The header "2021" of the vacancies that do not recur takes two columns (F, G), the figures
+take one: those of 2022 and the three shares in % stand one column to the left of their headers, and the last share is
+there twice (J, K). So the vacancies of 2022 were under 2021 and the 100 % under the vacancies of 2022. The issue of
+January-May 2022 (2490) prints the same figures under the right headers."""

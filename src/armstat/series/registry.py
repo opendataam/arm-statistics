@@ -56,6 +56,12 @@ def text_corrections(series_code: str) -> dict[tuple[str, int], list[list[str]]]
     return {(c["file"], c["table"]): c["texts"] for c in _corrections().get("text", ()) if c["series"] == series_code}
 
 
+def column_corrections(series_code: str) -> dict[tuple[str, int], dict]:
+    """Tables whose figures do not stand under their headers: {(sha256, table_no): {under, repeated, …}}
+    (series/corrections.toml)."""
+    return {(c["file"], c["table"]): c for c in _corrections().get("columns", ()) if c["series"] == series_code}
+
+
 def issue_periods() -> dict[int, dict]:
     """Issues whose English title names a wrong period: {pub_id: {title_en, period, ...}}
     (series/corrections.toml)."""
